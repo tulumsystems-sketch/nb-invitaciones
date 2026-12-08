@@ -1,0 +1,598 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { getSupabaseAdmin } from '../../../lib/supabase-admin';
+import {
+  formatEventDate,
+  getEventLabel,
+  normalizeInvitationData,
+} from '../../../lib/invitation-data';
+import {
+  PAYMENT_PROOF_BUCKET,
+  PAYMENT_STATE_LABELS,
+  type PaymentState,
+} from '../../../lib/payments';
+import { formatPrice, loadPricePresets } from '../../../lib/pricing';
+
+export const prerender = false;
+
+interface InvitationRow {
+  id: string;
+  slug: string;
+  status: string;
+  event_type: string | null;
+  event_date: string | null;
+  data: unknown;
+  code_id: string | null;
+}
+
+interface OrderRow {
+  id: string;
+  method: string;
+  amount: number;
+  status: string;
+  reference: string | null;
+  created_at: string;
+}
+
+interface CodeRow {
+  id: string;
+  code: string;
+  status: string;
+  invitation_id: string | null;
+}
+
+interface SettingRow {
+  key: string;
+  value: unknown;
+}
+
+const { supabase, user, isAnonymous } = Astro.locals;
+
+if (!user) {
+  return Astro.redirect('/login');
+}
+
+if (isAnonymous) {
+  return Astro.redirect(
+    '/login?error=' + encodeURIComponent('Creá o iniciá tu cuenta para gestionar el pago.')
+  );
+}
+
+const invitationId = Astro.params.id?.trim() || '';
+let invitation: InvitationRow | null = null;
+let loadError = '';
+
+if (invitationId) {
+  const { data, error } = await supabase
+    .from('invitations')
+    .select('id, slug, status, event_type, event_date, data, code_id')
+    .eq('id', invitationId)
+    .eq('owner_id', user.id)
+    .maybeSingle();
+
+  if (error) {
+    loadError = 'No se pudo cargar la invitación.';
+  } else {
+    invitation = (data as InvitationRow | null) ?? null;
+  }
+}
+
+if (!invitation) {
+  Astro.response.status = 404;
+}
+
+const admin = getSupabaseAdmin();
+let paymentError = '';
+let latestOrder: OrderRow | null = null;
+let paidOrder: OrderRow | null = null;
+let codeRow: CodeRow | null = null;
+let bankInfo = '';
+let priceAmount = 0;
+let priceCurrency = 'ARS';
+let priceEnabled = false;
+let proofUrl: string | null = null;
+let proofIsPdf = false;
+
+if (invitation && admin) {
+  const [latestOrderResult, paidOrderResult, settingsResult, priceSettings] = await Promise.all([
+    admin
+      .from('orders')
+      .select('id, method, amount, status, reference, created_at')
+      .eq('invitation_id', invitation.id)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    admin
+      .from('orders')
+      .select('id, method, amount, status, reference, created_at')
+      .eq('invitation_id', invitation.id)
+      .eq('status', 'paid')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    admin.from('settings').select('key, value').in('key', ['bank_info']),
+    loadPricePresets(admin),
+  ]);
+
+  if (latestOrderResult.error || paidOrderResult.error || settingsResult.error) {
+    paymentError = 'No se pudo cargar el estado del pago.';
+  }
+
+  if (priceSettings.error && !paymentError) {
+    paymentError = priceSettings.error;
+  }
+
+  latestOrder = (latestOrderResult.data as OrderRow | null) ?? null;
+  paidOrder = (paidOrderResult.data as OrderRow | null) ?? null;
+
+  const settings = (settingsResult.data ?? []) as SettingRow[];
+  const bankSetting = settings.find((setting) => setting.key === 'bank_info');
+  const bankValue =
+    bankSetting?.value && typeof bankSetting.value === 'object'
+      ? (bankSetting.value as Record<string, unknown>)
+      : null;
+
+  bankInfo = typeof bankValue?.text === 'string' ? bankValue.text : '';
+
+  const individualPreset = priceSettings.presets.individual_1;
+  priceAmount = individualPreset.amount;
+  priceCurrency = individualPreset.currency;
+  priceEnabled = !priceSettings.error && individualPreset.enabled;
+
+  if (invitation.code_id) {
+    const { data: codeData } = await admin
+      .from('codes')
+      .select('id, code, status, invitation_id')
+      .eq('id', invitation.code_id)
+      .maybeSingle();
+    codeRow = (codeData as CodeRow | null) ?? null;
+  }
+
+  const proofReference = paidOrder?.reference || latestOrder?.reference || null;
+  if (proofReference) {
+    proofIsPdf = proofReference.toLowerCase().split('?')[0].endsWith('.pdf');
+
+    if (proofReference.startsWith('http')) {
+      proofUrl = proofReference;
+    } else {
+      const { data: signed } = await admin.storage
+        .from(PAYMENT_PROOF_BUCKET)
+        .createSignedUrl(proofReference, 60 * 60);
+      proofUrl = signed?.signedUrl ?? null;
+    }
+  }
+} else if (invitation && !admin) {
+  paymentError = 'El pago no está disponible en este momento.';
+}
+
+const content = invitation
+  ? normalizeInvitationData(invitation.data, invitation.event_type)
+  : null;
+const invitationTitle = content?.title.trim() || 'Invitación';
+const eventLabel = content ? getEventLabel(content) : 'Evento';
+const eventDate = content?.event_date || invitation?.event_date || '';
+const formattedEventDate = eventDate ? formatEventDate(eventDate) : '';
+const isPublished = invitation?.status === 'published';
+const hasValidCode = Boolean(
+  codeRow && codeRow.status === 'used' && codeRow.invitation_id === invitation?.id
+);
+const hasApprovedPayment = Boolean(paidOrder);
+
+let paymentState: PaymentState = 'unpaid';
+if (hasValidCode) {
+  paymentState = 'code';
+} else if (hasApprovedPayment) {
+  paymentState = 'approved';
+} else if (latestOrder?.status === 'pending') {
+  paymentState = 'pending_review';
+} else if (latestOrder?.status === 'rejected') {
+  paymentState = 'rejected';
+}
+
+const badgeLabel = isPublished ? 'Publicada' : PAYMENT_STATE_LABELS[paymentState];
+const badgeClass = isPublished
+  ? 'bg-emerald-100 text-emerald-800'
+  : paymentState === 'approved' || paymentState === 'code'
+    ? 'bg-emerald-100 text-emerald-800'
+    : paymentState === 'pending_review'
+      ? 'bg-amber-100 text-amber-900'
+      : paymentState === 'rejected'
+        ? 'bg-red-100 text-red-700'
+        : 'bg-stone-100 text-stone-700';
+
+let paymentDescription =
+  'Para publicar la invitación necesitás transferir y enviar el comprobante, o aplicar un código válido.';
+
+if (isPublished) {
+  paymentDescription = 'Tu invitación ya está publicada.';
+} else if (hasValidCode) {
+  paymentDescription =
+    'Aplicaste un código válido. La invitación ya está habilitada para publicarse.';
+} else if (hasApprovedPayment) {
+  paymentDescription = 'El pago fue aprobado. Ya podés publicar tu invitación.';
+} else if (latestOrder?.status === 'pending') {
+  paymentDescription = 'Recibimos tu comprobante y está pendiente de revisión.';
+} else if (latestOrder?.status === 'rejected') {
+  paymentDescription = 'El comprobante fue rechazado. Podés subir uno nuevo.';
+}
+
+const effectiveOrder = paidOrder || latestOrder;
+const canSubmitProof =
+  Boolean(invitation) &&
+  priceEnabled &&
+  !isPublished &&
+  !hasValidCode &&
+  !hasApprovedPayment &&
+  latestOrder?.status !== 'pending';
+const canApplyCode =
+  Boolean(invitation) && !isPublished && !hasValidCode && !hasApprovedPayment;
+if (
+  !priceEnabled &&
+  !hasValidCode &&
+  !hasApprovedPayment &&
+  latestOrder?.status !== 'pending'
+) {
+  paymentDescription =
+    'La compra individual está desactivada. Podés aplicar un código o contactar al administrador.';
+}
+
+const formattedAmount = !priceEnabled
+  ? 'No disponible'
+  : priceAmount > 0
+    ? formatPrice(priceAmount, priceCurrency)
+    : 'Monto a confirmar';
+
+function formatDateTime(raw: string): string {
+  if (!raw) return '';
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return raw;
+  return parsed.toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' });
+}
+---
+
+<BaseLayout
+  title={invitation ? `Pago — ${invitationTitle}` : 'Pago — NB Invitaciones'}
+>
+  <section class="mx-auto max-w-4xl px-4 py-10 sm:px-6">
+    <a
+      href="/mis-invitaciones"
+      class="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-500 transition hover:text-stone-900"
+    >
+      Volver a mis invitaciones
+    </a>
+
+    {!invitation ? (
+      <div class="animate-nb-fade-up mt-5 rounded-3xl border border-stone-200 bg-white p-10 text-center shadow-2xs">
+        <p class="text-sm font-semibold text-stone-800">
+          {loadError || 'No encontramos esa invitación.'}
+        </p>
+        <p class="mt-1 text-xs text-stone-500">
+          Verificá el enlace o volvé al listado de tus invitaciones.
+        </p>
+        <a
+          href="/mis-invitaciones"
+          class="mt-5 inline-block rounded-xl bg-stone-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-stone-800"
+        >
+          Ir a mis invitaciones
+        </a>
+      </div>
+    ) : (
+      <>
+        <header class="animate-nb-fade-up mt-5 flex flex-col justify-between gap-4 rounded-3xl border border-stone-200/90 bg-white p-6 shadow-2xs sm:flex-row sm:items-center sm:p-7">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${badgeClass}`}>
+                {badgeLabel}
+              </span>
+              <span class="rounded-md bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-600">
+                {eventLabel}
+              </span>
+            </div>
+
+            <h1 class="mt-2 text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl">
+              Pago de publicación
+            </h1>
+            <p class="mt-1 truncate text-sm font-medium text-stone-700">{invitationTitle}</p>
+            {formattedEventDate && (
+              <p class="mt-1 text-xs text-stone-500">{formattedEventDate}</p>
+            )}
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <a
+              href={`/mis-invitaciones/${invitation.id}/preview`}
+              class="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-xs font-semibold text-stone-900 transition hover:bg-stone-50"
+            >
+              Vista previa
+            </a>
+            {isPublished && (
+              <a
+                href={`/i/${invitation.slug}`}
+                target="_blank"
+                rel="noreferrer"
+                class="rounded-xl border bg-stone-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-stone-800"
+              >
+                Abrir invitación
+              </a>
+            )}
+          </div>
+        </header>
+
+        {paymentError && (
+          <div class="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-xs font-medium text-red-700">
+            {paymentError}
+          </div>
+        )}
+
+        <div class="mt-5 grid gap-4 lg:grid-cols-[1.15fr_0.85fr]">
+          <section class="animate-nb-fade-up rounded-3xl border border-stone-200/90 bg-white p-6 shadow-2xs">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <h2 class="text-lg font-bold tracking-tight text-stone-900">Estado del pago</h2>
+                <p class="mt-1 text-sm leading-relaxed text-stone-600">{paymentDescription}</p>
+              </div>
+              <span class="h-2.5 w-2.5 shrink-0 rounded-full" aria-hidden="true"></span>
+            </div>
+
+            {effectiveOrder && (
+              <div class="mt-4 rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-xs text-stone-600">
+                <p>
+                  Enviado el {formatDateTime(effectiveOrder.created_at)}
+                  {effectiveOrder.method === 'code' ? ' con código' : ' por transferencia'}.
+                </p>
+                {proofUrl && (
+                  <a
+                    href={proofUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    class="mt-2 inline-flex font-semibold text-stone-900 underline underline-offset-4"
+                  >
+                    {proofIsPdf ? 'Abrir comprobante PDF' : 'Ver comprobante adjunto'}
+                  </a>
+                )}
+              </div>
+            )}
+
+            {latestOrder?.status === 'pending' && (
+              <div class="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-900">
+                El comprobante está en revisión. Te avisaremos cuando esté aprobado.
+              </div>
+            )}
+
+            {(hasApprovedPayment || hasValidCode) && !isPublished && (
+              <a
+                href="/mis-invitaciones"
+                class="mt-4 inline-flex rounded-xl bg-emerald-700 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-600"
+              >
+                Volver y publicar
+              </a>
+            )}
+
+            {canSubmitProof && (
+              <form
+                id="payment-proof-form"
+                data-invitation-id={invitation.id}
+                class="mt-5 space-y-3 border-t border-stone-100 pt-5"
+              >
+                <div>
+                  <label
+                    for="payment-proof"
+                    class="block text-xs font-semibold uppercase tracking-wider text-stone-500"
+                  >
+                    Comprobante de pago
+                  </label>
+                  <input
+                    id="payment-proof"
+                    name="proof"
+                    type="file"
+                    required
+                    accept="image/jpeg,image/png,image/webp,application/pdf"
+                    class="mt-2 block w-full cursor-pointer rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs text-stone-600 file:mr-3 file:rounded-lg file:border-0 file:bg-stone-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-stone-800"
+                  />
+                  <p class="mt-1.5 text-[11px] text-stone-400">
+                    JPG, PNG, WEBP o PDF. Máximo 10 MB.
+                  </p>
+                </div>
+
+                <button
+                  type="submit"
+                  class="w-full cursor-pointer rounded-xl bg-stone-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  Enviar comprobante a revisión
+                </button>
+                <p id="payment-proof-feedback" class="text-xs font-medium" role="status"></p>
+              </form>
+            )}
+          </section>
+
+          <aside class="animate-nb-fade-up rounded-3xl border border-stone-200/90 bg-white p-6 shadow-2xs">
+            <h2 class="text-lg font-bold tracking-tight text-stone-900">Datos para transferir</h2>
+            <p class="mt-1 text-sm font-semibold text-stone-800">{formattedAmount}</p>
+            <p class="mt-3 whitespace-pre-line rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-xs leading-relaxed text-stone-600">
+              {bankInfo || 'El administrador todavía no cargó los datos bancarios.'}
+            </p>
+
+            {!priceEnabled && !hasApprovedPayment && !hasValidCode && (
+              <div class="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium leading-relaxed text-amber-900">
+                La compra individual está desactivada. Si tenés un código de acceso, podés
+                aplicarlo abajo.
+              </div>
+            )}
+
+            {canApplyCode && (
+              <form
+                id="payment-code-form"
+                data-invitation-id={invitation.id}
+                class="mt-5 space-y-3 border-t border-stone-100 pt-5"
+              >
+                <div>
+                  <label
+                    for="payment-code"
+                    class="block text-xs font-semibold uppercase tracking-wider text-stone-500"
+                  >
+                    ¿Tenés un código?
+                  </label>
+                  <input
+                    id="payment-code"
+                    name="code"
+                    type="text"
+                    required
+                    autocomplete="off"
+                    placeholder="Ingresá tu código"
+                    class="mt-2 w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm uppercase text-stone-900 placeholder:normal-case placeholder:text-stone-400 transition focus:border-stone-400 focus:outline-none focus:ring-4 focus:ring-stone-900/5"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  class="w-full cursor-pointer rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-xs font-semibold text-stone-900 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  Aplicar código
+                </button>
+                <p id="payment-code-feedback" class="text-xs font-medium" role="status"></p>
+              </form>
+            )}
+
+            {hasValidCode && (
+              <div class="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-800">
+                Código aplicado: <span class="font-mono">{codeRow?.code}</span>
+              </div>
+            )}
+          </aside>
+        </div>
+      </>
+    )}
+  </section>
+
+  <script>
+    function setFeedback(
+      element: Element | null,
+      message: string,
+      tone: 'error' | 'success' | 'neutral'
+    ) {
+      if (!(element instanceof HTMLElement)) return;
+      element.textContent = message;
+      element.className =
+        tone === 'error'
+          ? 'text-xs font-medium text-red-700'
+          : tone === 'success'
+            ? 'text-xs font-medium text-emerald-700'
+            : 'text-xs font-medium text-stone-500';
+    }
+
+    const proofForm = document.getElementById('payment-proof-form');
+    if (proofForm instanceof HTMLFormElement) {
+      proofForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        const invitationId = proofForm.dataset.invitationId;
+        const proofInput = proofForm.querySelector('input[type="file"]');
+        const feedback = document.getElementById('payment-proof-feedback');
+        const submitButton = proofForm.querySelector('button[type="submit"]');
+
+        if (!invitationId || !(proofInput instanceof HTMLInputElement)) return;
+
+        const file = proofInput.files?.[0];
+        if (!file) {
+          setFeedback(feedback, 'Seleccioná un comprobante.', 'error');
+          return;
+        }
+
+        if (submitButton instanceof HTMLButtonElement) {
+          submitButton.disabled = true;
+          submitButton.textContent = 'Enviando...';
+        }
+        setFeedback(feedback, 'Subiendo comprobante...', 'neutral');
+
+        try {
+          const formData = new FormData();
+          formData.append('proof', file);
+
+          const response = await fetch(
+            `/api/invitations/${encodeURIComponent(invitationId)}/payment-proof`,
+            { method: 'POST', body: formData }
+          );
+          const result = await response.json().catch(() => ({}));
+
+          if (!response.ok || !result.ok) {
+            setFeedback(
+              feedback,
+              result.error || 'No se pudo enviar el comprobante. Intentá de nuevo.',
+              'error'
+            );
+            if (submitButton instanceof HTMLButtonElement) {
+              submitButton.disabled = false;
+              submitButton.textContent = 'Enviar comprobante a revisión';
+            }
+            return;
+          }
+
+          setFeedback(feedback, 'Comprobante enviado. Actualizando estado...', 'success');
+          window.location.reload();
+        } catch {
+          setFeedback(feedback, 'Error de conexión al enviar el comprobante.', 'error');
+          if (submitButton instanceof HTMLButtonElement) {
+            submitButton.disabled = false;
+            submitButton.textContent = 'Enviar comprobante a revisión';
+          }
+        }
+      });
+    }
+
+    const codeForm = document.getElementById('payment-code-form');
+    if (codeForm instanceof HTMLFormElement) {
+      codeForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        const invitationId = codeForm.dataset.invitationId;
+        const codeInput = document.getElementById('payment-code');
+        const feedback = document.getElementById('payment-code-feedback');
+        const submitButton = codeForm.querySelector('button[type="submit"]');
+
+        if (!invitationId || !(codeInput instanceof HTMLInputElement)) return;
+
+        const code = codeInput.value.trim();
+        if (!code) {
+          setFeedback(feedback, 'Ingresá un código.', 'error');
+          return;
+        }
+
+        if (submitButton instanceof HTMLButtonElement) {
+          submitButton.disabled = true;
+          submitButton.textContent = 'Validando...';
+        }
+        setFeedback(feedback, '', 'neutral');
+
+        try {
+          const response = await fetch(
+            `/api/invitations/${encodeURIComponent(invitationId)}/code`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ code }),
+            }
+          );
+          const result = await response.json().catch(() => ({}));
+
+          if (!response.ok || !result.ok) {
+            setFeedback(feedback, result.error || 'El código no es válido.', 'error');
+            if (submitButton instanceof HTMLButtonElement) {
+              submitButton.disabled = false;
+              submitButton.textContent = 'Aplicar código';
+            }
+            return;
+          }
+
+          setFeedback(feedback, 'Código aplicado. Actualizando estado...', 'success');
+          window.location.reload();
+        } catch {
+          setFeedback(feedback, 'Error de conexión al validar el código.', 'error');
+          if (submitButton instanceof HTMLButtonElement) {
+            submitButton.disabled = false;
+            submitButton.textContent = 'Aplicar código';
+          }
+        }
+      });
+    }
+  </script>
+</BaseLayout>

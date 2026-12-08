@@ -1,0 +1,324 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { getSupabaseAdmin } from '../../../lib/supabase-admin';
+import {
+  formatEventDate,
+  getEventLabel,
+  normalizeInvitationData,
+} from '../../../lib/invitation-data';
+
+export const prerender = false;
+
+interface InvitationRow {
+  id: string;
+  slug: string;
+  status: string;
+  event_type: string | null;
+  event_date: string | null;
+  data: unknown;
+}
+
+interface RsvpRow {
+  id: string;
+  guest_name: string;
+  attending: boolean;
+  confirmed_count: number;
+  message: string | null;
+  created_at: string;
+}
+
+const { supabase, user, isAnonymous } = Astro.locals;
+
+if (!user) {
+  return Astro.redirect('/login');
+}
+
+if (isAnonymous) {
+  return Astro.redirect(
+    '/login?error=' + encodeURIComponent('Creá o iniciá tu cuenta para ver las confirmaciones.')
+  );
+}
+
+const invitationId = Astro.params.id?.trim() || '';
+let invitation: InvitationRow | null = null;
+let loadError = '';
+
+if (invitationId) {
+  const { data, error } = await supabase
+    .from('invitations')
+    .select('id, slug, status, event_type, event_date, data')
+    .eq('id', invitationId)
+    .eq('owner_id', user.id)
+    .maybeSingle();
+
+  if (error) {
+    loadError = 'No se pudo cargar la invitación.';
+  } else {
+    invitation = (data as InvitationRow | null) ?? null;
+  }
+}
+
+if (!invitation) {
+  Astro.response.status = 404;
+}
+
+let rsvps: RsvpRow[] = [];
+let rsvpError = '';
+
+if (invitation) {
+  const admin = getSupabaseAdmin();
+
+  if (!admin) {
+    rsvpError = 'Las confirmaciones no están disponibles en este momento.';
+  } else {
+    const { data, error } = await admin
+      .from('rsvps')
+      .select('id, guest_name, attending, confirmed_count, message, created_at')
+      .eq('invitation_id', invitation.id)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error('[GET /mis-invitaciones/[id]/rsvps] Error:', error.message);
+      rsvpError = 'No se pudieron cargar las confirmaciones.';
+    } else {
+      rsvps = (data ?? []) as RsvpRow[];
+    }
+  }
+}
+
+const content = invitation
+  ? normalizeInvitationData(invitation.data, invitation.event_type)
+  : null;
+const invitationTitle = content?.title.trim() || 'Invitación';
+const eventLabel = content ? getEventLabel(content) : 'Evento';
+const eventDate = content?.event_date || invitation?.event_date || '';
+const formattedEventDate = eventDate ? formatEventDate(eventDate) : '';
+const publicPath = invitation ? `/i/${invitation.slug}` : '';
+const isPublished = invitation?.status === 'published';
+
+const statusLabels: Record<string, string> = {
+  draft: 'Borrador',
+  pending_payment: 'Pago pendiente',
+  published: 'Publicada',
+  expired: 'Expirada',
+  disabled: 'Deshabilitada',
+};
+const statusLabel = invitation ? statusLabels[invitation.status] || invitation.status : '';
+
+const summary = {
+  total: rsvps.length,
+  attending: rsvps.filter((rsvp) => rsvp.attending).length,
+  declined: rsvps.filter((rsvp) => !rsvp.attending).length,
+  guests: rsvps.reduce(
+    (total, rsvp) => total + (rsvp.attending ? Math.max(0, rsvp.confirmed_count) || 0 : 0),
+    0
+  ),
+};
+
+function formatDateTime(raw: string): string {
+  if (!raw) return '';
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return raw;
+  return parsed.toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' });
+}
+---
+
+<BaseLayout
+  title={invitation ? `Confirmaciones — ${invitationTitle}` : 'Confirmaciones — NB Invitaciones'}
+>
+  <section class="mx-auto max-w-5xl px-4 py-10 sm:px-6">
+    <a
+      href="/mis-invitaciones"
+      class="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-500 transition hover:text-stone-900"
+    >
+      Volver a mis invitaciones
+    </a>
+
+    {!invitation ? (
+      <div class="animate-nb-fade-up mt-5 rounded-3xl border border-stone-200 bg-white p-10 text-center shadow-2xs">
+        <p class="text-sm font-semibold text-stone-800">
+          {loadError || 'No encontramos esa invitación.'}
+        </p>
+        <p class="mt-1 text-xs text-stone-500">
+          Verificá el enlace o volvé al listado de tus invitaciones.
+        </p>
+        <a
+          href="/mis-invitaciones"
+          class="mt-5 inline-block rounded-xl bg-stone-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-stone-800"
+        >
+          Ir a mis invitaciones
+        </a>
+      </div>
+    ) : (
+      <>
+        <header class="animate-nb-fade-up mt-5 flex flex-col justify-between gap-4 rounded-3xl border border-stone-200/90 bg-white p-6 shadow-2xs sm:flex-row sm:items-center sm:p-7">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span
+                class={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                  isPublished
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : 'bg-amber-100 text-amber-900'
+                }`}
+              >
+                {statusLabel}
+              </span>
+              <span class="rounded-md bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-600">
+                {eventLabel}
+              </span>
+            </div>
+
+            <h1 class="mt-2 text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl">
+              Confirmaciones
+            </h1>
+            <p class="mt-1 truncate text-sm font-medium text-stone-700">{invitationTitle}</p>
+            {formattedEventDate && (
+              <p class="mt-1 text-xs text-stone-500">{formattedEventDate}</p>
+            )}
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            {isPublished && (
+              <a
+                href={publicPath}
+                target="_blank"
+                rel="noreferrer"
+                class="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-xs font-semibold text-stone-900 transition hover:bg-stone-50"
+              >
+                Abrir invitación
+              </a>
+            )}
+            <a
+              href={`/crear?draft=${invitation.id}`}
+              class="rounded-xl bg-stone-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-stone-800"
+            >
+              Editar invitación
+            </a>
+          </div>
+        </header>
+
+        {rsvpError ? (
+          <div class="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-xs font-medium text-red-700">
+            {rsvpError}
+          </div>
+        ) : (
+          <>
+            <div class="animate-nb-fade-up mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div class="rounded-2xl border border-stone-200/90 bg-white p-4 shadow-2xs">
+                <p class="text-xs font-semibold uppercase tracking-wider text-stone-400">
+                  Confirmaciones
+                </p>
+                <p class="mt-1 text-2xl font-bold tabular-nums text-stone-900">{summary.total}</p>
+              </div>
+              <div class="rounded-2xl border border-emerald-200/90 bg-emerald-50/60 p-4 shadow-2xs">
+                <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">
+                  Asisten
+                </p>
+                <p class="mt-1 text-2xl font-bold tabular-nums text-emerald-900">
+                  {summary.attending}
+                </p>
+              </div>
+              <div class="rounded-2xl border border-amber-200/90 bg-amber-50/60 p-4 shadow-2xs">
+                <p class="text-xs font-semibold uppercase tracking-wider text-amber-700">
+                  No asisten
+                </p>
+                <p class="mt-1 text-2xl font-bold tabular-nums text-amber-900">
+                  {summary.declined}
+                </p>
+              </div>
+              <div class="rounded-2xl border border-stone-200/90 bg-white p-4 shadow-2xs">
+                <p class="text-xs font-semibold uppercase tracking-wider text-stone-400">
+                  Personas confirmadas
+                </p>
+                <p class="mt-1 text-2xl font-bold tabular-nums text-stone-900">
+                  {summary.guests}
+                </p>
+              </div>
+            </div>
+
+            <section class="animate-nb-fade-up mt-5 rounded-3xl border border-stone-200/90 bg-white shadow-2xs">
+              <div class="flex items-center justify-between gap-3 border-b border-stone-100 px-5 py-4 sm:px-6">
+                <h2 class="text-sm font-bold tracking-tight text-stone-900">
+                  Listado de confirmaciones
+                </h2>
+                <span class="rounded-full bg-stone-100 px-2.5 py-0.5 text-[11px] font-semibold text-stone-600">
+                  {summary.total} {summary.total === 1 ? 'respuesta' : 'respuestas'}
+                </span>
+              </div>
+
+              {rsvps.length === 0 ? (
+                <div class="px-5 py-10 text-center sm:px-6">
+                  <p class="text-sm font-semibold text-stone-800">
+                    Todavía no hay confirmaciones.
+                  </p>
+                  <p class="mt-1 text-xs text-stone-500">
+                    {isPublished
+                      ? 'Cuando alguien complete el formulario de la invitación, aparecerá acá.'
+                      : 'Publicá la invitación para empezar a recibir confirmaciones.'}
+                  </p>
+                  {isPublished && (
+                    <a
+                      href={publicPath}
+                      target="_blank"
+                      rel="noreferrer"
+                      class="mt-4 inline-block rounded-xl border border-stone-300 bg-white px-4 py-2 text-xs font-semibold text-stone-900 transition hover:bg-stone-50"
+                    >
+                      Abrir invitación pública
+                    </a>
+                  )}
+                </div>
+              ) : (
+                <div class="overflow-x-auto">
+                  <table class="min-w-[720px] w-full text-left text-sm">
+                    <thead class="border-b border-stone-100 bg-stone-50/70 text-xs uppercase tracking-wider text-stone-500">
+                      <tr>
+                        <th class="px-5 py-3 font-semibold sm:px-6">Invitado</th>
+                        <th class="px-3 py-3 font-semibold">Asistencia</th>
+                        <th class="px-3 py-3 text-center font-semibold">Personas</th>
+                        <th class="px-3 py-3 font-semibold">Mensaje</th>
+                        <th class="px-5 py-3 text-right font-semibold sm:px-6">Fecha</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-stone-100">
+                      {rsvps.map((rsvp) => (
+                        <tr class="align-top">
+                          <td class="px-5 py-3.5 font-medium text-stone-900 sm:px-6">
+                            {rsvp.guest_name}
+                          </td>
+                          <td class="px-3 py-3.5">
+                            <span
+                              class={`inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                                rsvp.attending
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : 'bg-amber-100 text-amber-900'
+                              }`}
+                            >
+                              {rsvp.attending ? 'Asiste' : 'No asiste'}
+                            </span>
+                          </td>
+                          <td class="px-3 py-3.5 text-center tabular-nums text-stone-700">
+                            {rsvp.attending ? rsvp.confirmed_count : '—'}
+                          </td>
+                          <td class="max-w-xs px-3 py-3.5 text-xs leading-relaxed text-stone-600">
+                            {rsvp.message ? (
+                              <span class="line-clamp-3 whitespace-pre-line">{rsvp.message}</span>
+                            ) : (
+                              <span class="text-stone-400">—</span>
+                            )}
+                          </td>
+                          <td class="whitespace-nowrap px-5 py-3.5 text-right text-xs text-stone-400 sm:px-6">
+                            {formatDateTime(rsvp.created_at)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          </>
+        )}
+      </>
+    )}
+  </section>
+</BaseLayout>

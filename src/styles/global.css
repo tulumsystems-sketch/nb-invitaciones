@@ -1,4 +1,5 @@
-@import "tailwindcss";
+@import 'tailwindcss';
+@import './invitation-theme.css';
 
 @keyframes nbFadeUp {
   from {
@@ -22,6 +23,26 @@
   }
 }
 
+@keyframes nbRiseIn {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes nbFadeOnly {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @layer utilities {
   .animate-nb-fade-up {
     animation: nbFadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -29,6 +50,42 @@
 
   .animate-nb-scale-in {
     animation: nbSoftScale 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .nb-preview-anim-editorial {
+    animation: nbFadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .nb-preview-anim-dynamic {
+    animation: nbRiseIn 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .nb-preview-anim-subtle {
+    animation: nbFadeOnly 0.4s ease both;
+  }
+
+  .nb-anim-ready [data-nb-animate] {
+    opacity: 0;
+    transform: translateY(18px);
+    transition:
+      opacity 620ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: opacity, transform;
+  }
+
+  .nb-anim-ready[data-animation='dynamic'] [data-nb-animate] {
+    transform: translateY(34px) scale(0.982);
+    transition-duration: 720ms;
+  }
+
+  .nb-anim-ready[data-animation='subtle'] [data-nb-animate] {
+    transform: none;
+    transition: opacity 460ms ease;
+  }
+
+  .nb-anim-ready [data-nb-animate].is-visible {
+    opacity: 1;
+    transform: none;
   }
 
   .nb-card-hover {
@@ -83,11 +140,16 @@
   }
 
   .nb-dark-card::before {
-    content: "";
+    content: '';
     position: absolute;
     inset: 0 0 auto 0;
     height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(251, 191, 36, 0.55), transparent);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(251, 191, 36, 0.55),
+      transparent
+    );
     opacity: 0;
     transition: opacity 260ms ease;
   }
@@ -107,6 +169,11 @@
 @media (prefers-reduced-motion: reduce) {
   .animate-nb-fade-up,
   .animate-nb-scale-in,
+  .nb-preview-anim-editorial,
+  .nb-preview-anim-dynamic,
+  .nb-preview-anim-subtle,
+  .nb-anim-ready [data-nb-animate],
+  .nb-anim-ready [data-nb-animate].is-visible,
   .nb-card-hover,
   .nb-card-hover:hover,
   .nb-reveal,

@@ -1,0 +1,268 @@
+---
+import PublicLayout from '../../layouts/PublicLayout.astro';
+import InvitationView from '../../components/public/InvitationView.astro';
+import { getSupabaseAdmin } from '../../lib/supabase-admin';
+import {
+  formatEventDate,
+  getEventLabel,
+  normalizeInvitationData,
+  normalizeInvitationStyle,
+} from '../../lib/invitation-data';
+
+export const prerender = false;
+
+interface PublicInvitationRow {
+  id: string;
+  slug: string;
+  status: string;
+  event_type: string | null;
+  event_date: string | null;
+  data: unknown;
+  style: unknown;
+  published_at: string | null;
+  expires_at: string | null;
+}
+
+type UnavailableKind =
+  'not-found' | 'error' | 'draft' | 'expired' | 'disabled' | 'unavailable';
+
+const slug = Astro.params.slug?.trim() || '';
+const admin = getSupabaseAdmin();
+
+let invitation: PublicInvitationRow | null = null;
+let lookupError = '';
+
+if (!slug) {
+  lookupError = '';
+} else if (!admin) {
+  lookupError = 'La invitación no está disponible en este momento.';
+} else {
+  const { data, error } = await admin
+    .from('invitations')
+    .select(
+      'id, slug, status, event_type, event_date, data, style, published_at, expires_at'
+    )
+    .eq('slug', slug)
+    .maybeSingle();
+
+  if (error) {
+    console.error('[GET /i/[slug]] Error:', error.message);
+    lookupError = 'No pudimos cargar la invitación.';
+  } else {
+    invitation = (data as PublicInvitationRow | null) ?? null;
+  }
+}
+
+const isPublished = invitation?.status === 'published';
+const isDisabled = invitation?.status === 'disabled';
+const isExpired = Boolean(
+  invitation?.status === 'expired' ||
+  (invitation?.expires_at &&
+    new Date(invitation.expires_at).getTime() < Date.now())
+);
+const accessible = Boolean(
+  invitation && isPublished && !isExpired && !isDisabled
+);
+
+const content = accessible
+  ? normalizeInvitationData(invitation?.data, invitation?.event_type)
+  : null;
+const style = normalizeInvitationStyle(invitation?.style);
+
+if (content && !content.event_date && invitation?.event_date) {
+  content.event_date = invitation.event_date;
+}
+
+const eventLabel = content ? getEventLabel(content) : 'Celebración';
+const displayTitle = content?.title.trim() || 'Nuestra celebración';
+
+let unavailableKind: UnavailableKind = 'unavailable';
+let unavailableEyebrow = 'NB Invitaciones';
+let unavailableTitle = 'Invitación no disponible';
+let unavailableMessage =
+  'Revisá el enlace que te compartieron o pedile a los anfitriones uno nuevo.';
+let unavailableTag = 'Enlace no disponible';
+let primaryHref = '/';
+let primaryLabel = 'Conocer NB Invitaciones';
+let secondaryHref = '/ejemplos';
+let secondaryLabel = 'Ver invitaciones de ejemplo';
+
+if (lookupError) {
+  Astro.response.status = 500;
+  unavailableKind = 'error';
+  unavailableEyebrow = 'Algo no salió como esperábamos';
+  unavailableTitle = 'No pudimos abrir la invitación';
+  unavailableMessage =
+    'Fue un problema temporal de nuestro lado. Probá de nuevo en unos segundos.';
+  unavailableTag = 'Error temporal';
+  primaryHref = Astro.url.pathname;
+  primaryLabel = 'Reintentar';
+  secondaryHref = '/';
+  secondaryLabel = 'Volver al inicio';
+} else if (!invitation) {
+  Astro.response.status = 404;
+  unavailableKind = 'not-found';
+  unavailableEyebrow = '404 · Invitación no encontrada';
+  unavailableTitle = 'Esta invitación no existe';
+  unavailableMessage =
+    'El enlace puede estar incompleto o haber cambiado. Si te lo compartieron por mensaje, revisá que esté completo.';
+  unavailableTag = 'Enlace no encontrado';
+  primaryHref = '/ejemplos';
+  primaryLabel = 'Ver invitaciones de ejemplo';
+  secondaryHref = '/';
+  secondaryLabel = 'Volver al inicio';
+} else if (isDisabled) {
+  Astro.response.status = 410;
+  unavailableKind = 'disabled';
+  unavailableEyebrow = 'El enlace no está activo';
+  unavailableTitle = 'Esta invitación está pausada';
+  unavailableMessage =
+    'Los anfitriones desactivaron este enlace por el momento. Si sos parte de la celebración, pediles un enlace nuevo.';
+  unavailableTag = 'Invitación pausada';
+  primaryHref = '/login';
+  primaryLabel = 'Ingresar a mi panel';
+  secondaryHref = '/';
+  secondaryLabel = 'Volver al inicio';
+} else if (isExpired) {
+  Astro.response.status = 410;
+  unavailableKind = 'expired';
+  unavailableEyebrow = 'La celebración quedó en el recuerdo';
+  unavailableTitle = 'Este enlace ya expiró';
+  unavailableMessage =
+    'La invitación dejó de estar disponible. Si todavía necesitás acceder, escribile a los anfitriones.';
+  unavailableTag = 'Enlace vencido';
+  primaryHref = '/';
+  primaryLabel = 'Conocer NB Invitaciones';
+  secondaryHref = '/ejemplos';
+  secondaryLabel = 'Ver invitaciones de ejemplo';
+} else if (!isPublished) {
+  Astro.response.status = 403;
+  unavailableKind = 'draft';
+  unavailableEyebrow = 'Falta un último paso';
+  unavailableTitle = 'Todavía no está publicada';
+  unavailableMessage =
+    'Los anfitriones están preparando los últimos detalles. Muy pronto vas a poder ver la invitación completa.';
+  unavailableTag = 'En preparación';
+  primaryHref = '/login';
+  primaryLabel = 'Ingresar a mi panel';
+  secondaryHref = '/';
+  secondaryLabel = 'Volver al inicio';
+}
+
+const pageTitle = accessible
+  ? `${displayTitle} — ${eventLabel}`
+  : `${unavailableTitle} — NB Invitaciones`;
+const pageDescription = accessible
+  ? `Invitación digital para ${displayTitle}. ${formatEventDate(content?.event_date || '')}.`
+  : unavailableMessage;
+
+if (!accessible) {
+  Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+}
+---
+
+<PublicLayout title={pageTitle} description={pageDescription}>
+  {!accessible || !content ? (
+    <section class="relative isolate mx-auto flex min-h-[calc(100vh-5.5rem)] w-full max-w-5xl items-center px-4 py-10 sm:px-6 sm:py-16">
+      <div
+        aria-hidden="true"
+        class="pointer-events-none absolute left-1/2 top-12 -z-10 h-72 w-72 -translate-x-1/2 rounded-full bg-amber-200/35 blur-3xl sm:h-96 sm:w-96"
+      ></div>
+      <div
+        aria-hidden="true"
+        class="pointer-events-none absolute -right-12 bottom-0 -z-10 h-56 w-56 rounded-full bg-stone-300/30 blur-3xl"
+      ></div>
+
+      <div class="animate-nb-fade-up relative w-full overflow-hidden rounded-[2rem] border border-stone-200/90 bg-[#fbfaf6] shadow-[0_30px_80px_-55px_rgba(28,25,23,0.55)] sm:rounded-[2.5rem]">
+        <div
+          aria-hidden="true"
+          class="pointer-events-none absolute inset-3 rounded-[1.55rem] border border-stone-300/70 sm:inset-4 sm:rounded-[2rem]"
+        ></div>
+
+        <div class="relative px-6 py-9 sm:px-12 sm:py-12">
+          <div class="flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <span
+                style="font-family: 'Cormorant Garamond', Georgia, serif;"
+                class="flex h-11 w-11 items-center justify-center rounded-full border border-stone-300 bg-white text-lg font-semibold italic text-stone-900 shadow-2xs"
+              >
+                NB
+              </span>
+              <div>
+                <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-800">
+                  NB Invitaciones
+                </p>
+                <p class="mt-1 text-[9px] uppercase tracking-[0.18em] text-stone-400">
+                  Invitación digital
+                </p>
+              </div>
+            </div>
+            <span class="hidden rounded-full border border-stone-300 bg-white/80 px-3 py-1 text-[9px] font-bold uppercase tracking-[0.16em] text-stone-500 sm:inline-flex">
+              {unavailableTag}
+            </span>
+          </div>
+
+          <div class="mx-auto mt-12 max-w-xl text-center sm:mt-16">
+            <p class="text-[10px] font-semibold uppercase tracking-[0.26em] text-amber-700">
+              {unavailableEyebrow}
+            </p>
+            <h1
+              style="font-family: 'Cormorant Garamond', Georgia, serif;"
+              class="mt-4 text-balance text-[2.7rem] font-semibold italic leading-[0.98] tracking-tight text-stone-900 sm:text-6xl"
+            >
+              {unavailableTitle}
+            </h1>
+
+            <div
+              aria-hidden="true"
+              class="mx-auto mt-6 flex w-40 items-center gap-3 text-amber-800/70"
+            >
+              <span class="h-px flex-1 bg-current opacity-40"></span>
+              <span class="text-[10px]">✦</span>
+              <span class="h-px flex-1 bg-current opacity-40"></span>
+            </div>
+
+            <p class="mx-auto mt-5 max-w-md text-sm leading-relaxed text-stone-600 sm:text-[0.95rem]">
+              {unavailableMessage}
+            </p>
+
+            <div class="mt-8 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
+              <a
+                href={primaryHref}
+                class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-stone-900 px-5 py-3 text-xs font-semibold text-white shadow-sm transition hover:bg-stone-800 sm:w-auto"
+              >
+                {primaryLabel}
+                <span aria-hidden="true">→</span>
+              </a>
+              <a
+                href={secondaryHref}
+                class="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-stone-300 bg-white/70 px-5 py-3 text-xs font-semibold text-stone-700 transition hover:border-stone-400 hover:text-stone-900 sm:w-auto"
+              >
+                {secondaryLabel}
+              </a>
+            </div>
+
+            <p class="mx-auto mt-8 max-w-sm text-[11px] leading-relaxed text-stone-400">
+              {unavailableKind === 'draft'
+                ? 'Si sos el anfitrión, ingresá a tu panel para publicar la invitación y compartir el enlace.'
+                : unavailableKind === 'error'
+                  ? 'Si el problema continúa, volvé a intentarlo más tarde o escribinos desde la página principal.'
+                  : 'Si creés que es un error, pedile a los anfitriones que te compartan un enlace actualizado.'}
+            </p>
+          </div>
+
+          <div class="mt-12 flex flex-col items-center justify-between gap-2 border-t border-stone-200/80 pt-5 text-[9px] font-semibold uppercase tracking-[0.18em] text-stone-400 sm:flex-row">
+            <span>Invitaciones que se recuerdan</span>
+            <span class="hidden sm:inline">{unavailableTag}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  ) : (
+    <InvitationView
+      content={content}
+      style={style}
+      slug={invitation?.slug ?? slug}
+    />
+  )}
+</PublicLayout>

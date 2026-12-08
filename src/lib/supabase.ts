@@ -1,5 +1,6 @@
 import { createServerClient, parseCookieHeader, serializeCookieHeader } from '@supabase/ssr';
 import type { AstroCookies } from 'astro';
+import { getSupabaseAdmin } from './supabase-admin';
 
 const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
@@ -48,14 +49,21 @@ export function createSupabaseServerClient(request: Request, cookies: AstroCooki
 
 /**
  * Consulta la tabla `admins` para saber si el usuario autenticado tiene rol admin.
+ * Usa service role porque las políticas RLS no exponen esta tabla a los usuarios.
  */
 export async function checkIsAdmin(
-  supabase: ReturnType<typeof createServerClient>,
+  _supabase: ReturnType<typeof createServerClient>,
   userId: string | undefined
 ): Promise<boolean> {
   if (!userId) return false;
 
-  const { data, error } = await supabase
+  const adminClient = getSupabaseAdmin();
+  if (!adminClient) {
+    console.error('[checkIsAdmin] Falta configurar el service role.');
+    return false;
+  }
+
+  const { data, error } = await adminClient
     .from('admins')
     .select('user_id')
     .eq('user_id', userId)

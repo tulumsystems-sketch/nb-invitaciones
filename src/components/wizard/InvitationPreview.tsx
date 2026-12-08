@@ -1,5 +1,9 @@
 import React, { useState } from 'react';
-import type { InvitationStyleConfig } from '../../lib/templates';
+import {
+  getTemplateTheme,
+  type InvitationStyleConfig,
+} from '../../lib/templates';
+import { getFontFamily } from '../../lib/invitation-data';
 
 export interface InvitationPhotos {
   cover: string | null;
@@ -26,6 +30,7 @@ export interface PreviewData {
   venue_maps_url: string;
   ceremony_name: string;
   ceremony_address: string;
+  ceremony_maps_url: string;
   parents_or_hosts: string;
   godparents: string;
   age: string;
@@ -51,7 +56,29 @@ function formatEventDate(raw: string): string {
   return parsed.toLocaleString('es-AR', {
     dateStyle: 'full',
     timeStyle: 'short',
+    hour12: false,
   });
+}
+
+function getDateParts(raw: string) {
+  if (!raw) return null;
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return null;
+  const capitalize = (value: string) =>
+    value.charAt(0).toUpperCase() + value.slice(1);
+  return {
+    day: parsed.toLocaleDateString('es-AR', { day: '2-digit' }),
+    month: capitalize(parsed.toLocaleDateString('es-AR', { month: 'long' })),
+    year: parsed.toLocaleDateString('es-AR', { year: 'numeric' }),
+    weekday: capitalize(
+      parsed.toLocaleDateString('es-AR', { weekday: 'long' })
+    ),
+    time: parsed.toLocaleTimeString('es-AR', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }),
+  };
 }
 
 export function extractYouTubeId(url: string): string | null {
@@ -65,14 +92,33 @@ export function extractYouTubeId(url: string): string | null {
 export default function InvitationPreview({ data, style }: Props) {
   const [audioPlaying, setAudioPlaying] = useState(false);
 
-  const fontStyle: React.CSSProperties =
-    style.font_preset === 'serif'
-      ? { fontFamily: "'Cormorant Garamond', Georgia, serif" }
-      : style.font_preset === 'mono'
-        ? { fontFamily: "'JetBrains Mono', monospace" }
-        : { fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" };
+  const theme = getTemplateTheme(style);
+  const fontFamily = getFontFamily(style.font_preset);
+  const dateParts = getDateParts(data.event_date);
 
-  const isMinimal = style.template_key === 'minimalista-moderno';
+  const themeVars = {
+    '--nb-page': theme.pageTint,
+    '--nb-surface': theme.surface,
+    '--nb-card': theme.card,
+    '--nb-soft': theme.soft,
+    '--nb-ink': theme.ink,
+    '--nb-muted': theme.muted,
+    '--nb-line': theme.line,
+    '--nb-primary': theme.primary,
+    '--nb-accent': theme.accent,
+    '--nb-on-primary': theme.onPrimary,
+    '--nb-on-accent': theme.onAccent,
+  } as React.CSSProperties;
+
+  const animationClass =
+    style.animation === 'editorial'
+      ? 'nb-preview-anim-editorial'
+      : style.animation === 'dynamic'
+        ? 'nb-preview-anim-dynamic'
+        : style.animation === 'subtle'
+          ? 'nb-preview-anim-subtle'
+          : '';
+
   const displayTitle = data.title.trim() || 'Camila & Mateo';
   const eventLabel =
     data.event_type === 'otro'
@@ -80,55 +126,74 @@ export default function InvitationPreview({ data, style }: Props) {
       : data.event_type.replace('_', ' ');
 
   const coverUrl = data.photos?.cover || null;
-  const galleryUrls = data.photos?.gallery || [];
+  const galleryUrls = (data.photos?.gallery || []).slice(0, 6);
   const closingUrl = data.photos?.closing || null;
+  const showGallery =
+    style.sections.gallery !== false && galleryUrls.length > 0;
+  const hasLocation =
+    Boolean(data.ceremony_name) ||
+    Boolean(data.ceremony_address) ||
+    Boolean(data.ceremony_maps_url) ||
+    Boolean(data.venue_name) ||
+    Boolean(data.venue_address) ||
+    Boolean(data.venue_maps_url);
 
   const music = data.music;
-  const ytId = music?.mode === 'youtube' ? extractYouTubeId(music.youtubeUrl) : null;
+  const ytId =
+    music?.mode === 'youtube' ? extractYouTubeId(music.youtubeUrl) : null;
   const hasMusic =
     (music?.mode === 'library' && Boolean(music.trackTitle)) ||
     (music?.mode === 'youtube' && Boolean(ytId));
+  const hasDetails = Boolean(
+    data.parents_or_hosts ||
+    data.godparents ||
+    data.age ||
+    data.baby_name ||
+    data.dress_code
+  );
+  const hasExtras = Boolean(
+    data.schedule_text || data.lodging_text || data.gift_alias || data.hashtag
+  );
 
   return (
-    <div className="sticky top-20 overflow-hidden rounded-3xl border border-stone-300/80 bg-gradient-to-b from-stone-200/75 to-stone-200/45 p-3.5 sm:p-4 shadow-sm">
-      {/* Barra superior de vista previa */}
+    <div className="sticky top-20 overflow-hidden rounded-3xl border border-stone-300/80 bg-gradient-to-b from-stone-200/75 to-stone-200/45 p-3.5 shadow-sm sm:p-4">
       <div className="mb-3 flex items-center justify-between gap-2 rounded-2xl border border-amber-300/70 bg-amber-100/95 px-3.5 py-2 text-[11px] font-semibold text-amber-950">
         <span className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-amber-600 animate-pulse" />
+          <span className="h-2 w-2 animate-pulse rounded-full bg-amber-600" />
           VISTA PREVIA · BORRADOR
         </span>
         <span className="rounded-lg bg-white/90 px-2.5 py-0.5 text-[10px] uppercase tracking-wider text-stone-800 shadow-2xs">
-          {isMinimal ? '02 · Minimalista' : '01 · Clásico'}
+          {theme.number} · {theme.name}
         </span>
       </div>
 
-      {/* Lienzo de la invitación */}
       <div
-        key={`${style.template_key}-${style.font_preset}`}
-        style={fontStyle}
-        className={`animate-nb-scale-in mx-auto max-w-md overflow-hidden rounded-2xl transition-all duration-300 ${
-          isMinimal
-            ? 'border border-stone-200/90 bg-white text-stone-900 shadow-sm'
-            : 'border border-[#d9ceb8] bg-[#fcfaf5] text-stone-900 shadow-sm'
-        }`}
+        key={`${style.template_key}-${style.font_preset}-${style.animation}`}
+        data-template={style.template_key}
+        style={{
+          ...themeVars,
+          fontFamily,
+          backgroundColor: theme.surface,
+          backgroundImage: theme.pattern || undefined,
+          backgroundSize: theme.patternSize,
+          borderTopWidth: theme.key === 'colorido-divertido' ? 4 : 1,
+          borderTopColor:
+            theme.key === 'colorido-divertido' ? theme.accent : theme.line,
+        }}
+        className={`nb-invitation nb-preview ${animationClass} mx-auto max-w-md overflow-hidden border border-[color:var(--nb-line)] shadow-sm transition-all duration-300`}
       >
-        {/* Reproductor manual */}
         {hasMusic && (
-          <div
-            className={`flex items-center justify-between px-5 py-2.5 text-xs transition-colors ${
-              isMinimal
-                ? 'border-b border-stone-100 bg-stone-50/90 text-stone-700'
-                : 'border-b border-[#e8decb] bg-[#f4ede0] text-stone-800'
-            }`}
-          >
-            <span className="truncate font-medium">
-              ♪ {music?.mode === 'youtube' ? 'Tema en YouTube' : music?.trackTitle}
+          <div className="nb-music">
+            <span className="truncate">
+              ♪{' '}
+              {music?.mode === 'youtube'
+                ? 'Tema en YouTube'
+                : music?.trackTitle}
             </span>
             <button
               type="button"
               onClick={() => setAudioPlaying((prev) => !prev)}
-              className="ml-3 shrink-0 cursor-pointer rounded-full px-3 py-1 text-[11px] font-semibold text-white transition active:scale-95"
-              style={{ backgroundColor: style.primary_color }}
+              className="nb-button shrink-0 px-3 py-1 text-[10px]"
             >
               {audioPlaying ? 'Pausar' : 'Reproducir'}
             </button>
@@ -136,7 +201,7 @@ export default function InvitationPreview({ data, style }: Props) {
         )}
 
         {audioPlaying && ytId && (
-          <div className="animate-nb-fade-up border-b border-stone-200 bg-stone-950 p-2">
+          <div className="animate-nb-fade-up border-b border-[color:var(--nb-line)] bg-stone-950 p-2">
             <iframe
               className="h-36 w-full rounded-xl"
               src={`https://www.youtube.com/embed/${ytId}?autoplay=1`}
@@ -146,289 +211,302 @@ export default function InvitationPreview({ data, style }: Props) {
           </div>
         )}
 
-        {/* Foto de portada */}
-        {coverUrl && (
-          <div className="relative h-56 w-full overflow-hidden">
+        {coverUrl ? (
+          <div className="nb-cover relative h-72 w-full overflow-hidden bg-stone-950">
             <img
               src={coverUrl}
               alt={`Portada de ${displayTitle}`}
-              className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.02]"
+              className="absolute inset-0 h-full w-full object-cover"
             />
-            {!isMinimal && (
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#fcfaf5] via-transparent to-black/10" />
-            )}
+            <div className="nb-cover-shade absolute inset-0" />
+            <div className="nb-cover-content text-white">
+              <div className="nb-cover-meta">
+                <span className="truncate">NB · {eventLabel}</span>
+                <span>Digital</span>
+              </div>
+              <div className="pb-1">
+                <p className="nb-cover-kicker">
+                  {data.event_type === 'casamiento'
+                    ? 'Nos casamos'
+                    : data.event_type === 'quince'
+                      ? 'Mis quince'
+                      : data.event_type === 'cumple'
+                        ? 'Una vuelta más'
+                        : 'Un nuevo comienzo'}
+                </p>
+                <div className="nb-ornament mx-auto mt-3 text-[10px]">
+                  <span>{theme.ornament}</span>
+                </div>
+                <h3 className="nb-display mx-auto mt-3">{displayTitle}</h3>
+                <p className="nb-cover-date mt-3">
+                  {formatEventDate(data.event_date)}
+                </p>
+                {data.venue_name && (
+                  <p className="nb-cover-venue mt-1">{data.venue_name}</p>
+                )}
+              </div>
+              <p className="nb-cover-scroll">Deslizá para ver más ↓</p>
+            </div>
           </div>
+        ) : (
+          <header className="nb-header">
+            <span className="nb-watermark">{theme.ornament}</span>
+            <div className="nb-header-inner">
+              <span className="nb-kicker">{eventLabel}</span>
+              <p className="nb-cover-kicker mt-4">Celebremos juntos</p>
+              <h3 className="nb-display mt-3 text-[color:var(--nb-ink)]">
+                {displayTitle}
+              </h3>
+              <div className="nb-ornament mt-4 text-[10px]">
+                <span>{theme.ornament}</span>
+              </div>
+              <p className="nb-cover-date mt-3">
+                {formatEventDate(data.event_date)}
+              </p>
+            </div>
+          </header>
         )}
 
-        {/* Marco interior sutil para el Diseño 1 Clásico */}
-        <div className={isMinimal ? 'p-6 sm:p-7' : 'p-4 sm:p-5'}>
+        <section className="nb-intro !py-8">
+          <span className="nb-watermark">{theme.ornament}</span>
+          <div className="nb-intro-inner">
+            <p className="nb-kicker">Bienvenida</p>
+            <p className="nb-lead !text-lg">
+              {data.welcome_phrase ||
+                'Nos encantaría compartir este momento tan especial con vos.'}
+            </p>
+            <div className="nb-divider">
+              <span>{theme.ornament}</span>
+            </div>
+          </div>
+        </section>
+
+        <div className="nb-date-strip">
           <div
-            className={
-              isMinimal
-                ? ''
-                : 'rounded-xl border border-[#e3d7c1] bg-[#fcfaf5]/90 px-5 py-6 sm:px-6'
-            }
+            className={`nb-date-grid ${dateParts ? '' : 'nb-date-grid--single'}`}
           >
-            {/* Portada / Encabezado */}
-            {style.sections.hero && (
-              <div
-                className={`pb-6 ${
-                  isMinimal
-                    ? 'border-b border-stone-200/80 text-left'
-                    : 'border-b border-[#e5d9c3] text-center'
-                }`}
-              >
-                <span
-                  className="inline-block rounded-full px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.2em]"
-                  style={{
-                    color: style.primary_color,
-                    backgroundColor: `${style.primary_color}14`,
-                  }}
-                >
-                  {eventLabel}
-                </span>
-
-                <h3
-                  className={`mt-3.5 font-bold leading-[1.08] ${
-                    isMinimal
-                      ? 'text-3xl tracking-tight text-stone-900'
-                      : 'text-4xl italic text-stone-900'
-                  }`}
-                >
-                  {displayTitle}
-                </h3>
-
-                {!isMinimal && (
-                  <div className="mx-auto my-3.5 flex items-center justify-center gap-2 text-xs opacity-70" style={{ color: style.primary_color }}>
-                    <span className="h-px w-8 bg-current opacity-40" />
-                    <span>✦</span>
-                    <span className="h-px w-8 bg-current opacity-40" />
-                  </div>
-                )}
-
-                <p className="mt-3 text-sm leading-relaxed text-stone-600">
-                  {data.welcome_phrase || 'Nos encantaría compartir este momento tan especial con vos.'}
+            {dateParts ? (
+              <>
+                <div className="nb-date-cell">
+                  <p className="nb-date-label">Fecha</p>
+                  <p className="nb-date-value">{dateParts.day}</p>
+                  <p className="nb-date-note">
+                    {dateParts.month} · {dateParts.year}
+                  </p>
+                </div>
+                <div className="nb-date-cell">
+                  <p className="nb-date-label">Hora</p>
+                  <p className="nb-date-value">{dateParts.time}</p>
+                  <p className="nb-date-note">{dateParts.weekday}</p>
+                </div>
+                <div className="nb-date-cell">
+                  <p className="nb-date-label">Lugar</p>
+                  <p className="nb-date-value truncate !text-sm !not-italic">
+                    {data.venue_name || 'A confirmar'}
+                  </p>
+                  <p className="nb-date-note truncate">
+                    {data.venue_address || 'Consultá la ubicación'}
+                  </p>
+                </div>
+              </>
+            ) : (
+              <div className="nb-date-cell">
+                <p className="nb-date-label">Fecha</p>
+                <p className="nb-date-value truncate !text-sm !not-italic">
+                  {formatEventDate(data.event_date)}
                 </p>
-
-                <div
-                  className={`mt-4 inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-medium ${
-                    isMinimal
-                      ? 'border border-stone-200 bg-stone-50 text-stone-800'
-                      : 'border border-[#dfd2ba] bg-white text-stone-800 shadow-2xs'
-                  }`}
-                >
-                  <span>{formatEventDate(data.event_date)}</span>
-                </div>
-              </div>
-            )}
-
-            {/* Protagonistas y detalles */}
-            {style.sections.details &&
-              (data.parents_or_hosts ||
-                data.godparents ||
-                data.age ||
-                data.baby_name ||
-                data.dress_code) && (
-                <div className="space-y-2.5 border-b border-stone-200/80 py-5 text-sm text-stone-700">
-                  {data.parents_or_hosts && (
-                    <div className={isMinimal ? '' : 'text-center'}>
-                      <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-stone-400">
-                        Padres / Anfitriones
-                      </div>
-                      <div className="mt-0.5 font-medium text-stone-900">
-                        {data.parents_or_hosts}
-                      </div>
-                    </div>
-                  )}
-                  {data.godparents && (
-                    <div className={isMinimal ? '' : 'text-center'}>
-                      <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-stone-400">
-                        Padrinos
-                      </div>
-                      <div className="mt-0.5 font-medium text-stone-900">{data.godparents}</div>
-                    </div>
-                  )}
-                  {data.age && (
-                    <div className={isMinimal ? '' : 'text-center'}>
-                      <span className="font-semibold text-stone-900">Festeja: </span>
-                      {data.age} años
-                    </div>
-                  )}
-                  {data.baby_name && (
-                    <div className={isMinimal ? '' : 'text-center'}>
-                      <span className="font-semibold text-stone-900">Protagonista: </span>
-                      {data.baby_name}
-                    </div>
-                  )}
-                  {data.dress_code && (
-                    <div className={`pt-1 ${isMinimal ? '' : 'text-center'}`}>
-                      <span
-                        className={`inline-block rounded-lg px-3 py-1 text-xs font-medium ${
-                          isMinimal
-                            ? 'bg-stone-100 text-stone-800'
-                            : 'border border-[#e2d6c0] bg-white text-stone-800'
-                        }`}
-                      >
-                        Dress code: {data.dress_code}
-                      </span>
-                    </div>
-                  )}
-                </div>
-              )}
-
-            {/* Ubicación */}
-            {style.sections.location && (
-              <div className="space-y-3 border-b border-stone-200/80 py-5 text-xs text-stone-700">
-                <div
-                  className={`text-[10px] font-bold uppercase tracking-[0.2em] text-stone-400 ${
-                    isMinimal ? '' : 'text-center'
-                  }`}
-                >
-                  Ubicación
-                </div>
-
-                {data.ceremony_name && (
-                  <div
-                    className={`rounded-xl p-3.5 ${
-                      isMinimal
-                        ? 'border border-stone-200/80 bg-stone-50/70'
-                        : 'border border-[#e3d7c1] bg-white text-center'
-                    }`}
-                  >
-                    <div className="text-[10px] font-semibold uppercase tracking-wider text-stone-400">
-                      Ceremonia
-                    </div>
-                    <div className="mt-0.5 text-sm font-semibold text-stone-900">
-                      {data.ceremony_name}
-                    </div>
-                    {data.ceremony_address && (
-                      <div className="mt-0.5 text-stone-600">{data.ceremony_address}</div>
-                    )}
-                  </div>
-                )}
-
-                <div
-                  className={`rounded-xl p-3.5 ${
-                    isMinimal
-                      ? 'border border-stone-200/80 bg-stone-50/70'
-                      : 'border border-[#e3d7c1] bg-white text-center'
-                  }`}
-                >
-                  <div className="text-[10px] font-semibold uppercase tracking-wider text-stone-400">
-                    {data.event_type === 'casamiento' ? 'Fiesta / Recepción' : 'Lugar del evento'}
-                  </div>
-                  <div className="mt-0.5 text-sm font-semibold text-stone-900">
-                    {data.venue_name || 'Lugar por confirmar'}
-                  </div>
-                  {data.venue_address && (
-                    <div className="mt-0.5 text-stone-600">{data.venue_address}</div>
-                  )}
-                  {data.venue_maps_url && (
-                    <a
-                      href={data.venue_maps_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="mt-2 inline-flex items-center gap-1 text-xs font-semibold underline transition hover:opacity-80"
-                      style={{ color: style.primary_color }}
-                    >
-                      Ver ubicación en Maps →
-                    </a>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Galería */}
-            {galleryUrls.length > 0 && (
-              <div className="border-b border-stone-200/80 py-5">
-                <div
-                  className={`mb-2.5 text-[10px] font-bold uppercase tracking-[0.2em] text-stone-400 ${
-                    isMinimal ? '' : 'text-center'
-                  }`}
-                >
-                  Galería
-                </div>
-                <div className="grid grid-cols-3 gap-2">
-                  {galleryUrls.map((url, idx) => (
-                    <img
-                      key={`${url}-${idx}`}
-                      src={url}
-                      alt={`Galería ${idx + 1}`}
-                      className="h-20 w-full rounded-xl border border-stone-200/80 object-cover transition duration-300 hover:scale-[1.03]"
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Extras */}
-            {style.sections.extras &&
-              (data.schedule_text || data.lodging_text || data.gift_alias || data.hashtag) && (
-                <div
-                  className={`space-y-2 border-b border-stone-200/80 py-5 text-xs text-stone-700 ${
-                    isMinimal ? '' : 'text-center'
-                  }`}
-                >
-                  <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-stone-400">
-                    Detalles extra
-                  </div>
-                  {data.schedule_text && (
-                    <div>
-                      <span className="font-semibold text-stone-900">Cronograma: </span>
-                      {data.schedule_text}
-                    </div>
-                  )}
-                  {data.lodging_text && (
-                    <div>
-                      <span className="font-semibold text-stone-900">Hospedaje: </span>
-                      {data.lodging_text}
-                    </div>
-                  )}
-                  {data.gift_alias && (
-                    <div>
-                      <span className="font-semibold text-stone-900">Regalos: </span>
-                      <span className="rounded-md bg-stone-100 px-2 py-0.5 font-mono text-stone-900">
-                        {data.gift_alias}
-                      </span>
-                    </div>
-                  )}
-                  {data.hashtag && (
-                    <div
-                      className="pt-1 text-sm font-semibold"
-                      style={{ color: style.primary_color }}
-                    >
-                      {data.hashtag}
-                    </div>
-                  )}
-                </div>
-              )}
-
-            {/* Foto de cierre */}
-            {closingUrl && (
-              <div className="mt-5 overflow-hidden rounded-xl border border-stone-200/80">
-                <img
-                  src={closingUrl}
-                  alt="Foto de cierre"
-                  className="h-36 w-full object-cover transition duration-500 hover:scale-[1.02]"
-                />
-              </div>
-            )}
-
-            {/* Confirmación RSVP */}
-            {style.sections.rsvp && (
-              <div className="pt-5 text-center">
-                <button
-                  type="button"
-                  disabled
-                  className="w-full rounded-xl py-2.5 text-xs font-semibold text-white shadow-xs opacity-95"
-                  style={{ backgroundColor: style.primary_color }}
-                >
-                  Confirmar asistencia (disponible al publicar)
-                </button>
               </div>
             )}
           </div>
         </div>
+
+        {style.sections.details && hasDetails && (
+          <section className="nb-section !py-7">
+            <div className="nb-section-head">
+              <div className="nb-section-copy">
+                <p className="nb-kicker">01 · Los detalles</p>
+                <h4 className="nb-heading !text-2xl">Protagonistas</h4>
+              </div>
+              <span className="nb-section-rule" />
+            </div>
+            <div className="mt-4 grid gap-2 sm:grid-cols-2">
+              {data.parents_or_hosts && (
+                <div className="nb-panel">
+                  <p className="nb-panel-label">Padres / Anfitriones</p>
+                  <p className="nb-panel-value">{data.parents_or_hosts}</p>
+                </div>
+              )}
+              {data.godparents && (
+                <div className="nb-panel">
+                  <p className="nb-panel-label">Padrinos</p>
+                  <p className="nb-panel-value">{data.godparents}</p>
+                </div>
+              )}
+              {data.age && (
+                <div className="nb-panel">
+                  <p className="nb-panel-label">Festeja</p>
+                  <p className="nb-panel-value nb-panel-value--xl !text-4xl">
+                    {data.age}
+                  </p>
+                </div>
+              )}
+              {data.baby_name && (
+                <div className="nb-panel">
+                  <p className="nb-panel-label">Protagonista</p>
+                  <p className="nb-panel-value">{data.baby_name}</p>
+                </div>
+              )}
+              {data.dress_code && (
+                <div className="nb-panel sm:col-span-2">
+                  <p className="nb-panel-label">Código de vestimenta</p>
+                  <p className="nb-panel-value text-sm">{data.dress_code}</p>
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
+        {style.sections.location && hasLocation && (
+          <section className="nb-section !py-7">
+            <div className="nb-section-head">
+              <div className="nb-section-copy">
+                <p className="nb-kicker">02 · Ubicación</p>
+                <h4 className="nb-heading !text-2xl">Dónde nos vemos</h4>
+              </div>
+              <span className="nb-section-rule" />
+            </div>
+            <div className="mt-4 space-y-2.5">
+              {data.ceremony_name && (
+                <div className="nb-panel nb-place">
+                  <span className="nb-place-index">01</span>
+                  <p className="nb-panel-label">Ceremonia</p>
+                  <p className="nb-place-title">{data.ceremony_name}</p>
+                  {data.ceremony_address && (
+                    <p className="nb-place-address">{data.ceremony_address}</p>
+                  )}
+                  {data.ceremony_maps_url && (
+                    <a
+                      href={data.ceremony_maps_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="nb-link"
+                    >
+                      Ver en Maps →
+                    </a>
+                  )}
+                </div>
+              )}
+              <div className="nb-panel nb-place">
+                <span className="nb-place-index">02</span>
+                <p className="nb-panel-label">
+                  {data.event_type === 'casamiento'
+                    ? 'Fiesta / Recepción'
+                    : 'Lugar del evento'}
+                </p>
+                <p className="nb-place-title">
+                  {data.venue_name || 'Lugar por confirmar'}
+                </p>
+                {data.venue_address && (
+                  <p className="nb-place-address">{data.venue_address}</p>
+                )}
+                {data.venue_maps_url && (
+                  <a
+                    href={data.venue_maps_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="nb-link"
+                  >
+                    Ver en Maps →
+                  </a>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {showGallery && (
+          <section className="nb-section !py-7">
+            <div className="nb-section-head">
+              <div className="nb-section-copy">
+                <p className="nb-kicker">03 · Galería</p>
+                <h4 className="nb-heading !text-2xl">Momentos</h4>
+              </div>
+              <span className="nb-section-rule" />
+            </div>
+            <div className="nb-gallery mt-4">
+              {galleryUrls.map((url, idx) => (
+                <div key={`${url}-${idx}`} className="nb-gallery-item">
+                  <img src={url} alt={`Galería ${idx + 1}`} />
+                  <span className="nb-gallery-index">0{idx + 1}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {style.sections.extras && hasExtras && (
+          <section className="nb-section !py-7">
+            <div className="nb-section-head">
+              <div className="nb-section-copy">
+                <p className="nb-kicker">04 · Información útil</p>
+                <h4 className="nb-heading !text-2xl">Para tener en cuenta</h4>
+              </div>
+              <span className="nb-section-rule" />
+            </div>
+            <div className="mt-4 space-y-2.5">
+              {data.schedule_text && (
+                <div className="nb-panel">
+                  <p className="nb-panel-label">Cronograma</p>
+                  <p className="nb-panel-value text-sm">{data.schedule_text}</p>
+                </div>
+              )}
+              {data.lodging_text && (
+                <div className="nb-panel">
+                  <p className="nb-panel-label">Hospedaje</p>
+                  <p className="nb-panel-value text-sm">{data.lodging_text}</p>
+                </div>
+              )}
+              {data.gift_alias && (
+                <div className="nb-panel">
+                  <p className="nb-panel-label">Regalos</p>
+                  <p className="nb-gift-alias">{data.gift_alias}</p>
+                </div>
+              )}
+              {data.hashtag && (
+                <p className="nb-hashtag !text-xl">{data.hashtag}</p>
+              )}
+            </div>
+          </section>
+        )}
+
+        {closingUrl && (
+          <div className="nb-closing !h-40">
+            <img src={closingUrl} alt="Foto de cierre" />
+            <div className="nb-closing-shade" />
+            <p className="nb-closing-phrase">Gracias por ser parte.</p>
+          </div>
+        )}
+
+        {style.sections.rsvp && (
+          <section className="nb-rsvp !py-8">
+            <div className="nb-rsvp-head">
+              <p className="nb-kicker">Confirmación</p>
+              <h4 className="nb-heading !text-2xl">¿Nos acompañás?</h4>
+            </div>
+            <div className="nb-rsvp-card !p-4">
+              <button
+                type="button"
+                disabled
+                className="nb-button nb-submit cursor-default opacity-95"
+              >
+                Confirmar asistencia
+              </button>
+              <p className="mt-2 text-center text-[10px] text-[color:var(--nb-muted)]">
+                Se habilita al publicar la invitación
+              </p>
+            </div>
+          </section>
+        )}
       </div>
     </div>
   );

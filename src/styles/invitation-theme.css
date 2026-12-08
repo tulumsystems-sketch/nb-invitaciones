@@ -1,0 +1,2274 @@
+/* Shared invitation design system: five editorial identities. */
+
+.nb-invitation {
+  --nb-shadow: 0 30px 80px -50px rgba(28, 25, 23, 0.45);
+  position: relative;
+  isolation: isolate;
+}
+
+.nb-invitation .nb-cover-shade {
+  background: linear-gradient(
+    to top,
+    rgba(12, 10, 9, 0.88),
+    rgba(12, 10, 9, 0.24) 58%,
+    rgba(12, 10, 9, 0.36)
+  );
+}
+
+.nb-invitation .nb-cover-content {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  min-height: inherit;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.nb-invitation .nb-cover-meta {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.625rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+
+.nb-invitation .nb-cover-kicker {
+  color: color-mix(in srgb, var(--nb-accent) 55%, white);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.38em;
+  text-transform: uppercase;
+}
+
+.nb-invitation .nb-display {
+  max-width: 15ch;
+  text-wrap: balance;
+  font-size: clamp(2.6rem, 8vw, 4.3rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 0.98;
+}
+
+.nb-invitation .nb-ornament {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: color-mix(in srgb, var(--nb-accent) 62%, white);
+}
+
+.nb-invitation .nb-ornament::before,
+.nb-invitation .nb-ornament::after {
+  content: '';
+  display: block;
+  width: 2.75rem;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.45;
+}
+
+.nb-invitation .nb-cover-date {
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.nb-invitation .nb-cover-venue {
+  color: rgba(255, 255, 255, 0.58);
+  font-size: 0.66rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+.nb-invitation .nb-cover-scroll {
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 0.6rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+.nb-invitation .nb-header {
+  position: relative;
+  overflow: hidden;
+  padding: 4.5rem 1.5rem 3.5rem;
+  text-align: center;
+}
+
+.nb-invitation .nb-header-inner {
+  position: relative;
+  z-index: 2;
+}
+
+.nb-invitation .nb-header .nb-kicker {
+  display: inline-block;
+  border: 1px solid color-mix(in srgb, var(--nb-primary) 22%, var(--nb-line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--nb-primary) 5%, transparent);
+  padding: 0.32rem 0.7rem;
+}
+
+.nb-invitation .nb-header .nb-cover-kicker,
+.nb-invitation .nb-header .nb-cover-date {
+  color: var(--nb-primary);
+}
+
+.nb-invitation .nb-header .nb-display {
+  margin-inline: auto;
+}
+
+.nb-invitation .nb-intro {
+  position: relative;
+  overflow: hidden;
+  padding: 3.5rem 1.5rem;
+  text-align: center;
+}
+
+.nb-invitation .nb-watermark {
+  pointer-events: none;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 0;
+  transform: translate(-50%, -50%);
+  color: color-mix(in srgb, var(--nb-primary) 7%, transparent);
+  font-size: clamp(7rem, 24vw, 13rem);
+  font-weight: 600;
+  font-style: italic;
+  line-height: 1;
+}
+
+.nb-invitation .nb-intro-inner {
+  position: relative;
+  z-index: 1;
+}
+
+.nb-invitation .nb-lead {
+  margin-top: 1.25rem;
+  max-width: 36rem;
+  font-size: clamp(1.25rem, 2.8vw, 1.65rem);
+  line-height: 1.55;
+  color: var(--nb-ink);
+}
+
+.nb-invitation .nb-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+  color: var(--nb-primary);
+  font-size: 0.8rem;
+}
+
+.nb-invitation .nb-divider::before,
+.nb-invitation .nb-divider::after {
+  content: '';
+  width: 2rem;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.32;
+}
+
+.nb-invitation .nb-date-strip {
+  border-top: 1px solid var(--nb-line);
+  border-bottom: 1px solid var(--nb-line);
+  background: var(--nb-card);
+}
+
+.nb-invitation .nb-date-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+.nb-invitation .nb-date-grid--single {
+  grid-template-columns: 1fr !important;
+}
+
+.nb-invitation .nb-date-grid--single .nb-date-cell {
+  border-left: 0 !important;
+}
+
+.nb-invitation .nb-date-cell {
+  padding: 1.15rem 1.25rem;
+  text-align: center;
+}
+
+.nb-invitation .nb-date-cell + .nb-date-cell {
+  border-top: 1px solid var(--nb-line);
+}
+
+.nb-invitation .nb-date-label {
+  color: var(--nb-muted);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+.nb-invitation .nb-date-value {
+  margin-top: 0.4rem;
+  color: var(--nb-ink);
+  font-size: 1.8rem;
+  font-weight: 600;
+  font-style: italic;
+  line-height: 1;
+}
+
+.nb-invitation .nb-date-note {
+  margin-top: 0.35rem;
+  color: var(--nb-muted);
+  font-size: 0.68rem;
+  font-weight: 500;
+}
+
+.nb-invitation .nb-quick-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr));
+  gap: 0.55rem;
+  border-top: 1px solid var(--nb-line);
+  border-bottom: 1px solid var(--nb-line);
+  background: color-mix(in srgb, var(--nb-soft) 48%, var(--nb-surface));
+  padding: 0.85rem 1.25rem;
+}
+
+.nb-invitation .nb-quick-action {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.75rem;
+  border: 1px solid var(--nb-line);
+  border-radius: 1rem;
+  background: var(--nb-card);
+  padding: 0.75rem 0.85rem;
+  color: var(--nb-ink);
+  text-decoration: none;
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+
+.nb-invitation a.nb-quick-action:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--nb-primary) 45%, var(--nb-line));
+  background: color-mix(in srgb, var(--nb-card) 80%, var(--nb-soft));
+}
+
+.nb-invitation .nb-quick-icon {
+  display: inline-flex;
+  flex: none;
+  height: 2.15rem;
+  width: 2.15rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid color-mix(in srgb, var(--nb-primary) 24%, var(--nb-line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--nb-primary) 9%, var(--nb-surface));
+  color: var(--nb-primary);
+}
+
+.nb-invitation .nb-quick-icon svg {
+  height: 1.05rem;
+  width: 1.05rem;
+}
+
+.nb-invitation .nb-quick-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.nb-invitation .nb-quick-label {
+  display: block;
+  color: var(--nb-ink);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.nb-invitation .nb-quick-note {
+  display: block;
+  overflow: hidden;
+  margin-top: 0.15rem;
+  color: var(--nb-muted);
+  font-size: 0.68rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nb-invitation .nb-quick-arrow {
+  flex: none;
+  color: var(--nb-primary);
+  font-size: 0.8rem;
+}
+
+.nb-invitation .nb-quick-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.45rem;
+}
+
+.nb-invitation .nb-quick-links a {
+  display: inline-flex;
+  min-height: 1.65rem;
+  align-items: center;
+  border: 1px solid color-mix(in srgb, var(--nb-primary) 22%, var(--nb-line));
+  border-radius: 999px;
+  background: var(--nb-surface);
+  padding: 0.2rem 0.55rem;
+  color: var(--nb-primary);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.nb-invitation .nb-quick-links a:hover {
+  border-color: var(--nb-primary);
+  background: color-mix(in srgb, var(--nb-primary) 7%, var(--nb-surface));
+}
+
+.nb-invitation .nb-section {
+  position: relative;
+  overflow: hidden;
+  padding: 3rem 1.5rem;
+  border-top: 1px solid var(--nb-line);
+}
+
+.nb-invitation .nb-section-head {
+  display: flex;
+  align-items: flex-end;
+  gap: 1.25rem;
+}
+
+.nb-invitation .nb-section-copy {
+  max-width: 38rem;
+}
+
+.nb-invitation .nb-kicker {
+  color: var(--nb-primary);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.27em;
+  text-transform: uppercase;
+}
+
+.nb-invitation .nb-heading {
+  margin-top: 0.45rem;
+  color: var(--nb-ink);
+  font-size: clamp(1.9rem, 4vw, 2.5rem);
+  font-weight: 600;
+  font-style: italic;
+  letter-spacing: -0.025em;
+  line-height: 1.06;
+  text-wrap: balance;
+}
+
+.nb-invitation .nb-section-rule {
+  display: none;
+  flex: 1;
+  height: 1px;
+  margin-bottom: 0.65rem;
+  background: var(--nb-line);
+}
+
+.nb-invitation .nb-panel {
+  border: 1px solid var(--nb-line);
+  border-radius: 1rem;
+  background: var(--nb-card);
+  padding: 1.25rem;
+}
+
+.nb-invitation .nb-panel-label {
+  color: var(--nb-muted);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.nb-invitation .nb-panel-value {
+  margin-top: 0.55rem;
+  color: var(--nb-ink);
+  font-size: 1.08rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.nb-invitation .nb-panel-value--xl {
+  font-size: clamp(2.6rem, 9vw, 3.8rem);
+  font-weight: 600;
+  font-style: italic;
+  line-height: 0.95;
+}
+
+.nb-invitation .nb-place {
+  position: relative;
+  overflow: hidden;
+}
+
+.nb-invitation .nb-place-index {
+  position: absolute;
+  right: 1rem;
+  top: 1rem;
+  color: var(--nb-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+}
+
+.nb-invitation .nb-place-title {
+  margin-top: 0.45rem;
+  padding-right: 2rem;
+  color: var(--nb-ink);
+  font-size: 1.35rem;
+  font-weight: 600;
+  font-style: italic;
+  line-height: 1.15;
+}
+
+.nb-invitation .nb-place-address {
+  margin-top: 0.5rem;
+  color: var(--nb-muted);
+  font-size: 0.75rem;
+  line-height: 1.6;
+}
+
+.nb-invitation .nb-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 1rem;
+  color: var(--nb-primary);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-decoration: underline;
+  text-underline-offset: 0.28em;
+  text-transform: uppercase;
+}
+
+.nb-invitation .nb-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.nb-invitation .nb-gallery-item {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: var(--nb-soft);
+}
+
+.nb-invitation .nb-gallery-item img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nb-invitation .nb-gallery-item:hover img {
+  transform: scale(1.035);
+}
+
+.nb-invitation .nb-gallery-index {
+  position: absolute;
+  right: 0.75rem;
+  top: 0.65rem;
+  color: rgba(255, 255, 255, 0.85);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+.nb-invitation .nb-gallery-caption {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 0.75rem;
+  color: white;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  opacity: 0;
+  text-transform: uppercase;
+  transition: opacity 250ms ease;
+}
+
+.nb-invitation .nb-gallery-item:hover .nb-gallery-caption {
+  opacity: 1;
+}
+
+.nb-invitation .nb-schedule {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+}
+
+.nb-invitation .nb-schedule-item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.nb-invitation .nb-schedule-index {
+  color: var(--nb-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.58rem;
+  font-weight: 700;
+}
+
+.nb-invitation .nb-schedule-text {
+  color: var(--nb-ink);
+  font-size: 0.84rem;
+  font-weight: 500;
+}
+
+.nb-invitation .nb-gift-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: 0.55rem;
+}
+
+.nb-invitation .nb-gift-alias {
+  display: inline-flex;
+  margin-top: 0;
+  border-radius: 0.4rem;
+  background: var(--nb-ink);
+  padding: 0.35rem 0.65rem;
+  color: var(--nb-surface);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.72rem;
+}
+
+.nb-invitation .nb-copy-button {
+  display: inline-flex;
+  cursor: pointer;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid color-mix(in srgb, var(--nb-primary) 34%, var(--nb-line));
+  border-radius: 0.5rem;
+  background: transparent;
+  padding: 0.35rem 0.55rem;
+  color: var(--nb-primary);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
+
+.nb-invitation .nb-copy-button:hover {
+  border-color: var(--nb-primary);
+  background: color-mix(in srgb, var(--nb-primary) 7%, transparent);
+}
+
+.nb-invitation .nb-copy-button.is-copied {
+  border-color: var(--nb-primary);
+  background: var(--nb-primary);
+  color: var(--nb-on-primary);
+}
+
+.nb-invitation .nb-copy-button svg {
+  height: 0.85rem;
+  width: 0.85rem;
+}
+
+.nb-invitation .nb-hashtag {
+  margin-top: 1.75rem;
+  text-align: center;
+  color: var(--nb-primary);
+  font-size: clamp(1.5rem, 5vw, 2rem);
+  font-weight: 600;
+  font-style: italic;
+  letter-spacing: -0.02em;
+}
+
+.nb-invitation .nb-closing {
+  position: relative;
+  height: 16rem;
+  overflow: hidden;
+}
+
+.nb-invitation .nb-closing img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+}
+
+.nb-invitation .nb-closing-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(12, 10, 9, 0.78),
+    rgba(12, 10, 9, 0.08) 62%,
+    transparent
+  );
+}
+
+.nb-invitation .nb-closing-phrase {
+  position: absolute;
+  inset-inline: 1.5rem;
+  bottom: 1.5rem;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 0.9rem;
+  font-style: italic;
+  font-weight: 500;
+}
+
+.nb-invitation .nb-rsvp {
+  border-top: 1px solid var(--nb-line);
+  padding: 3rem 1.5rem;
+  background: color-mix(in srgb, var(--nb-primary) 6%, var(--nb-surface));
+}
+
+.nb-invitation .nb-rsvp-head {
+  text-align: center;
+}
+
+.nb-invitation .nb-rsvp-card {
+  margin-top: 1.75rem;
+  border: 1px solid var(--nb-line);
+  border-radius: 1.5rem;
+  background: var(--nb-card);
+  padding: 1.25rem;
+  box-shadow: 0 18px 40px -38px rgba(28, 25, 23, 0.5);
+}
+
+.nb-invitation .nb-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  border: 0;
+  border-radius: 0.75rem;
+  background: var(--nb-primary);
+  padding: 0.8rem 1.25rem;
+  color: var(--nb-on-primary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  transition:
+    transform 180ms ease,
+    opacity 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.nb-invitation .nb-button:hover {
+  opacity: 0.92;
+}
+
+.nb-invitation .nb-button:active {
+  transform: translateY(1px);
+}
+
+.nb-invitation .nb-submit {
+  width: 100%;
+  padding-block: 0.9rem;
+}
+
+.nb-invitation .nb-input {
+  margin-top: 0.5rem;
+  width: 100%;
+  border: 1px solid var(--nb-line);
+  border-radius: 0.75rem;
+  background: var(--nb-surface);
+  padding: 0.7rem 0.9rem;
+  color: var(--nb-ink);
+  font-size: 0.875rem;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.nb-invitation .nb-input::placeholder {
+  color: var(--nb-muted);
+  opacity: 0.72;
+}
+
+.nb-invitation .nb-input:focus {
+  border-color: var(--nb-primary);
+  outline: none;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--nb-primary) 10%, transparent);
+}
+
+.nb-invitation .nb-field-label {
+  display: block;
+  color: var(--nb-muted);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.nb-invitation .nb-choice {
+  display: flex;
+  cursor: pointer;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border: 1px solid var(--nb-line);
+  border-radius: 0.75rem;
+  background: var(--nb-surface);
+  padding: 0.8rem;
+  color: var(--nb-ink);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.nb-invitation .nb-choice:has(input:focus-visible) {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--nb-primary) 12%, transparent);
+}
+
+.nb-invitation .nb-choice-mark {
+  display: inline-flex;
+  height: 1.55rem;
+  width: 1.55rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--nb-line);
+  border-radius: 999px;
+  color: var(--nb-muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
+
+.nb-invitation .nb-choice.is-selected {
+  border-color: var(--nb-primary);
+  background: color-mix(in srgb, var(--nb-primary) 9%, var(--nb-surface));
+  color: var(--nb-primary);
+}
+
+.nb-invitation .nb-choice.is-selected .nb-choice-mark {
+  border-color: var(--nb-primary);
+  background: var(--nb-primary);
+  color: var(--nb-on-primary);
+}
+
+.nb-invitation .nb-input.is-invalid,
+.nb-invitation .nb-input[aria-invalid='true'] {
+  border-color: #b91c1c;
+  box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.09);
+}
+
+.nb-invitation .nb-field-error {
+  margin-top: 0.4rem;
+  color: #b91c1c;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.nb-invitation .nb-form-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  border: 1px solid #fecaca;
+  border-radius: 0.9rem;
+  background: #fef2f2;
+  padding: 0.7rem 0.85rem;
+  color: #991b1b;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.nb-invitation .nb-form-alert-icon {
+  display: inline-flex;
+  flex: none;
+  height: 1.25rem;
+  width: 1.25rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #b91c1c;
+  color: white;
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+
+.nb-invitation .nb-message-toggle {
+  display: inline-flex;
+  cursor: pointer;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px dashed color-mix(in srgb, var(--nb-primary) 28%, var(--nb-line));
+  border-radius: 0.75rem;
+  background: transparent;
+  padding: 0.55rem 0.8rem;
+  color: var(--nb-muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-align: left;
+  transition:
+    border-color 160ms ease,
+    color 160ms ease,
+    background-color 160ms ease;
+}
+
+.nb-invitation .nb-message-toggle:hover {
+  border-color: var(--nb-primary);
+  background: color-mix(in srgb, var(--nb-primary) 5%, transparent);
+  color: var(--nb-ink);
+}
+
+.nb-invitation .nb-form-note {
+  text-align: center;
+  color: var(--nb-muted);
+  font-size: 0.62rem;
+  line-height: 1.5;
+}
+
+.nb-invitation .nb-spinner {
+  height: 0.85rem;
+  width: 0.85rem;
+  animation: nb-spin 0.65s linear infinite;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 999px;
+}
+
+@keyframes nb-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.nb-invitation .nb-button--ghost {
+  border: 1px solid var(--nb-line);
+  background: transparent;
+  color: var(--nb-ink);
+}
+
+.nb-invitation .nb-rsvp-state {
+  border: 1px solid var(--nb-line);
+  border-radius: 1.5rem;
+  background: var(--nb-card);
+  padding: 1.5rem 1.25rem;
+  text-align: center;
+}
+
+.nb-invitation .nb-rsvp-state--success {
+  border-color: color-mix(in srgb, var(--nb-primary) 42%, var(--nb-line));
+  background: color-mix(in srgb, var(--nb-primary) 5%, var(--nb-card));
+}
+
+.nb-invitation .nb-rsvp-state--muted {
+  background: var(--nb-soft);
+}
+
+.nb-invitation .nb-rsvp-state-icon {
+  display: flex;
+  height: 2.75rem;
+  width: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  margin-inline: auto;
+  border-radius: 999px;
+  background: var(--nb-primary);
+  color: var(--nb-on-primary);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.nb-invitation .nb-rsvp-state--muted .nb-rsvp-state-icon {
+  background: color-mix(in srgb, var(--nb-primary) 12%, var(--nb-surface));
+  color: var(--nb-primary);
+}
+
+.nb-invitation .nb-rsvp-state-kicker {
+  margin-top: 0.85rem;
+  color: var(--nb-muted);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.nb-invitation .nb-rsvp-state-title {
+  margin-top: 0.3rem;
+  color: var(--nb-ink);
+  font-size: 1.45rem;
+  font-weight: 600;
+  font-style: italic;
+  line-height: 1.15;
+}
+
+.nb-invitation .nb-rsvp-state-copy {
+  margin-top: 0.55rem;
+  color: var(--nb-muted);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+.nb-invitation .nb-rsvp-state-note {
+  margin-top: 0.9rem;
+  color: var(--nb-muted);
+  font-size: 0.66rem;
+  line-height: 1.5;
+}
+
+.nb-invitation .nb-rsvp-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem 0.55rem;
+  margin-top: 1rem;
+}
+
+.nb-invitation .nb-rsvp-summary span {
+  border: 1px solid color-mix(in srgb, var(--nb-primary) 24%, var(--nb-line));
+  border-radius: 999px;
+  background: var(--nb-surface);
+  padding: 0.25rem 0.55rem;
+  color: var(--nb-primary);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.nb-invitation .nb-deadline-chip {
+  border: 1px solid color-mix(in srgb, var(--nb-accent) 45%, var(--nb-line));
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--nb-accent) 13%, var(--nb-surface));
+  padding: 0.65rem 0.85rem;
+  color: var(--nb-ink);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.nb-invitation .nb-footer {
+  border-top: 1px solid var(--nb-line);
+  padding: 1.4rem 1.5rem;
+  text-align: center;
+  color: var(--nb-muted);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.nb-invitation .nb-footer a {
+  color: var(--nb-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.nb-invitation .nb-music {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-bottom: 1px solid var(--nb-line);
+  background: var(--nb-card);
+  padding: 0.7rem 1.25rem;
+  color: var(--nb-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.nb-preview .nb-cover-content {
+  position: absolute;
+  inset: 0;
+}
+
+.nb-preview .nb-display {
+  font-size: clamp(2.1rem, 2.8vw, 3.2rem) !important;
+}
+
+.nb-preview .nb-gallery {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 0.45rem;
+}
+
+.nb-preview .nb-gallery-item {
+  aspect-ratio: 1;
+}
+
+.nb-preview .nb-date-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+
+.nb-preview .nb-date-grid--single {
+  grid-template-columns: 1fr !important;
+}
+
+.nb-preview .nb-date-cell + .nb-date-cell {
+  border-top: 0 !important;
+  border-left: 1px solid var(--nb-line) !important;
+}
+
+.nb-preview[data-template='floral-romantico'] .nb-date-cell + .nb-date-cell {
+  border-top: 1px solid var(--nb-line) !important;
+  border-left: 0 !important;
+}
+
+.nb-preview .nb-gallery-index {
+  top: 0.45rem;
+  right: 0.5rem;
+  font-size: 0.5rem;
+}
+
+/* 01 · Clásico elegante */
+.nb-invitation[data-template='clasico-elegante'] {
+  border-radius: 0.25rem;
+  box-shadow:
+    var(--nb-shadow),
+    inset 0 0 0 1px color-mix(in srgb, var(--nb-accent) 24%, transparent);
+}
+
+.nb-invitation[data-template='clasico-elegante']::before {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0.8rem;
+  z-index: 4;
+  border: 1px solid color-mix(in srgb, var(--nb-accent) 48%, transparent);
+}
+
+.nb-invitation[data-template='clasico-elegante'] .nb-cover-content {
+  padding: 2rem 2.25rem;
+}
+
+.nb-invitation[data-template='clasico-elegante'] .nb-cover-kicker {
+  color: color-mix(in srgb, var(--nb-accent) 52%, white);
+  letter-spacing: 0.46em;
+}
+
+.nb-invitation[data-template='clasico-elegante'] .nb-display {
+  font-size: clamp(2.75rem, 8.5vw, 4.6rem);
+  letter-spacing: -0.015em;
+}
+
+.nb-invitation[data-template='clasico-elegante'] .nb-intro {
+  padding-block: 4rem;
+}
+
+.nb-invitation[data-template='clasico-elegante'] .nb-date-strip {
+  background: transparent;
+}
+
+.nb-invitation[data-template='clasico-elegante'] .nb-date-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.nb-invitation[data-template='clasico-elegante'] .nb-date-cell {
+  border-top: 0;
+}
+
+.nb-invitation[data-template='clasico-elegante'] .nb-date-cell + .nb-date-cell {
+  border-top: 0;
+  border-left: 1px solid var(--nb-line);
+}
+
+.nb-invitation[data-template='clasico-elegante'] .nb-section {
+  padding: 3.25rem 1.75rem;
+}
+
+.nb-invitation[data-template='clasico-elegante'] .nb-section-head {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.nb-invitation[data-template='clasico-elegante'] .nb-section-rule {
+  display: none;
+}
+
+.nb-invitation[data-template='clasico-elegante'] .nb-heading {
+  max-width: 22ch;
+}
+
+.nb-invitation[data-template='clasico-elegante'] .nb-panel {
+  border-radius: 0.2rem;
+  background: color-mix(in srgb, var(--nb-card) 82%, var(--nb-surface));
+  box-shadow: inset 0 0 0 3px var(--nb-surface);
+}
+
+.nb-invitation[data-template='clasico-elegante'] .nb-panel-label,
+.nb-invitation[data-template='clasico-elegante'] .nb-kicker {
+  letter-spacing: 0.3em;
+}
+
+.nb-invitation[data-template='clasico-elegante'] .nb-panel-value--xl {
+  font-family: inherit;
+}
+
+.nb-invitation[data-template='clasico-elegante'] .nb-gallery-item {
+  border-radius: 0.15rem;
+}
+
+.nb-invitation[data-template='clasico-elegante'] .nb-gallery {
+  gap: 0.4rem;
+}
+
+.nb-invitation[data-template='clasico-elegante'] .nb-rsvp-card,
+.nb-invitation[data-template='clasico-elegante'] .nb-button,
+.nb-invitation[data-template='clasico-elegante'] .nb-input {
+  border-radius: 0.15rem;
+}
+
+.nb-invitation[data-template='clasico-elegante'] .nb-button {
+  border: 1px solid color-mix(in srgb, var(--nb-primary) 55%, var(--nb-line));
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.nb-invitation[data-template='clasico-elegante'] .nb-rsvp {
+  background: color-mix(in srgb, var(--nb-soft) 55%, var(--nb-surface));
+}
+
+.nb-invitation[data-template='clasico-elegante'] .nb-quick-actions {
+  background: transparent;
+  padding-inline: 1.75rem;
+}
+
+.nb-invitation[data-template='clasico-elegante'] .nb-quick-action {
+  border-radius: 0.15rem;
+  background: color-mix(in srgb, var(--nb-card) 82%, var(--nb-surface));
+  box-shadow: inset 0 0 0 3px var(--nb-surface);
+}
+
+.nb-invitation[data-template='clasico-elegante'] .nb-quick-icon {
+  border-radius: 0;
+  background: transparent;
+}
+
+.nb-invitation[data-template='clasico-elegante'] .nb-quick-label,
+.nb-invitation[data-template='clasico-elegante'] .nb-quick-links a {
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.nb-invitation[data-template='clasico-elegante'] .nb-quick-links a {
+  border-radius: 0.15rem;
+  background: transparent;
+}
+
+.nb-invitation[data-template='clasico-elegante'] .nb-copy-button,
+.nb-invitation[data-template='clasico-elegante'] .nb-message-toggle,
+.nb-invitation[data-template='clasico-elegante'] .nb-rsvp-state,
+.nb-invitation[data-template='clasico-elegante'] .nb-rsvp-state-icon,
+.nb-invitation[data-template='clasico-elegante'] .nb-rsvp-summary span,
+.nb-invitation[data-template='clasico-elegante'] .nb-button--ghost {
+  border-radius: 0.15rem;
+}
+
+.nb-invitation[data-template='clasico-elegante'] .nb-rsvp-state-kicker,
+.nb-invitation[data-template='clasico-elegante'] .nb-copy-button {
+  letter-spacing: 0.16em;
+}
+
+/* 02 · Minimalista moderno */
+.nb-invitation[data-template='minimalista-moderno'] {
+  border-radius: 0.35rem;
+  border-color: color-mix(in srgb, var(--nb-ink) 22%, var(--nb-line));
+  box-shadow: 0 24px 60px -52px rgba(12, 10, 9, 0.55);
+}
+
+.nb-invitation[data-template='minimalista-moderno']::before {
+  content: none;
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-cover-shade {
+  background: linear-gradient(
+    to top,
+    rgba(12, 10, 9, 0.9),
+    rgba(12, 10, 9, 0.08) 62%,
+    rgba(12, 10, 9, 0.18)
+  );
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-cover-content {
+  align-items: flex-start;
+  padding: 1.75rem 2rem;
+  text-align: left;
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-cover-kicker {
+  display: inline-block;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  padding: 0.35rem 0.6rem;
+  color: white;
+  letter-spacing: 0.24em;
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-display {
+  max-width: 11ch;
+  font-size: clamp(3rem, 10vw, 5.4rem);
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: -0.065em;
+  line-height: 0.92;
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-ornament,
+.nb-invitation[data-template='minimalista-moderno'] .nb-watermark {
+  display: none;
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-intro {
+  padding: 3rem 1.75rem;
+  text-align: left;
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-lead {
+  max-width: 30rem;
+  font-size: clamp(1.35rem, 3vw, 1.8rem);
+  font-weight: 500;
+  letter-spacing: -0.025em;
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-divider {
+  justify-content: flex-start;
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-divider::after {
+  display: none;
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-date-strip {
+  border: 0;
+  background: var(--nb-ink);
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-date-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-date-cell {
+  border-top: 0;
+}
+
+.nb-invitation[data-template='minimalista-moderno']
+  .nb-date-cell
+  + .nb-date-cell {
+  border-top: 0;
+  border-left: 1px solid color-mix(in srgb, var(--nb-surface) 22%, transparent);
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-date-label,
+.nb-invitation[data-template='minimalista-moderno'] .nb-date-note {
+  color: color-mix(in srgb, var(--nb-surface) 62%, transparent);
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-date-value {
+  color: var(--nb-surface);
+  font-style: normal;
+  font-weight: 700;
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-section {
+  padding: 2.75rem 1.75rem;
+  border-color: color-mix(in srgb, var(--nb-ink) 16%, var(--nb-line));
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-section-head {
+  align-items: flex-start;
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-section-rule {
+  display: block;
+  background: var(--nb-ink);
+  opacity: 0.18;
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-heading {
+  font-size: clamp(2rem, 4.5vw, 2.8rem);
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-kicker,
+.nb-invitation[data-template='minimalista-moderno'] .nb-panel-label,
+.nb-invitation[data-template='minimalista-moderno'] .nb-place-index,
+.nb-invitation[data-template='minimalista-moderno'] .nb-schedule-index {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-panel {
+  border: 0;
+  border-top: 2px solid var(--nb-ink);
+  border-radius: 0;
+  background: transparent;
+  padding: 1rem 0 1.35rem;
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-place-title {
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-gallery-item {
+  border: 1px solid color-mix(in srgb, var(--nb-ink) 25%, var(--nb-line));
+  border-radius: 0;
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-rsvp {
+  background: var(--nb-soft);
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-rsvp-card {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-button,
+.nb-invitation[data-template='minimalista-moderno'] .nb-input,
+.nb-invitation[data-template='minimalista-moderno'] .nb-choice,
+.nb-invitation[data-template='minimalista-moderno'] .nb-deadline-chip {
+  border-radius: 0;
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-button {
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-quick-actions {
+  background: var(--nb-surface);
+  padding-inline: 1.75rem;
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-quick-action {
+  border: 0;
+  border-top: 2px solid var(--nb-ink);
+  border-radius: 0;
+  background: transparent;
+  padding: 0.85rem 0;
+}
+
+.nb-invitation[data-template='minimalista-moderno'] a.nb-quick-action:hover {
+  transform: none;
+  background: transparent;
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-quick-icon {
+  border: 0;
+  border-radius: 0;
+  background: var(--nb-ink);
+  color: var(--nb-surface);
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-quick-label,
+.nb-invitation[data-template='minimalista-moderno'] .nb-quick-links a,
+.nb-invitation[data-template='minimalista-moderno'] .nb-copy-button,
+.nb-invitation[data-template='minimalista-moderno'] .nb-message-toggle {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-quick-links a {
+  border-color: var(--nb-ink);
+  border-radius: 0;
+  background: transparent;
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-copy-button,
+.nb-invitation[data-template='minimalista-moderno'] .nb-message-toggle,
+.nb-invitation[data-template='minimalista-moderno'] .nb-rsvp-state,
+.nb-invitation[data-template='minimalista-moderno'] .nb-rsvp-state-icon,
+.nb-invitation[data-template='minimalista-moderno'] .nb-rsvp-summary span,
+.nb-invitation[data-template='minimalista-moderno'] .nb-button--ghost {
+  border-radius: 0;
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-rsvp-state {
+  border: 0;
+  border-top: 2px solid var(--nb-ink);
+  background: transparent;
+  padding-inline: 0;
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-rsvp-state--success {
+  background: transparent;
+}
+
+/* 03 · Floral romántico */
+.nb-invitation[data-template='floral-romantico'] {
+  border-radius: 2.5rem;
+  box-shadow:
+    0 32px 70px -54px rgba(74, 32, 42, 0.42),
+    0 0 0 1px color-mix(in srgb, var(--nb-accent) 30%, transparent);
+}
+
+.nb-invitation[data-template='floral-romantico']::before {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0.75rem;
+  z-index: 4;
+  border: 1px solid color-mix(in srgb, var(--nb-accent) 55%, transparent);
+  border-radius: 2rem;
+}
+
+.nb-invitation[data-template='floral-romantico'] .nb-cover-content {
+  padding: 2.25rem 2rem;
+}
+
+.nb-invitation[data-template='floral-romantico'] .nb-cover-kicker {
+  color: color-mix(in srgb, var(--nb-accent) 42%, white);
+  letter-spacing: 0.42em;
+}
+
+.nb-invitation[data-template='floral-romantico'] .nb-display {
+  font-size: clamp(2.7rem, 8.5vw, 4.4rem);
+}
+
+.nb-invitation[data-template='floral-romantico'] .nb-ornament {
+  font-size: 1rem;
+}
+
+.nb-invitation[data-template='floral-romantico'] .nb-intro {
+  padding-block: 3.75rem;
+}
+
+.nb-invitation[data-template='floral-romantico'] .nb-date-strip {
+  border: 0;
+  background: transparent;
+  padding: 0 1.35rem 1.4rem;
+}
+
+.nb-invitation[data-template='floral-romantico'] .nb-date-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+
+.nb-invitation[data-template='floral-romantico'] .nb-date-cell {
+  border: 1px solid var(--nb-line);
+  border-radius: 1.5rem;
+  background: var(--nb-card);
+  padding: 0.95rem 0.5rem;
+}
+
+.nb-invitation[data-template='floral-romantico'] .nb-date-cell + .nb-date-cell {
+  border-top: 1px solid var(--nb-line);
+  border-left: 0;
+}
+
+.nb-invitation[data-template='floral-romantico'] .nb-date-value {
+  font-size: 1.55rem;
+}
+
+.nb-invitation[data-template='floral-romantico'] .nb-section {
+  padding: 3.25rem 1.5rem;
+}
+
+.nb-invitation[data-template='floral-romantico'] .nb-section-head {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.nb-invitation[data-template='floral-romantico'] .nb-kicker {
+  display: inline-block;
+  border: 1px solid color-mix(in srgb, var(--nb-accent) 50%, var(--nb-line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--nb-soft) 70%, var(--nb-surface));
+  padding: 0.4rem 0.8rem;
+}
+
+.nb-invitation[data-template='floral-romantico'] .nb-panel {
+  border-color: color-mix(in srgb, var(--nb-accent) 42%, var(--nb-line));
+  border-radius: 1.5rem 1.5rem 2rem 2rem;
+  background: color-mix(in srgb, var(--nb-card) 82%, var(--nb-soft));
+  box-shadow: 0 18px 34px -32px rgba(74, 32, 42, 0.3);
+}
+
+.nb-invitation[data-template='floral-romantico'] .nb-place-title,
+.nb-invitation[data-template='floral-romantico'] .nb-heading {
+  font-style: italic;
+}
+
+.nb-invitation[data-template='floral-romantico'] .nb-gallery {
+  gap: 0.8rem;
+}
+
+.nb-invitation[data-template='floral-romantico'] .nb-gallery-item {
+  border: 1px solid color-mix(in srgb, var(--nb-accent) 42%, var(--nb-line));
+  border-radius: 1.75rem;
+}
+
+.nb-invitation[data-template='floral-romantico']
+  .nb-gallery-item:nth-child(3n + 1) {
+  border-radius: 6rem 6rem 1.75rem 1.75rem;
+}
+
+.nb-invitation[data-template='floral-romantico'] .nb-rsvp {
+  background: color-mix(in srgb, var(--nb-soft) 72%, var(--nb-surface));
+}
+
+.nb-invitation[data-template='floral-romantico'] .nb-rsvp-card {
+  border-radius: 2.5rem;
+  border-color: color-mix(in srgb, var(--nb-accent) 45%, var(--nb-line));
+}
+
+.nb-invitation[data-template='floral-romantico'] .nb-button,
+.nb-invitation[data-template='floral-romantico'] .nb-choice,
+.nb-invitation[data-template='floral-romantico'] .nb-deadline-chip {
+  border-radius: 999px;
+}
+
+.nb-invitation[data-template='floral-romantico'] .nb-input {
+  border-radius: 1.2rem;
+}
+
+.nb-invitation[data-template='floral-romantico'] .nb-quick-actions {
+  border: 0;
+  background: color-mix(in srgb, var(--nb-soft) 62%, var(--nb-surface));
+  padding: 0.9rem 1.35rem 1.4rem;
+}
+
+.nb-invitation[data-template='floral-romantico'] .nb-quick-action {
+  border-color: color-mix(in srgb, var(--nb-accent) 42%, var(--nb-line));
+  border-radius: 1.5rem;
+  background: color-mix(in srgb, var(--nb-card) 84%, var(--nb-soft));
+  box-shadow: 0 14px 28px -28px rgba(74, 32, 42, 0.32);
+}
+
+.nb-invitation[data-template='floral-romantico'] .nb-quick-icon {
+  border-radius: 999px;
+  background: var(--nb-soft);
+  color: var(--nb-primary);
+}
+
+.nb-invitation[data-template='floral-romantico'] .nb-quick-links a {
+  border-color: color-mix(in srgb, var(--nb-accent) 42%, var(--nb-line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--nb-card) 74%, var(--nb-soft));
+}
+
+.nb-invitation[data-template='floral-romantico'] .nb-copy-button,
+.nb-invitation[data-template='floral-romantico'] .nb-message-toggle,
+.nb-invitation[data-template='floral-romantico'] .nb-rsvp-state,
+.nb-invitation[data-template='floral-romantico'] .nb-rsvp-state-icon,
+.nb-invitation[data-template='floral-romantico'] .nb-button--ghost {
+  border-radius: 999px;
+}
+
+.nb-invitation[data-template='floral-romantico'] .nb-rsvp-state {
+  border-color: color-mix(in srgb, var(--nb-accent) 46%, var(--nb-line));
+  border-radius: 2rem;
+}
+
+/* 04 · Colorido y divertido */
+.nb-invitation[data-template='colorido-divertido'] {
+  border: 2px solid var(--nb-ink);
+  border-radius: 1.6rem;
+  box-shadow: 9px 9px 0 color-mix(in srgb, var(--nb-accent) 82%, white);
+}
+
+.nb-invitation[data-template='colorido-divertido']::before {
+  content: none;
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-cover-shade {
+  background: linear-gradient(
+    to top,
+    rgba(22, 16, 10, 0.78),
+    rgba(22, 16, 10, 0.02) 58%,
+    rgba(22, 16, 10, 0.1)
+  );
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-cover-content {
+  align-items: flex-start;
+  padding: 1.75rem 1.75rem 2.25rem;
+  text-align: left;
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-cover-kicker {
+  display: inline-block;
+  transform: rotate(-2deg);
+  border: 2px solid var(--nb-ink);
+  border-radius: 999px;
+  background: var(--nb-accent);
+  padding: 0.4rem 0.8rem;
+  color: var(--nb-on-accent);
+  letter-spacing: 0.24em;
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-display {
+  max-width: 12ch;
+  font-size: clamp(2.8rem, 9vw, 4.8rem);
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-ornament {
+  color: var(--nb-accent);
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-intro {
+  padding: 3rem 1.5rem;
+  text-align: left;
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-lead {
+  max-width: 32rem;
+  font-weight: 500;
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-divider {
+  justify-content: flex-start;
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-divider::after {
+  display: none;
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-date-strip {
+  margin-inline: 1.25rem;
+  border: 2px solid var(--nb-ink);
+  border-radius: 1.35rem;
+  background: var(--nb-accent);
+  color: var(--nb-on-accent);
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-date-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-date-cell {
+  border-top: 0;
+}
+
+.nb-invitation[data-template='colorido-divertido']
+  .nb-date-cell
+  + .nb-date-cell {
+  border-top: 0;
+  border-left: 2px solid color-mix(in srgb, var(--nb-ink) 25%, transparent);
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-date-label,
+.nb-invitation[data-template='colorido-divertido'] .nb-date-note {
+  color: color-mix(in srgb, var(--nb-on-accent) 68%, transparent);
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-date-value {
+  color: var(--nb-on-accent);
+  font-style: normal;
+  font-weight: 800;
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-section {
+  padding: 2.75rem 1.5rem;
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-kicker {
+  display: inline-block;
+  transform: rotate(-1deg);
+  border: 2px solid var(--nb-ink);
+  border-radius: 999px;
+  background: var(--nb-accent);
+  padding: 0.32rem 0.65rem;
+  color: var(--nb-on-accent);
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-heading {
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-panel {
+  border: 2px solid var(--nb-ink);
+  border-radius: 1.15rem;
+  background: var(--nb-card);
+  box-shadow: 4px 4px 0 var(--nb-accent);
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-place-title {
+  font-style: normal;
+  font-weight: 800;
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-gallery-item {
+  border: 2px solid var(--nb-ink);
+  border-radius: 1rem;
+}
+
+.nb-invitation[data-template='colorido-divertido']
+  .nb-gallery-item:nth-child(2n) {
+  transform: rotate(0.8deg);
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-closing {
+  margin-inline: 1.1rem;
+  border: 2px solid var(--nb-ink);
+  border-radius: 1.35rem;
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-rsvp {
+  background: color-mix(in srgb, var(--nb-soft) 68%, var(--nb-surface));
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-rsvp-card {
+  border: 2px solid var(--nb-ink);
+  border-radius: 1.35rem;
+  box-shadow: 5px 5px 0 var(--nb-accent);
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-button {
+  border: 2px solid var(--nb-ink);
+  border-radius: 999px;
+  box-shadow: 3px 3px 0 var(--nb-ink);
+  letter-spacing: 0.03em;
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-input,
+.nb-invitation[data-template='colorido-divertido'] .nb-choice,
+.nb-invitation[data-template='colorido-divertido'] .nb-deadline-chip {
+  border-width: 2px;
+  border-color: color-mix(in srgb, var(--nb-ink) 24%, var(--nb-line));
+  border-radius: 0.9rem;
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-quick-actions {
+  border-top: 2px solid var(--nb-ink);
+  border-bottom: 2px solid var(--nb-ink);
+  background: var(--nb-soft);
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-quick-action {
+  border: 2px solid var(--nb-ink);
+  border-radius: 1.1rem;
+  background: var(--nb-card);
+  box-shadow: 3px 3px 0 var(--nb-accent);
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-quick-icon {
+  border: 2px solid var(--nb-ink);
+  border-radius: 999px;
+  background: var(--nb-accent);
+  color: var(--nb-on-accent);
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-quick-label {
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-quick-links a {
+  border: 2px solid var(--nb-ink);
+  border-radius: 999px;
+  background: var(--nb-accent);
+  color: var(--nb-on-accent);
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-copy-button {
+  border: 2px solid var(--nb-ink);
+  border-radius: 999px;
+  background: var(--nb-accent);
+  box-shadow: 2px 2px 0 var(--nb-ink);
+  color: var(--nb-on-accent);
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-copy-button.is-copied {
+  background: var(--nb-primary);
+  color: var(--nb-on-primary);
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-message-toggle {
+  border: 2px dashed var(--nb-ink);
+  border-radius: 1rem;
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-rsvp-state {
+  border: 2px solid var(--nb-ink);
+  border-radius: 1.35rem;
+  box-shadow: 4px 4px 0 var(--nb-accent);
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-rsvp-state-icon {
+  border: 2px solid var(--nb-ink);
+  border-radius: 999px;
+  background: var(--nb-accent);
+  color: var(--nb-on-accent);
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-rsvp-summary span {
+  border: 2px solid var(--nb-ink);
+  border-radius: 999px;
+  background: var(--nb-card);
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-button--ghost {
+  border: 2px solid var(--nb-ink);
+  border-radius: 999px;
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-form-alert {
+  border: 2px solid #b91c1c;
+  border-radius: 1rem;
+  background: #fff7f7;
+  box-shadow: 3px 3px 0 #fecaca;
+}
+
+/* 05 · Oscuro y dorado premium */
+.nb-invitation[data-template='oscuro-dorado'] {
+  border-radius: 0.4rem;
+  box-shadow:
+    0 38px 90px -54px rgba(0, 0, 0, 0.9),
+    inset 0 0 80px rgba(180, 83, 9, 0.08);
+}
+
+.nb-invitation[data-template='oscuro-dorado']::before {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0.75rem;
+  z-index: 4;
+  border: 1px solid color-mix(in srgb, var(--nb-accent) 38%, transparent);
+}
+
+.nb-invitation[data-template='oscuro-dorado']::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 1rem;
+  z-index: 4;
+  border: 1px solid color-mix(in srgb, var(--nb-accent) 14%, transparent);
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-cover-content {
+  padding: 2.25rem 2rem;
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-cover-kicker,
+.nb-invitation[data-template='oscuro-dorado'] .nb-kicker {
+  color: var(--nb-accent);
+  letter-spacing: 0.36em;
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-cover-meta {
+  color: color-mix(in srgb, var(--nb-accent) 58%, transparent);
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-display {
+  font-size: clamp(2.9rem, 9vw, 5rem);
+  letter-spacing: 0.005em;
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-ornament {
+  color: var(--nb-accent);
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-intro {
+  padding-block: 3.75rem;
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-date-strip {
+  border-color: color-mix(in srgb, var(--nb-accent) 28%, transparent);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.035), transparent);
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-date-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-date-cell {
+  border-top: 0;
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-date-cell + .nb-date-cell {
+  border-top: 0;
+  border-left: 1px solid color-mix(in srgb, var(--nb-accent) 24%, transparent);
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-date-value {
+  color: var(--nb-accent);
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-section {
+  padding: 3.5rem 1.75rem;
+  border-color: color-mix(in srgb, var(--nb-accent) 20%, transparent);
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-section-head {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-heading {
+  letter-spacing: 0.01em;
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-panel {
+  border-color: color-mix(in srgb, var(--nb-accent) 26%, transparent);
+  border-radius: 0.2rem;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.045),
+    rgba(255, 255, 255, 0.012)
+  );
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-place-title {
+  color: var(--nb-accent);
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-gallery {
+  gap: 0.45rem;
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-gallery-item {
+  border: 1px solid color-mix(in srgb, var(--nb-accent) 32%, transparent);
+  border-radius: 0.15rem;
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-closing-shade {
+  background: linear-gradient(
+    to top,
+    rgba(18, 16, 15, 0.9),
+    rgba(18, 16, 15, 0.1) 58%,
+    rgba(18, 16, 15, 0.25)
+  );
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-rsvp {
+  background:
+    radial-gradient(
+      70% 70% at 50% 0%,
+      color-mix(in srgb, var(--nb-primary) 26%, transparent),
+      transparent 72%
+    ),
+    var(--nb-surface);
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-rsvp-card {
+  border-color: color-mix(in srgb, var(--nb-accent) 30%, transparent);
+  border-radius: 0.25rem;
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-button {
+  border: 1px solid color-mix(in srgb, var(--nb-accent) 55%, transparent);
+  border-radius: 0.2rem;
+  background: linear-gradient(
+    135deg,
+    var(--nb-accent),
+    color-mix(in srgb, var(--nb-accent) 68%, var(--nb-primary))
+  );
+  color: #1c1917;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-input,
+.nb-invitation[data-template='oscuro-dorado'] .nb-choice,
+.nb-invitation[data-template='oscuro-dorado'] .nb-deadline-chip {
+  border-radius: 0.2rem;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-choice.is-selected {
+  border-color: var(--nb-accent);
+  background: color-mix(in srgb, var(--nb-accent) 14%, transparent);
+  color: var(--nb-accent);
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-quick-actions {
+  border-color: color-mix(in srgb, var(--nb-accent) 22%, transparent);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.035), transparent);
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-quick-action {
+  border-color: color-mix(in srgb, var(--nb-accent) 26%, transparent);
+  border-radius: 0.2rem;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-quick-icon {
+  border-color: color-mix(in srgb, var(--nb-accent) 32%, transparent);
+  border-radius: 0.15rem;
+  background: color-mix(in srgb, var(--nb-accent) 10%, transparent);
+  color: var(--nb-accent);
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-quick-label,
+.nb-invitation[data-template='oscuro-dorado'] .nb-quick-links a,
+.nb-invitation[data-template='oscuro-dorado'] .nb-copy-button {
+  color: var(--nb-accent);
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-quick-label,
+.nb-invitation[data-template='oscuro-dorado'] .nb-copy-button {
+  letter-spacing: 0.2em;
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-quick-links a {
+  border-color: color-mix(in srgb, var(--nb-accent) 28%, transparent);
+  border-radius: 0.15rem;
+  background: transparent;
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-copy-button {
+  border-color: color-mix(in srgb, var(--nb-accent) 38%, transparent);
+  border-radius: 0.2rem;
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-copy-button.is-copied {
+  background: var(--nb-accent);
+  color: #1c1917;
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-message-toggle {
+  border-color: color-mix(in srgb, var(--nb-accent) 28%, transparent);
+  border-radius: 0.2rem;
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-rsvp-state {
+  border-color: color-mix(in srgb, var(--nb-accent) 32%, transparent);
+  border-radius: 0.25rem;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.045),
+    rgba(255, 255, 255, 0.012)
+  );
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-rsvp-state--success {
+  border-color: color-mix(in srgb, var(--nb-accent) 48%, transparent);
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-rsvp-state-icon {
+  border-radius: 0.2rem;
+  background: linear-gradient(
+    135deg,
+    var(--nb-accent),
+    color-mix(in srgb, var(--nb-accent) 68%, var(--nb-primary))
+  );
+  color: #1c1917;
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-rsvp-state-title {
+  color: var(--nb-accent);
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-rsvp-summary span {
+  border-color: color-mix(in srgb, var(--nb-accent) 28%, transparent);
+  border-radius: 0.15rem;
+  background: transparent;
+  color: var(--nb-accent);
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-button--ghost {
+  border-color: color-mix(in srgb, var(--nb-accent) 35%, transparent);
+  border-radius: 0.2rem;
+  color: var(--nb-accent);
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-field-error {
+  color: #fca5a5;
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-input.is-invalid,
+.nb-invitation[data-template='oscuro-dorado'] .nb-input[aria-invalid='true'] {
+  border-color: #f87171;
+  box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.12);
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-form-alert {
+  border-color: color-mix(in srgb, #f87171 48%, transparent);
+  border-radius: 0.2rem;
+  background: color-mix(in srgb, #7f1d1d 26%, var(--nb-surface));
+  color: #fecaca;
+}
+
+.nb-invitation[data-template='clasico-elegante'] .nb-header {
+  padding: 5rem 2rem 4rem;
+}
+
+.nb-invitation[data-template='clasico-elegante'] .nb-header .nb-kicker {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-header {
+  padding: 3.5rem 1.75rem 3rem;
+  text-align: left;
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-header .nb-display {
+  margin-inline: 0;
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-header .nb-kicker {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.nb-invitation[data-template='minimalista-moderno'] .nb-header .nb-ornament {
+  display: none;
+}
+
+.nb-invitation[data-template='floral-romantico'] .nb-header {
+  padding: 4.5rem 2rem 3.75rem;
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-header {
+  padding: 3.5rem 1.75rem 3rem;
+  text-align: left;
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-header .nb-display {
+  margin-inline: 0;
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-header .nb-kicker {
+  transform: rotate(-1.5deg);
+  border: 2px solid var(--nb-ink);
+  border-radius: 999px;
+  background: var(--nb-accent);
+  padding: 0.3rem 0.7rem;
+  color: var(--nb-on-accent);
+}
+
+.nb-invitation[data-template='colorido-divertido'] .nb-header .nb-ornament {
+  justify-content: flex-start;
+}
+
+.nb-invitation[data-template='colorido-divertido']
+  .nb-header
+  .nb-ornament::after {
+  display: none;
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-header {
+  padding: 5rem 2rem 4.25rem;
+}
+
+.nb-invitation[data-template='oscuro-dorado'] .nb-header .nb-kicker {
+  border-color: color-mix(in srgb, var(--nb-accent) 32%, transparent);
+  background: transparent;
+  color: var(--nb-accent);
+}
+
+@media (max-width: 639px) {
+  .nb-invitation:not(.nb-preview) .nb-date-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .nb-invitation:not(.nb-preview) .nb-date-cell + .nb-date-cell {
+    border-left: 0 !important;
+    border-top: 1px solid var(--nb-line) !important;
+  }
+}
+
+@media (min-width: 640px) {
+  .nb-invitation .nb-cover-content {
+    padding: 2rem 2.5rem;
+  }
+
+  .nb-invitation .nb-intro {
+    padding-inline: 2.5rem;
+  }
+
+  .nb-invitation .nb-date-grid,
+  .nb-invitation[data-template='clasico-elegante'] .nb-date-grid,
+  .nb-invitation[data-template='minimalista-moderno'] .nb-date-grid,
+  .nb-invitation[data-template='colorido-divertido'] .nb-date-grid,
+  .nb-invitation[data-template='oscuro-dorado'] .nb-date-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .nb-invitation .nb-date-cell + .nb-date-cell {
+    border-top: 0;
+    border-left: 1px solid var(--nb-line);
+  }
+
+  .nb-invitation .nb-section {
+    padding: 4rem 2.5rem;
+  }
+
+  .nb-invitation .nb-section-rule {
+    display: block;
+  }
+
+  .nb-invitation[data-template='clasico-elegante'] .nb-section {
+    padding: 4.5rem 3rem;
+  }
+
+  .nb-invitation[data-template='minimalista-moderno'] .nb-section {
+    padding: 4rem 2.75rem;
+  }
+
+  .nb-invitation[data-template='floral-romantico'] .nb-section {
+    padding: 4.25rem 2.5rem;
+  }
+
+  .nb-invitation[data-template='colorido-divertido'] .nb-section {
+    padding: 3.75rem 2.5rem;
+  }
+
+  .nb-invitation[data-template='oscuro-dorado'] .nb-section {
+    padding: 4.75rem 3rem;
+  }
+
+  .nb-invitation .nb-gallery {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  .nb-invitation .nb-rsvp {
+    padding: 4rem 2.5rem;
+  }
+
+  .nb-invitation .nb-rsvp-card {
+    padding: 1.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-invitation .nb-gallery-item img,
+  .nb-invitation .nb-gallery-caption,
+  .nb-invitation .nb-button {
+    transition: none;
+  }
+}

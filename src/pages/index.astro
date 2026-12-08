@@ -1,66 +1,314 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { DEMOS } from '../lib/demos';
+import { getSupabaseAdmin } from '../lib/supabase-admin';
+import {
+  formatPrice,
+  loadPricePresets,
+  PRICE_PRESET_META,
+} from '../lib/pricing';
 
 const { user, isAnonymous } = Astro.locals;
+
+const admin = getSupabaseAdmin();
+const { presets } = await loadPricePresets(admin);
+const publicPresets = PRICE_PRESET_META.map((meta) => presets[meta.key]).filter(
+  (preset) => preset.enabled
+);
+
+const steps = [
+  {
+    number: '01',
+    label: 'Elegí y personalizá',
+    text: 'Seleccioná un estilo, cargá tus fotos y escribí los textos que hacen único a tu evento.',
+  },
+  {
+    number: '02',
+    label: 'Previsualizá',
+    text: 'Mirá tu invitación publicada en un link privado antes de compartirla con los invitados.',
+  },
+  {
+    number: '03',
+    label: 'Publicá',
+    text: 'Pagá online o aplicá el código que te entregó tu salón para que quede disponible.',
+  },
+  {
+    number: '04',
+    label: 'Compartí y confirmá',
+    text: 'Enviá el link y seguí las confirmaciones de tus invitados desde tu panel.',
+  },
+];
+
+const eventTypes = [
+  'Casamientos',
+  '15 años',
+  'Cumpleaños',
+  'Baby showers',
+  'Bautismos',
+];
 ---
 
-<BaseLayout title="NB Invitaciones — Invitaciones digitales a tu medida" overlayHeader={true}>
-  <section class="relative overflow-hidden border-b border-stone-200/80">
-    <!-- Imagen de fondo del Hero -->
+<BaseLayout
+  title="NB Invitaciones — Invitaciones digitales con identidad"
+  description="Creá invitaciones digitales con fotos, música y confirmación de invitados. Demos reales, vista previa privada y packs para salones y productoras."
+  overlayHeader={true}
+>
+  <section class="relative overflow-hidden">
     <img
       src="/camila-cordeiro.jpg"
       alt="Pareja celebrando al aire libre al atardecer"
       class="animate-nb-scale-in absolute inset-0 h-full w-full object-cover object-[50%_38%]"
     />
-
-    <!-- Velo oscuro degradado para integrar el menú superior y dar contraste -->
     <div
       aria-hidden="true"
-      class="bg-linear-to-b absolute inset-0 from-stone-950/75 via-stone-950/50 to-stone-950/80"
+      class="bg-linear-to-b absolute inset-0 from-stone-950/80 via-stone-950/50 to-stone-950/85"
     />
 
-    <div class="relative z-10 mx-auto max-w-6xl px-4 pt-28 pb-20 sm:px-6 sm:pt-36 sm:pb-28">
-      <div class="animate-nb-fade-up mx-auto max-w-3xl text-center">
+    <div class="relative z-10 mx-auto max-w-6xl px-4 pt-28 pb-16 sm:px-6 sm:pt-36 sm:pb-20">
+      <div class="animate-nb-fade-up max-w-2xl">
         <span class="inline-block rounded-full border border-white/25 bg-stone-950/45 px-4 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-100 backdrop-blur-sm">
-          Asistente interactivo · Vista previa en vivo
+          Invitaciones digitales · Eventos con identidad
         </span>
 
         <h1
           style="font-family: 'Cormorant Garamond', Georgia, serif;"
-          class="mt-5 text-4xl font-bold italic leading-[1.04] tracking-tight text-white drop-shadow-xs sm:text-6xl"
+          class="mt-5 text-4xl font-semibold italic leading-[1.03] tracking-tight text-white drop-shadow-xs sm:text-6xl"
         >
-          Creá tu invitación digital sin frenos y mirala cobrar vida al instante
+          Una invitación que se siente parte del evento.
         </h1>
 
-        <p class="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-stone-100/95 sm:text-base">
-          Empezá en segundos sin registrarte, cargá fotos y música, probá estilos y guardá tu borrador con tu cuenta cuando estés listo.
+        <p class="mt-4 max-w-xl text-sm leading-relaxed text-stone-100/95 sm:text-base">
+          Diseñá tu invitación con fotos, música y confirmación de invitados.
+          Compartí un solo link y gestioná todo sin perder el estilo de tu
+          celebración.
         </p>
 
-        <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+        <div class="mt-8 flex flex-wrap items-center gap-3">
           <a
             href="/crear"
             class="nb-card-hover rounded-2xl bg-white px-6 py-3.5 text-sm font-semibold text-stone-900 shadow-sm hover:bg-amber-50"
           >
-            Empezar ahora
+            Crear mi invitación
           </a>
-
           <a
-            href="/mis-invitaciones"
+            href="/ejemplos"
             class="nb-card-hover rounded-2xl border border-white/35 bg-stone-950/55 px-5 py-3.5 text-sm font-semibold text-white backdrop-blur-sm hover:bg-stone-950/75"
           >
-            {user && !isAnonymous ? 'Ver mis invitaciones' : 'Ver borradores'}
+            Ver demos reales
           </a>
+          {user && !isAnonymous && (
+            <a
+              href="/mis-invitaciones"
+              class="text-xs font-semibold text-amber-100 underline-offset-4 transition hover:text-white hover:underline"
+            >
+              Ir a mis invitaciones
+            </a>
+          )}
         </div>
+
+        <p class="mt-4 text-[11px] font-medium text-stone-200/80">
+          Sin tarjeta · Borrador gratuito · Vista previa antes de publicar
+        </p>
+      </div>
+    </div>
+
+    <div class="relative z-10 border-t border-white/15 bg-stone-950/35 backdrop-blur-sm">
+      <div class="mx-auto grid max-w-6xl grid-cols-1 divide-y divide-white/10 px-4 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:px-6">
+        {[
+          ['Vista previa privada', 'Revisá cada detalle antes de publicar'],
+          ['Confirmación online', 'Tus invitados responden desde el celular'],
+          ['Códigos para salones', 'Packs de 25, 50 y 100 invitaciones'],
+        ].map(([title, text]) => (
+          <div class="px-0 py-4 sm:px-6 sm:py-5 first:sm:pl-0 last:sm:pr-0">
+            <p class="text-xs font-semibold text-white">{title}</p>
+            <p class="mt-0.5 text-[11px] leading-relaxed text-stone-300">
+              {text}
+            </p>
+          </div>
+        ))}
       </div>
     </div>
   </section>
 
-  <section class="relative overflow-hidden bg-stone-950 text-stone-100">
-    <!-- Halo ambiental cálido sutil -->
+  <section class="border-b border-stone-200/80 bg-[#f7f5f0]">
+    <div class="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-stone-500">
+        Pensada para cada celebración
+      </p>
+      <div class="flex flex-wrap gap-2">
+        {eventTypes.map((type) => (
+          <span class="rounded-full border border-stone-200 bg-white px-3 py-1 text-[11px] font-semibold text-stone-700">
+            {type}
+          </span>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section id="demos" class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
+    <div class="nb-reveal flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+      <div class="max-w-2xl">
+        <p class="text-[11px] font-semibold uppercase tracking-[0.22em] text-amber-700">
+          Demos abiertas
+        </p>
+        <h2
+          style="font-family: 'Cormorant Garamond', Georgia, serif;"
+          class="mt-3 text-3xl font-semibold italic leading-[1.05] tracking-tight text-stone-900 sm:text-5xl"
+        >
+          Recorré invitaciones reales
+        </h2>
+        <p class="mt-3 text-sm leading-relaxed text-stone-600">
+          Entrá a cada ejemplo, mirá las secciones y probá la confirmación de
+          invitados. No hace falta crear una cuenta.
+        </p>
+      </div>
+      <a
+        href="/ejemplos"
+        class="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-stone-900 transition hover:text-amber-700"
+      >
+        Ver todas las demos <span aria-hidden="true">→</span>
+      </a>
+    </div>
+
+    <div class="mt-9 grid gap-5 lg:grid-cols-3">
+      {DEMOS.map((demo, index) => (
+        <a
+          href={`/ejemplos/${demo.slug}`}
+          class={`nb-card-hover nb-reveal nb-delay-${Math.min(index + 1, 3)} group flex flex-col overflow-hidden rounded-3xl border border-stone-200/90 bg-white shadow-2xs`}
+        >
+          <div class="relative aspect-[4/5] overflow-hidden bg-stone-100">
+            <img
+              src={demo.content.photos.cover}
+              alt={`Demo de invitación: ${demo.title}`}
+              loading="lazy"
+              class="h-full w-full object-cover transition duration-700 group-hover:scale-[1.04]"
+            />
+            <div class="absolute inset-0 bg-linear-to-t from-stone-950/80 via-stone-950/5 to-transparent"></div>
+            <div class="absolute inset-x-0 bottom-0 p-5 text-white">
+              <span class="text-[10px] font-semibold uppercase tracking-[0.2em] text-amber-100">
+                {demo.kind}
+              </span>
+              <h3
+                style="font-family: 'Cormorant Garamond', Georgia, serif;"
+                class="mt-1.5 text-3xl font-semibold italic leading-tight"
+              >
+                {demo.title}
+              </h3>
+              <p class="mt-1 text-xs text-white/80">{demo.subtitle}</p>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-3 p-5">
+            <p class="text-xs leading-relaxed text-stone-600">
+              {demo.description}
+            </p>
+            <span
+              aria-hidden="true"
+              class="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-stone-200 text-sm text-stone-700 transition group-hover:border-stone-900 group-hover:bg-stone-900 group-hover:text-white"
+            >
+              →
+            </span>
+          </div>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <section id="salones" class="border-y border-stone-200/80 bg-white">
+    <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
+      <div class="nb-reveal mx-auto max-w-2xl text-center">
+        <p class="text-[11px] font-semibold uppercase tracking-[0.22em] text-amber-700">
+          Una plataforma, dos formas de usarla
+        </p>
+        <h2
+          style="font-family: 'Cormorant Garamond', Georgia, serif;"
+          class="mt-3 text-3xl font-semibold italic leading-[1.05] tracking-tight text-stone-900 sm:text-5xl"
+        >
+          Para organizar tu evento o sumar un servicio
+        </h2>
+      </div>
+
+      <div class="mt-10 grid gap-5 lg:grid-cols-2">
+        <article class="nb-reveal nb-delay-1 flex flex-col rounded-3xl border border-stone-200 bg-[#f7f5f0] p-6 sm:p-8">
+          <span class="text-[11px] font-semibold uppercase tracking-[0.2em] text-stone-500">
+            Para clientes
+          </span>
+          <h3
+            style="font-family: 'Cormorant Garamond', Georgia, serif;"
+            class="mt-3 text-3xl font-semibold italic leading-tight text-stone-900"
+          >
+            Tu invitación, lista para compartir
+          </h3>
+          <p class="mt-3 text-sm leading-relaxed text-stone-600">
+            Sin conocimientos técnicos. Elegí un estilo, cargá tus fotos y tené
+            todo el evento en un mismo link.
+          </p>
+          <ul class="mt-5 space-y-2.5 text-sm text-stone-700">
+            {[
+              'Diseños editoriales y personalizables',
+              'Fotos, música, mapas y datos de regalos',
+              'Confirmación de invitados y panel de respuestas',
+              'Preview privado antes de publicar',
+            ].map((item) => (
+              <li class="flex items-start gap-2.5">
+                <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-600" />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+          <a
+            href="/crear"
+            class="nb-card-hover mt-7 inline-flex w-fit rounded-xl bg-stone-900 px-5 py-3 text-sm font-semibold text-white hover:bg-stone-800"
+          >
+            Crear mi invitación
+          </a>
+        </article>
+
+        <article class="nb-reveal nb-delay-2 nb-dark-card flex flex-col rounded-3xl border border-white/10 bg-stone-950 p-6 text-white sm:p-8">
+          <span class="text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-300">
+            Para salones y productoras
+          </span>
+          <h3
+            style="font-family: 'Cormorant Garamond', Georgia, serif;"
+            class="mt-3 text-3xl font-semibold italic leading-tight text-white"
+          >
+            Sumá invitaciones digitales a tu servicio
+          </h3>
+          <p class="mt-3 text-sm leading-relaxed text-stone-300">
+            Entregá códigos de acceso a tus clientes y ofrecé una experiencia
+            completa, sin desarrollar tecnología propia.
+          </p>
+          <ul class="mt-5 space-y-2.5 text-sm text-stone-200">
+            {[
+              'Packs de 25, 50 o 100 invitaciones',
+              'Códigos únicos para cada cliente',
+              'Tus clientes crean su invitación con su código',
+              'Precios mayoristas configurables',
+            ].map((item) => (
+              <li class="flex items-start gap-2.5">
+                <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+          <a
+            href="#precios"
+            class="nb-card-hover mt-7 inline-flex w-fit rounded-xl bg-white px-5 py-3 text-sm font-semibold text-stone-900 hover:bg-amber-50"
+          >
+            Ver packs y precios
+          </a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section
+    id="como-funciona"
+    class="relative overflow-hidden bg-stone-950 text-stone-100"
+  >
     <div
       aria-hidden="true"
       class="pointer-events-none absolute -top-24 left-1/2 h-72 w-2xl -translate-x-1/2 rounded-full bg-amber-500/10 blur-3xl"
-    />
+    ></div>
 
     <div class="relative z-10 mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
       <div class="nb-reveal mx-auto max-w-2xl text-center">
@@ -69,60 +317,213 @@ const { user, isAnonymous } = Astro.locals;
         </span>
         <h2
           style="font-family: 'Cormorant Garamond', Georgia, serif;"
-          class="mt-3 text-3xl font-bold italic tracking-tight text-white sm:text-5xl"
+          class="mt-3 text-3xl font-semibold italic tracking-tight text-white sm:text-5xl"
         >
-          Pensado para crear rápido y editar sin límites
+          De la idea al link en cuatro pasos
         </h2>
         <p class="mt-2.5 text-xs leading-relaxed text-stone-400 sm:text-sm">
-          Todo el flujo está diseñado para que pruebes, ajustes y tengas tu invitación lista sin fricción.
+          Probá, ajustá y publicá cuando estés conforme. Tu borrador queda
+          guardado.
         </p>
       </div>
 
-      <div class="mt-12 grid gap-5 sm:grid-cols-3">
-        <article class="nb-reveal nb-delay-1 nb-dark-card rounded-3xl border border-white/10 bg-stone-900/75 p-6 sm:p-7">
-          <div class="flex items-center justify-between">
-            <span class="font-mono text-xs font-semibold tracking-wider text-amber-300/90">
-              01 · SIN FRICCIÓN
-            </span>
-            <span class="h-2 w-2 rounded-full bg-amber-400/70" />
-          </div>
-          <h3 class="mt-4 text-lg font-bold tracking-tight text-white">
-            Probá antes de registrarte
-          </h3>
-          <p class="mt-2 text-xs leading-relaxed text-stone-300/90 sm:text-sm">
-            Completá el asistente paso a paso con sesión de invitado y convertí tu cuenta sin perder lo que armaste.
-          </p>
-        </article>
+      <div class="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {steps.map((step, index) => (
+          <article
+            class={`nb-reveal nb-delay-${Math.min(index + 1, 3)} nb-dark-card rounded-3xl border border-white/10 bg-stone-900/75 p-6`}
+          >
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs font-semibold tracking-wider text-amber-300/90">
+                {step.number}
+              </span>
+              <span class="h-2 w-2 rounded-full bg-amber-400/70" />
+            </div>
+            <h3 class="mt-4 text-base font-bold tracking-tight text-white">
+              {step.label}
+            </h3>
+            <p class="mt-2 text-xs leading-relaxed text-stone-300/90">
+              {step.text}
+            </p>
+          </article>
+        ))}
+      </div>
 
-        <article class="nb-reveal nb-delay-2 nb-dark-card rounded-3xl border border-white/10 bg-stone-900/75 p-6 sm:p-7">
-          <div class="flex items-center justify-between">
-            <span class="font-mono text-xs font-semibold tracking-wider text-amber-300/90">
-              02 · MULTIMEDIA
-            </span>
-            <span class="h-2 w-2 rounded-full bg-amber-400/70" />
-          </div>
-          <h3 class="mt-4 text-lg font-bold tracking-tight text-white">
-            Fotos comprimidas y música
-          </h3>
-          <p class="mt-2 text-xs leading-relaxed text-stone-300/90 sm:text-sm">
-            Portada, galería y cierre optimizados en el navegador, más biblioteca libre de derechos o enlace de YouTube.
-          </p>
-        </article>
+      <div class="nb-reveal mt-9 flex flex-wrap items-center justify-center gap-3">
+        <a
+          href="/crear"
+          class="nb-card-hover rounded-xl bg-white px-5 py-3 text-sm font-semibold text-stone-900 hover:bg-amber-50"
+        >
+          Empezar ahora
+        </a>
+        <a
+          href="/ejemplos"
+          class="rounded-xl border border-white/25 bg-white/10 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/20"
+        >
+          Ver una demo
+        </a>
+      </div>
+    </div>
+  </section>
 
-        <article class="nb-reveal nb-delay-3 nb-dark-card rounded-3xl border border-white/10 bg-stone-900/75 p-6 sm:p-7">
-          <div class="flex items-center justify-between">
-            <span class="font-mono text-xs font-semibold tracking-wider text-amber-300/90">
-              03 · CONTROL TOTAL
-            </span>
-            <span class="h-2 w-2 rounded-full bg-amber-400/70" />
-          </div>
-          <h3 class="mt-4 text-lg font-bold tracking-tight text-white">
-            Editá o borrá cuando quieras
-          </h3>
-          <p class="mt-2 text-xs leading-relaxed text-stone-300/90 sm:text-sm">
-            Volvé a abrir cualquiera de tus invitaciones guardadas para seguir ajustando textos, fotos o estilo.
+  <section id="precios" class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
+    <div class="nb-reveal mx-auto max-w-2xl text-center">
+      <p class="text-[11px] font-semibold uppercase tracking-[0.22em] text-amber-700">
+        Precios claros
+      </p>
+      <h2
+        style="font-family: 'Cormorant Garamond', Georgia, serif;"
+        class="mt-3 text-3xl font-semibold italic leading-[1.05] tracking-tight text-stone-900 sm:text-5xl"
+      >
+        Elegí cómo querés publicar
+      </h2>
+      <p class="mt-3 text-sm leading-relaxed text-stone-600">
+        Una invitación individual o un pack de códigos para ofrecer a tus
+        clientes. Sin suscripciones ni costos ocultos.
+      </p>
+    </div>
+
+    {publicPresets.length > 0 ? (
+      <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {publicPresets.map((preset) => {
+          const isIndividual = preset.key === 'individual_1';
+          const price =
+            preset.amount > 0
+              ? formatPrice(preset.amount, preset.currency)
+              : 'Consultar';
+          const perUnit =
+            preset.amount > 0 && preset.quantity > 1
+              ? `${formatPrice(preset.amount / preset.quantity, preset.currency)} por invitación`
+              : isIndividual
+                ? 'Pago único · invitación publicada'
+                : 'Precio final del pack';
+
+          return (
+            <article
+              class={`nb-card-hover nb-reveal flex flex-col rounded-3xl border p-6 ${
+                isIndividual
+                  ? 'border-stone-900 bg-stone-900 text-white'
+                  : 'border-stone-200 bg-white text-stone-900'
+              }`}
+            >
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <p
+                    class={`text-[10px] font-semibold uppercase tracking-[0.18em] ${
+                      isIndividual ? 'text-amber-300' : 'text-stone-500'
+                    }`}
+                  >
+                    {isIndividual ? 'Para clientes' : 'Para salones'}
+                  </p>
+                  <h3 class="mt-2 text-base font-bold tracking-tight">
+                    {preset.label}
+                  </h3>
+                </div>
+                {isIndividual && (
+                  <span class="rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-semibold text-amber-200">
+                    Individual
+                  </span>
+                )}
+              </div>
+
+              <p
+                style="font-family: 'Cormorant Garamond', Georgia, serif;"
+                class={`mt-6 text-4xl font-semibold italic leading-none ${
+                  isIndividual ? 'text-white' : 'text-stone-900'
+                }`}
+              >
+                {price}
+              </p>
+              <p
+                class={`mt-2 text-[11px] ${
+                  isIndividual ? 'text-stone-300' : 'text-stone-500'
+                }`}
+              >
+                {perUnit}
+              </p>
+
+              <p
+                class={`mt-4 text-xs leading-relaxed ${
+                  isIndividual ? 'text-stone-300' : 'text-stone-600'
+                }`}
+              >
+                {isIndividual
+                  ? 'Ideal para casamientos, cumpleaños y celebraciones únicas.'
+                  : `Incluye ${preset.quantity} códigos únicos para entregar a tus clientes.`}
+              </p>
+
+              <a
+                href={isIndividual ? '/crear' : '/registro'}
+                class={`nb-card-hover mt-auto inline-flex w-fit rounded-xl px-4 py-2.5 text-xs font-semibold ${
+                  isIndividual
+                    ? 'bg-white text-stone-900 hover:bg-amber-50'
+                    : 'bg-stone-900 text-white hover:bg-stone-800'
+                }`}
+              >
+                {isIndividual ? 'Crear mi invitación' : 'Crear cuenta'}
+              </a>
+            </article>
+          );
+        })}
+      </div>
+    ) : (
+      <div class="mx-auto mt-10 max-w-xl rounded-3xl border border-stone-200 bg-white p-8 text-center">
+        <p class="text-sm font-semibold text-stone-900">Precios a confirmar</p>
+        <p class="mt-2 text-xs leading-relaxed text-stone-600">
+          Estamos actualizando los valores. Creá tu borrador y consultá al
+          publicar.
+        </p>
+        <a
+          href="/crear"
+          class="mt-5 inline-flex rounded-xl bg-stone-900 px-5 py-3 text-sm font-semibold text-white"
+        >
+          Crear mi invitación
+        </a>
+      </div>
+    )}
+
+    <p class="nb-reveal mx-auto mt-6 max-w-2xl text-center text-[11px] leading-relaxed text-stone-500">
+      Los packs se entregan como códigos de acceso. Creá tu cuenta y coordinamos
+      la entrega. El pago de la invitación individual habilita la publicación
+      del link.
+    </p>
+  </section>
+
+  <section class="border-t border-stone-200/80 bg-white">
+    <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+      <div class="nb-reveal relative overflow-hidden rounded-3xl bg-stone-950 px-6 py-12 text-center text-white sm:px-10 sm:py-16">
+        <div
+          aria-hidden="true"
+          class="pointer-events-none absolute -top-20 left-1/2 h-64 w-lg -translate-x-1/2 rounded-full bg-amber-500/15 blur-3xl"
+        ></div>
+        <div class="relative z-10">
+          <p class="text-[11px] font-semibold uppercase tracking-[0.22em] text-amber-300">
+            Tu evento, tu historia
           </p>
-        </article>
+          <h2
+            style="font-family: 'Cormorant Garamond', Georgia, serif;"
+            class="mx-auto mt-3 max-w-2xl text-3xl font-semibold italic leading-[1.05] tracking-tight sm:text-5xl"
+          >
+            Empezá a crear la invitación que tus invitados van a recordar.
+          </h2>
+          <p class="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-stone-300">
+            Probá el asistente sin registrarte y guardá tu borrador cuando estés
+            listo.
+          </p>
+          <div class="mt-7 flex flex-wrap items-center justify-center gap-3">
+            <a
+              href="/crear"
+              class="nb-card-hover rounded-xl bg-white px-6 py-3.5 text-sm font-semibold text-stone-900 hover:bg-amber-50"
+            >
+              Crear mi invitación
+            </a>
+            <a
+              href="/ejemplos"
+              class="rounded-xl border border-white/25 bg-white/10 px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-white/20"
+            >
+              Recorrer demos
+            </a>
+          </div>
+        </div>
       </div>
     </div>
   </section>

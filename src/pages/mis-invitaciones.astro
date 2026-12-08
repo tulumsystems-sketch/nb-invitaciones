@@ -9,9 +9,22 @@ if (!user) {
 
 const { data: invitations, error } = await supabase
   .from('invitations')
-  .select('id, slug, status, event_type, event_type_other, wizard_step, event_date, updated_at, data, style')
+  .select(
+    'id, slug, status, event_type, event_type_other, wizard_step, event_date, updated_at, published_at, data, style'
+  )
   .eq('owner_id', user.id)
   .order('updated_at', { ascending: false });
+
+function getStatusLabel(status: string): string {
+  const labels: Record<string, string> = {
+    draft: 'Borrador',
+    pending_payment: 'Pago pendiente',
+    published: 'Publicada',
+    expired: 'Expirada',
+    disabled: 'Deshabilitada',
+  };
+  return labels[status] || status;
+}
 ---
 
 <BaseLayout title="Mis invitaciones — NB Invitaciones">
@@ -25,7 +38,8 @@ const { data: invitations, error } = await supabase
           Mis invitaciones
         </h1>
         <p class="mt-1 text-xs text-stone-500">
-          Administrá tus borradores, retomá la edición o eliminá los que no necesites.
+          Administrá tus borradores, publicá tu enlace o retomá la edición
+          cuando quieras.
         </p>
       </div>
 
@@ -44,6 +58,16 @@ const { data: invitations, error } = await supabase
         >
           + Nueva invitación
         </a>
+        {!isAnonymous && (
+          <form method="POST" action="/api/auth/signout">
+            <button
+              type="submit"
+              class="cursor-pointer rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-xs font-semibold text-stone-700 shadow-2xs transition hover:border-stone-400 hover:text-stone-900"
+            >
+              Cerrar sesión
+            </button>
+          </form>
+        )}
       </div>
     </div>
 
@@ -59,7 +83,8 @@ const { data: invitations, error } = await supabase
           Todavía no tenés borradores guardados en esta sesión.
         </p>
         <p class="mt-1 text-xs text-stone-500">
-          Creá uno desde el asistente para verlo acá y poder editarlo cuando quieras.
+          Creá uno desde el asistente para verlo acá y poder editarlo cuando
+          quieras.
         </p>
         <a
           href="/crear"
@@ -69,10 +94,15 @@ const { data: invitations, error } = await supabase
         </a>
       </div>
     ) : (
-      <div id="invitations-grid" class="animate-nb-fade-up mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div
+        id="invitations-grid"
+        class="animate-nb-fade-up mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+      >
         {invitations?.map((inv) => {
           const invData =
-            inv.data && typeof inv.data === 'object' ? (inv.data as Record<string, unknown>) : {};
+            inv.data && typeof inv.data === 'object'
+              ? (inv.data as Record<string, unknown>)
+              : {};
           const title =
             typeof invData.title === 'string' && invData.title.trim()
               ? invData.title.trim()
@@ -81,6 +111,8 @@ const { data: invitations, error } = await supabase
             inv.event_type === 'otro' && inv.event_type_other
               ? inv.event_type_other
               : (inv.event_type || 'Evento').replace('_', ' ');
+          const isPublished = inv.status === 'published';
+          const publicPath = `/i/${inv.slug}`;
 
           return (
             <article
@@ -89,33 +121,94 @@ const { data: invitations, error } = await supabase
             >
               <div>
                 <div class="flex items-center justify-between gap-2">
-                  <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900">
-                    {inv.status === 'draft' ? 'Borrador' : inv.status}
+                  <span
+                    class={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                      isPublished
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : 'bg-amber-100 text-amber-900'
+                    }`}
+                  >
+                    {getStatusLabel(inv.status)}
                   </span>
                   <span class="rounded-md bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-600">
                     Paso {inv.wizard_step ?? 1}/9
                   </span>
                 </div>
 
-                <h2 class="mt-3.5 text-lg font-bold tracking-tight text-stone-900">{title}</h2>
-                <p class="mt-0.5 text-xs font-medium capitalize text-stone-500">{eventLabel}</p>
-                <p class="mt-2.5 truncate rounded-lg bg-stone-50 px-2.5 py-1 font-mono text-[11px] text-stone-500">
-                  /{inv.slug}
+                <h2 class="mt-3.5 text-lg font-bold tracking-tight text-stone-900">
+                  {title}
+                </h2>
+                <p class="mt-0.5 text-xs font-medium capitalize text-stone-500">
+                  {eventLabel}
                 </p>
+
+                <div class="mt-2.5 flex items-center gap-2">
+                  <span class="min-w-0 flex-1 truncate rounded-lg bg-stone-50 px-2.5 py-1 font-mono text-[11px] text-stone-500">
+                    {publicPath}
+                  </span>
+                  {isPublished && (
+                    <a
+                      href={publicPath}
+                      target="_blank"
+                      rel="noreferrer"
+                      class="shrink-0 rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-stone-800 transition hover:bg-stone-50"
+                    >
+                      Abrir
+                    </a>
+                  )}
+                </div>
               </div>
 
               <div class="mt-5 flex items-center justify-between gap-2 border-t border-stone-100 pt-3.5 text-xs">
                 <span class="text-[11px] text-stone-400">
-                  {inv.updated_at ? new Date(inv.updated_at).toLocaleDateString('es-AR') : ''}
+                  {inv.updated_at
+                    ? new Date(inv.updated_at).toLocaleDateString('es-AR')
+                    : ''}
                 </span>
 
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center justify-end gap-2">
+                  <a
+                    href={`/mis-invitaciones/${inv.id}/preview`}
+                    class="rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-stone-700 transition hover:bg-stone-50"
+                  >
+                    Vista previa
+                  </a>
+
                   <a
                     href={`/crear?draft=${inv.id}`}
                     class="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-[11px] font-semibold text-stone-900 transition hover:bg-stone-50"
                   >
                     Editar
                   </a>
+
+                  <a
+                    href={`/mis-invitaciones/${inv.id}/pago`}
+                    class="rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-stone-700 transition hover:bg-stone-50"
+                  >
+                    Pago
+                  </a>
+
+                  <a
+                    href={`/mis-invitaciones/${inv.id}/rsvps`}
+                    class="rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-stone-700 transition hover:bg-stone-50"
+                  >
+                    Confirmaciones
+                  </a>
+
+                  <button
+                    type="button"
+                    data-toggle-publish-id={inv.id}
+                    data-toggle-publish-status={
+                      isPublished ? 'draft' : 'published'
+                    }
+                    class={`toggle-publish-btn cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                      isPublished
+                        ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                        : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                    }`}
+                  >
+                    {isPublished ? 'Despublicar' : 'Publicar'}
+                  </button>
 
                   <button
                     type="button"
@@ -138,7 +231,8 @@ const { data: invitations, error } = await supabase
     document.querySelectorAll('.delete-inv-btn').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const id = btn.getAttribute('data-delete-id');
-        const title = btn.getAttribute('data-delete-title') || 'esta invitación';
+        const title =
+          btn.getAttribute('data-delete-title') || 'esta invitación';
         if (!id) return;
 
         const confirmed = window.confirm(
@@ -150,12 +244,17 @@ const { data: invitations, error } = await supabase
         btn.textContent = 'Borrando...';
 
         try {
-          const res = await fetch(`/api/invitations/${encodeURIComponent(id)}`, {
-            method: 'DELETE',
-          });
+          const res = await fetch(
+            `/api/invitations/${encodeURIComponent(id)}`,
+            {
+              method: 'DELETE',
+            }
+          );
           const data = await res.json();
           if (res.ok && data.ok) {
-            const card = document.querySelector(`[data-invitation-card="${id}"]`);
+            const card = document.querySelector(
+              `[data-invitation-card="${id}"]`
+            );
             card?.remove();
           } else {
             alert(data.error || 'No se pudo borrar la invitación.');
@@ -166,6 +265,50 @@ const { data: invitations, error } = await supabase
           alert('Error de red al borrar.');
           btn.removeAttribute('disabled');
           btn.textContent = 'Borrar';
+        }
+      });
+    });
+
+    document.querySelectorAll('.toggle-publish-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-toggle-publish-id');
+        const status = btn.getAttribute('data-toggle-publish-status');
+        if (!id || !status) return;
+
+        const originalLabel = btn.textContent || '';
+        btn.setAttribute('disabled', 'true');
+        btn.textContent =
+          status === 'published' ? 'Publicando...' : 'Despublicando...';
+
+        try {
+          const res = await fetch(
+            `/api/invitations/${encodeURIComponent(id)}`,
+            {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ status }),
+            }
+          );
+          const data = await res.json();
+
+          if (res.status === 403 && data.code === 'PAYMENT_REQUIRED') {
+            alert(data.error || 'Necesitás aprobar el pago para publicar.');
+            window.location.href = `/mis-invitaciones/${encodeURIComponent(id)}/pago`;
+            return;
+          }
+
+          if (res.ok && data.ok) {
+            window.location.reload();
+            return;
+          }
+
+          alert(data.error || 'No se pudo actualizar la publicación.');
+          btn.removeAttribute('disabled');
+          btn.textContent = originalLabel;
+        } catch {
+          alert('Error de red al actualizar la publicación.');
+          btn.removeAttribute('disabled');
+          btn.textContent = originalLabel;
         }
       });
     });

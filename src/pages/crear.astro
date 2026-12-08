@@ -26,42 +26,69 @@ if (draftParam && user) {
 ---
 
 <BaseLayout title="Crear invitación — NB Invitaciones">
-  <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-    <div class="mb-8 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-      <div>
-        <span class="text-xs font-semibold uppercase tracking-wider text-stone-500">
-          {initialDraft ? 'Editando invitación guardada' : 'Asistente de creación'}
-        </span>
-        <h1 class="mt-1 text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl">
-          {initialDraft ? 'Editá tu invitación' : 'Armá tu invitación digital'}
-        </h1>
-      </div>
-
-      <div class="text-xs text-stone-500">
-        {user && !isAnonymous ? (
-          <span class="rounded-full bg-emerald-50 px-3 py-1 font-medium text-emerald-700">
-            Sesión guardada: {user.email}
-          </span>
-        ) : (
-          <span class="rounded-full bg-stone-200/70 px-3 py-1 font-medium text-stone-700">
-            Modo invitado · Sin registro previo
-          </span>
-        )}
-      </div>
+  <section
+    class="relative overflow-hidden"
+    style="font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;"
+  >
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute -top-24 left-1/2 -z-10 h-72 w-96 -translate-x-1/2 rounded-full bg-amber-100/50 blur-3xl"
+    >
     </div>
 
-    {loadDraftError && (
-      <div class="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs font-medium text-amber-900">
-        {loadDraftError} Se abrió un borrador nuevo.
-      </div>
-    )}
+    <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
+      <header class="mb-8 border-b border-stone-200/80 pb-7">
+        <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <div class="flex items-center gap-3 text-xs font-semibold uppercase tracking-wider text-stone-500">
+              <span class="h-px w-8 bg-stone-300"></span>
+              {initialDraft ? 'Editando invitación guardada' : 'Asistente de creación'}
+            </div>
 
-    <EventWizard
-      client:load
-      initialHasSession={Boolean(user)}
-      isAnonymous={isAnonymous}
-      turnstileSiteKey={turnstileSiteKey}
-      initialDraft={initialDraft}
-    />
-  </div>
+            <h1
+              style="font-family: 'Cormorant Garamond', Georgia, serif;"
+              class="mt-3 text-4xl font-semibold italic leading-tight tracking-tight text-stone-900 sm:text-5xl"
+            >
+              {initialDraft ? 'Editá tu invitación' : 'Armá tu invitación digital'}
+            </h1>
+
+            <p class="mt-3 max-w-xl text-sm leading-relaxed text-stone-600">
+              Recorré los nueve pasos, probá el resultado en vivo y guardá tu borrador cuando quieras.
+            </p>
+          </div>
+
+          <div class="shrink-0">
+            {user && !isAnonymous ? (
+              <span class="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-semibold text-emerald-800">
+                <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                Sesión guardada: {user.email}
+              </span>
+            ) : (
+              <span class="inline-flex items-center gap-2 rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-stone-600">
+                <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
+                Modo invitado · Sin registro previo
+              </span>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {loadDraftError && (
+        <div
+          role="alert"
+          class="mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium leading-relaxed text-amber-900"
+        >
+          {loadDraftError} Se abrió un borrador nuevo.
+        </div>
+      )}
+
+      <EventWizard
+        client:load
+        initialHasSession={Boolean(user)}
+        isAnonymous={isAnonymous}
+        turnstileSiteKey={turnstileSiteKey}
+        initialDraft={initialDraft}
+      />
+    </div>
+  </section>
 </BaseLayout>

@@ -1,0 +1,1107 @@
+---
+import RsvpForm from './RsvpForm';
+import {
+  extractYouTubeId,
+  formatEventDate,
+  formatRsvpDeadline,
+  getEventLabel,
+  getFontFamily,
+  getSafeHttpUrl,
+  type InvitationContent,
+} from '../../lib/invitation-data';
+import {
+  getTemplateTheme,
+  type InvitationStyleConfig,
+} from '../../lib/templates';
+
+interface Props {
+  content: InvitationContent;
+  style: InvitationStyleConfig;
+  slug: string;
+  preview?: boolean;
+  demo?: boolean;
+}
+
+const { content, style, slug, preview = false, demo = false } = Astro.props;
+
+const eventLabel = getEventLabel(content);
+const displayTitle = content.title.trim() || 'Nuestra celebración';
+const fontFamily = getFontFamily(style.font_preset);
+const theme = getTemplateTheme(style);
+const accentColor = theme.accent;
+const isColorful = theme.key === 'colorido-divertido';
+const styleVars = `--nb-page:${theme.pageTint};--nb-surface:${theme.surface};--nb-card:${theme.card};--nb-soft:${theme.soft};--nb-ink:${theme.ink};--nb-muted:${theme.muted};--nb-line:${theme.line};--nb-primary:${theme.primary};--nb-accent:${theme.accent};--nb-on-primary:${theme.onPrimary};--nb-on-accent:${theme.onAccent};`;
+
+const isWedding = content.event_type === 'casamiento';
+const isQuince = content.event_type === 'quince';
+const isBirthday = content.event_type === 'cumple';
+const isBaby =
+  content.event_type === 'baby_shower' || content.event_type === 'bautismo';
+
+const coverUrl = getSafeHttpUrl(content.photos.cover || '');
+const galleryUrls = content.photos.gallery
+  .map((url) => getSafeHttpUrl(url))
+  .filter((url): url is string => Boolean(url));
+const closingUrl = getSafeHttpUrl(content.photos.closing || '');
+
+const music = content.music;
+const audioUrl = getSafeHttpUrl(content.music.trackUrl);
+const hasLibraryAudio = music.mode === 'library' && Boolean(audioUrl);
+const youtubeId =
+  music.mode === 'youtube' ? extractYouTubeId(music.youtubeUrl) : null;
+const hasMusic = hasLibraryAudio || Boolean(youtubeId);
+const musicLabel =
+  music.mode === 'youtube'
+    ? 'Tema en YouTube'
+    : music.trackTitle || 'Música de la invitación';
+
+const heroKicker = isWedding
+  ? 'Nos casamos'
+  : isQuince
+    ? 'Mis quince'
+    : isBirthday
+      ? 'Una vuelta más'
+      : isBaby
+        ? 'Un nuevo comienzo'
+        : 'Celebremos juntos';
+
+const introKicker = isWedding
+  ? 'Con todo nuestro amor'
+  : isQuince
+    ? 'Una noche para recordar'
+    : isBirthday
+      ? 'Gracias por estar'
+      : isBaby
+        ? 'Con mucha alegría'
+        : 'Con alegría';
+
+const detailsKicker = isWedding
+  ? 'El gran día'
+  : isQuince
+    ? 'La previa'
+    : isBirthday
+      ? 'La celebración'
+      : 'Los detalles';
+
+const detailsTitle = isWedding
+  ? 'Todo lo que necesitás saber'
+  : isQuince
+    ? 'Los detalles de la noche'
+    : isBirthday
+      ? 'Los detalles de la fiesta'
+      : 'Los detalles';
+
+const locationTitle = isWedding
+  ? 'Ceremonia y fiesta'
+  : isQuince
+    ? 'El lugar de la noche'
+    : isBirthday
+      ? 'Dónde nos encontramos'
+      : 'El lugar';
+
+const galleryTitle = isWedding
+  ? 'Nuestros momentos'
+  : isQuince
+    ? 'Recuerdos'
+    : isBirthday
+      ? 'Momentos'
+      : 'Momentos';
+
+const extrasTitle = isWedding
+  ? 'Para tener en cuenta'
+  : isQuince
+    ? 'Antes de la gran noche'
+    : isBirthday
+      ? 'Para que no te falte nada'
+      : 'Para tener en cuenta';
+
+const rsvpTitle = isWedding
+  ? '¿Nos acompañás?'
+  : isQuince
+    ? '¿Vas a estar?'
+    : isBirthday
+      ? '¿Te sumás?'
+      : '¿Nos acompañás?';
+
+const rsvpIntro = isWedding
+  ? 'Tu presencia es el mejor regalo. Confirmá tu asistencia para que podamos organizar todo.'
+  : isQuince
+    ? 'Contanos si vas a venir para preparar una noche inolvidable.'
+    : isBirthday
+      ? 'Confirmá tu asistencia para que no falte nada en la mesa.'
+      : 'Completá tus datos para que podamos organizar cada detalle.';
+
+const closingPhrase = isWedding
+  ? 'Gracias por ser parte de nuestra historia.'
+  : isQuince
+    ? 'Gracias por acompañarme en esta noche.'
+    : isBirthday
+      ? 'Gracias por ser parte de esta celebración.'
+      : 'Gracias por acompañarnos.';
+
+const watermark = isWedding
+  ? '&'
+  : isQuince
+    ? content.age || '15'
+    : isBirthday
+      ? content.age || '★'
+      : '✦';
+const ornament = isWedding ? '✦' : isQuince ? '◆' : isBirthday ? '●' : '✦';
+
+const parentsLabel = isWedding
+  ? 'Familias'
+  : isQuince
+    ? 'Anfitriones'
+    : 'Anfitriones';
+
+const parsedDate = new Date(content.event_date);
+const hasDate =
+  Boolean(content.event_date) && !Number.isNaN(parsedDate.getTime());
+const capitalize = (value: string) =>
+  value.charAt(0).toUpperCase() + value.slice(1);
+
+const dateParts = hasDate
+  ? {
+      weekday: capitalize(
+        parsedDate.toLocaleDateString('es-AR', { weekday: 'long' })
+      ),
+      day: parsedDate.toLocaleDateString('es-AR', { day: '2-digit' }),
+      month: capitalize(
+        parsedDate.toLocaleDateString('es-AR', { month: 'long' })
+      ),
+      year: parsedDate.toLocaleDateString('es-AR', { year: 'numeric' }),
+      time: parsedDate.toLocaleTimeString('es-AR', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      }),
+    }
+  : null;
+
+const detailItems: { label: string; value: string; featured?: boolean }[] = [];
+if (content.parents_or_hosts) {
+  detailItems.push({ label: parentsLabel, value: content.parents_or_hosts });
+}
+if (content.godparents) {
+  detailItems.push({ label: 'Padrinos', value: content.godparents });
+}
+if (content.age) {
+  detailItems.push({
+    label: isQuince ? 'Festeja' : 'Cumple',
+    value: `${content.age} años`,
+    featured: true,
+  });
+}
+if (content.baby_name) {
+  detailItems.push({ label: 'Protagonista', value: content.baby_name });
+}
+if (content.dress_code) {
+  detailItems.push({
+    label: 'Código de vestimenta',
+    value: content.dress_code,
+  });
+}
+
+const locationItems: {
+  label: string;
+  title: string;
+  address: string;
+  mapsUrl: string | null;
+}[] = [];
+
+if (content.ceremony_name || content.ceremony_address) {
+  locationItems.push({
+    label: 'Ceremonia',
+    title: content.ceremony_name || 'Lugar por confirmar',
+    address: content.ceremony_address,
+    mapsUrl: getSafeHttpUrl(content.ceremony_maps_url),
+  });
+}
+
+if (content.venue_name || content.venue_address) {
+  locationItems.push({
+    label: isWedding ? 'Fiesta / Recepción' : 'Lugar del evento',
+    title: content.venue_name || 'Lugar por confirmar',
+    address: content.venue_address,
+    mapsUrl: getSafeHttpUrl(content.venue_maps_url),
+  });
+}
+
+const scheduleItems = content.schedule_text
+  .split(/\s*(?:·|\||•)\s*/)
+  .map((item) => item.trim())
+  .filter(Boolean);
+
+const showDetails = style.sections.details && detailItems.length > 0;
+const showLocation = style.sections.location && locationItems.length > 0;
+const showGallery = style.sections.gallery !== false && galleryUrls.length > 0;
+const showExtras =
+  style.sections.extras &&
+  Boolean(
+    scheduleItems.length > 0 ||
+    content.lodging_text ||
+    content.gift_alias ||
+    content.hashtag
+  );
+
+const sectionNumber = {
+  details: showDetails ? 1 : 0,
+  location: showLocation ? (showDetails ? 2 : 1) : 0,
+  gallery: showGallery ? 1 + Number(showDetails) + Number(showLocation) : 0,
+  extras: showExtras
+    ? 1 + Number(showDetails) + Number(showLocation) + Number(showGallery)
+    : 0,
+};
+const sectionLabel = (value: number) => `0${value}`;
+
+const mainVenueName = content.venue_name || content.ceremony_name;
+const mainVenueAddress = content.venue_address || content.ceremony_address;
+const rsvpDeadline = formatRsvpDeadline(content.rsvp_deadline);
+
+const quickMapsUrl =
+  getSafeHttpUrl(content.venue_maps_url) ||
+  getSafeHttpUrl(content.ceremony_maps_url) ||
+  (mainVenueName || mainVenueAddress
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+        [mainVenueName, mainVenueAddress].filter(Boolean).join(', ')
+      )}`
+    : null);
+
+const escapeIcsText = (value: string) =>
+  value
+    .replace(/\\/g, '\\\\')
+    .replace(/\r?\n/g, '\\n')
+    .replace(/,/g, '\\,')
+    .replace(/;/g, '\\;');
+
+const calendarTimeZone = 'America/Argentina/Buenos_Aires';
+const padIcs = (value: number) => String(value).padStart(2, '0');
+const formatIcsLocal = (value: Date) =>
+  `${value.getFullYear()}${padIcs(value.getMonth() + 1)}${padIcs(value.getDate())}T${padIcs(value.getHours())}${padIcs(value.getMinutes())}00`;
+const formatIcsUtc = (value: Date) =>
+  value
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\.\d{3}Z$/, 'Z');
+
+const calendarStart = hasDate ? parsedDate : null;
+const calendarEnd = calendarStart
+  ? new Date(calendarStart.getTime() + 2 * 60 * 60 * 1000)
+  : null;
+const calendarLocation = [mainVenueName, mainVenueAddress]
+  .filter(Boolean)
+  .join(', ');
+const calendarDescription = [
+  content.welcome_phrase,
+  content.dress_code ? `Código de vestimenta: ${content.dress_code}` : '',
+  'Invitación digital · NB Invitaciones',
+]
+  .filter(Boolean)
+  .join('\n\n');
+
+const googleCalendarUrl =
+  calendarStart && calendarEnd
+    ? `https://calendar.google.com/calendar/render?${new URLSearchParams({
+        action: 'TEMPLATE',
+        text: displayTitle,
+        dates: `${formatIcsLocal(calendarStart)}/${formatIcsLocal(calendarEnd)}`,
+        details: calendarDescription,
+        location: calendarLocation,
+        ctz: calendarTimeZone,
+      }).toString()}`
+    : null;
+
+const icsContent =
+  calendarStart && calendarEnd
+    ? [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//NB Invitaciones//ES',
+        'CALSCALE:GREGORIAN',
+        'METHOD:PUBLISH',
+        'BEGIN:VTIMEZONE',
+        `TZID:${calendarTimeZone}`,
+        'X-LIC-LOCATION:America/Argentina/Buenos_Aires',
+        'BEGIN:STANDARD',
+        'TZOFFSETFROM:-0300',
+        'TZOFFSETTO:-0300',
+        'TZNAME:-03',
+        'DTSTART:19700101T000000',
+        'END:STANDARD',
+        'END:VTIMEZONE',
+        'BEGIN:VEVENT',
+        `UID:${escapeIcsText(
+          `${slug || 'invitacion'}-${calendarStart.getTime()}@nbinvitaciones`
+        )}`,
+        `DTSTAMP:${formatIcsUtc(new Date())}`,
+        `DTSTART;TZID=${calendarTimeZone}:${formatIcsLocal(calendarStart)}`,
+        `DTEND;TZID=${calendarTimeZone}:${formatIcsLocal(calendarEnd)}`,
+        `SUMMARY:${escapeIcsText(displayTitle)}`,
+        `DESCRIPTION:${escapeIcsText(calendarDescription)}`,
+        `LOCATION:${escapeIcsText(calendarLocation)}`,
+        'END:VEVENT',
+        'END:VCALENDAR',
+      ].join('\r\n')
+    : null;
+const icsHref = icsContent
+  ? `data:text/calendar;charset=utf-8,${encodeURIComponent(icsContent)}`
+  : null;
+const showQuickActions = Boolean(quickMapsUrl || googleCalendarUrl);
+
+const galleryTileClass = (index: number, total: number): string => {
+  if (total === 1) {
+    return 'col-span-2 aspect-[4/3] sm:col-span-12 sm:aspect-[21/10]';
+  }
+  if (total === 2) {
+    return index === 0
+      ? 'col-span-2 aspect-[4/3] sm:col-span-7 sm:aspect-[16/11]'
+      : 'col-span-2 aspect-[4/3] sm:col-span-5 sm:aspect-[16/13]';
+  }
+  if (index === 0) {
+    return 'col-span-2 aspect-[4/3] sm:col-span-7 sm:aspect-[16/11]';
+  }
+  if (index === 1) {
+    return 'col-span-1 aspect-square sm:col-span-5 sm:aspect-[16/13]';
+  }
+  if (total === 4) {
+    return index === 2
+      ? 'col-span-1 aspect-square sm:col-span-8 sm:aspect-[21/10]'
+      : 'col-span-2 aspect-square sm:col-span-4';
+  }
+  if (index === 2) {
+    return 'col-span-1 aspect-square sm:col-span-12 sm:aspect-[21/10]';
+  }
+  return 'col-span-2 aspect-square sm:col-span-4';
+};
+---
+
+<div
+  class="relative overflow-hidden px-4 pb-14 pt-6 sm:px-6 sm:pb-20 sm:pt-8"
+  style={`${styleVars}background-color:${theme.pageTint};`}
+>
+  <div
+    aria-hidden="true"
+    class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[38rem]"
+    style={{
+      background: `radial-gradient(55% 55% at 50% 0%, ${accentColor}30, transparent 72%)`,
+    }}
+  ></div>
+
+  <article
+    data-invitation
+    data-animation={style.animation}
+    data-template={style.template_key}
+    class="nb-invitation relative mx-auto max-w-3xl overflow-hidden border border-[color:var(--nb-line)] text-[color:var(--nb-ink)] shadow-[0_30px_80px_-50px_rgba(28,25,23,0.45)]"
+    style={`font-family:${fontFamily};background-color:${theme.surface};background-image:${theme.pattern || 'none'};background-size:${theme.patternSize};border-top-width:${isColorful ? '4px' : '1px'};border-top-color:${isColorful ? theme.accent : theme.line};`}
+  >
+    {hasMusic && (
+      <div data-nb-animate class="nb-music">
+        <span class="min-w-0 truncate">♪ {musicLabel}</span>
+        <button
+          type="button"
+          data-music-toggle
+          data-music-type={youtubeId ? 'youtube' : 'audio'}
+          class="nb-button shrink-0 px-3 py-1 text-[0.65rem]"
+        >
+          Reproducir
+        </button>
+      </div>
+    )}
+
+    {hasLibraryAudio && (
+      <audio
+        data-music-audio
+        src={audioUrl}
+        loop
+        preload="none"
+        class="hidden"
+      ></audio>
+    )}
+
+    {youtubeId && (
+      <div
+        data-music-video
+        hidden
+        class="border-b border-[color:var(--nb-line)] bg-stone-950 p-3"
+      >
+        <iframe
+          data-music-iframe
+          data-youtube-id={youtubeId}
+          title="Música de la invitación"
+          allow="autoplay; encrypted-media"
+          class="h-52 w-full rounded-xl sm:h-64"
+        ></iframe>
+      </div>
+    )}
+
+    {coverUrl ? (
+      <div
+        data-nb-animate
+        class="nb-cover relative isolate min-h-[31rem] overflow-hidden bg-stone-950 sm:min-h-[43rem]"
+      >
+        <img
+          src={coverUrl}
+          alt={`Portada de ${displayTitle}`}
+          class="absolute inset-0 h-full w-full object-cover"
+        />
+        <div class="nb-cover-shade absolute inset-0"></div>
+
+        <div class="nb-cover-content min-h-[31rem] text-white sm:min-h-[43rem]">
+          <div class="nb-cover-meta">
+            <span class="truncate">NB · {eventLabel}</span>
+            <span class="hidden shrink-0 sm:inline">Invitación digital</span>
+          </div>
+
+          <div class="max-w-2xl pb-2">
+            <p class="nb-cover-kicker">{heroKicker}</p>
+            <div class="nb-ornament mx-auto mt-4 text-xs">
+              <span>{ornament}</span>
+            </div>
+            <h1 class="nb-display mx-auto mt-5 drop-shadow-sm">
+              {displayTitle}
+            </h1>
+            <p class="nb-cover-date mt-5">
+              {formatEventDate(content.event_date)}
+            </p>
+            {mainVenueName && (
+              <p class="nb-cover-venue mt-2">{mainVenueName}</p>
+            )}
+          </div>
+
+          <p class="nb-cover-scroll">
+            Deslizá para descubrir <span class="ml-1 inline-block">↓</span>
+          </p>
+        </div>
+      </div>
+    ) : (
+      <header data-nb-animate class="nb-header relative overflow-hidden">
+        <span aria-hidden="true" class="nb-watermark">
+          {watermark}
+        </span>
+        <div class="nb-header-inner relative">
+          <span class="nb-kicker">{eventLabel}</span>
+          <p class="nb-cover-kicker mt-5">{heroKicker}</p>
+          <h1 class="nb-display mt-4 text-[color:var(--nb-ink)]">
+            {displayTitle}
+          </h1>
+          <div class="nb-ornament mt-5 text-xs">
+            <span>{ornament}</span>
+          </div>
+          <p class="nb-cover-date mt-4 text-[color:var(--nb-muted)]">
+            {formatEventDate(content.event_date)}
+          </p>
+        </div>
+      </header>
+    )}
+
+    <section data-nb-animate class="nb-intro">
+      <span aria-hidden="true" class="nb-watermark">
+        {watermark}
+      </span>
+      <div class="nb-intro-inner">
+        <p class="nb-kicker">{introKicker}</p>
+        {content.welcome_phrase && (
+          <p class="nb-lead mx-auto">{content.welcome_phrase}</p>
+        )}
+        <div class="nb-divider">
+          <span>{ornament}</span>
+        </div>
+      </div>
+    </section>
+
+    {dateParts ? (
+      <div data-nb-animate class="nb-date-strip">
+        <div class="nb-date-grid">
+          <div class="nb-date-cell">
+            <p class="nb-date-label">Fecha</p>
+            <p class="nb-date-value">{dateParts.day}</p>
+            <p class="nb-date-note">
+              {dateParts.month} · {dateParts.year}
+            </p>
+          </div>
+          <div class="nb-date-cell">
+            <p class="nb-date-label">Hora</p>
+            <p class="nb-date-value">{dateParts.time}</p>
+            <p class="nb-date-note">{dateParts.weekday}</p>
+          </div>
+          <div class="nb-date-cell">
+            <p class="nb-date-label">Lugar</p>
+            <p class="nb-date-value truncate text-base not-italic">
+              {mainVenueName || 'A confirmar'}
+            </p>
+            <p class="nb-date-note truncate">
+              {mainVenueAddress || 'Consultá la ubicación'}
+            </p>
+          </div>
+        </div>
+      </div>
+    ) : (
+      <div data-nb-animate class="nb-date-strip">
+        <div class="nb-date-grid nb-date-grid--single">
+          <div class="nb-date-cell">
+            <p class="nb-date-label">Fecha</p>
+            <p class="nb-date-value truncate text-base not-italic">
+              {formatEventDate(content.event_date)}
+            </p>
+          </div>
+        </div>
+      </div>
+    )}
+
+    {showQuickActions && (
+      <nav
+        data-nb-animate
+        class="nb-quick-actions"
+        aria-label="Acciones rápidas de la invitación"
+      >
+        {quickMapsUrl && (
+          <a
+            href={quickMapsUrl}
+            target="_blank"
+            rel="noreferrer"
+            class="nb-quick-action"
+          >
+            <span class="nb-quick-icon" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M12 21s7-5.3 7-11a7 7 0 1 0-14 0c0 5.7 7 11 7 11Z" />
+                <circle cx="12" cy="10" r="2.4" />
+              </svg>
+            </span>
+            <span class="nb-quick-copy">
+              <span class="nb-quick-label">Cómo llegar</span>
+              <span class="nb-quick-note">
+                Google Maps{mainVenueName ? ` · ${mainVenueName}` : ''}
+              </span>
+            </span>
+            <span class="nb-quick-arrow" aria-hidden="true">
+              ↗
+            </span>
+          </a>
+        )}
+
+        {googleCalendarUrl && (
+          <div class="nb-quick-action nb-quick-action--calendar">
+            <span class="nb-quick-icon" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <rect x="3.5" y="5" width="17" height="15" rx="2" />
+                <path d="M7.5 3v4M16.5 3v4M3.5 9.5h17M12 13v4M10 15h4" />
+              </svg>
+            </span>
+            <span class="nb-quick-copy">
+              <span class="nb-quick-label">Agendar el evento</span>
+              <span class="nb-quick-note">
+                {dateParts
+                  ? `${dateParts.day} ${dateParts.month} · ${dateParts.time}`
+                  : 'Guardá la fecha en tu calendario'}
+              </span>
+              <span class="nb-quick-links">
+                <a href={googleCalendarUrl} target="_blank" rel="noreferrer">
+                  Google Calendar
+                </a>
+                {icsHref && (
+                  <a href={icsHref} download={`${slug || 'invitacion'}.ics`}>
+                    Descargar .ics
+                  </a>
+                )}
+              </span>
+            </span>
+          </div>
+        )}
+      </nav>
+    )}
+
+    {showDetails && (
+      <section data-nb-animate class="nb-section">
+        <div class="nb-section-head">
+          <div class="nb-section-copy">
+            <p class="nb-kicker">
+              {sectionLabel(sectionNumber.details)} · {detailsKicker}
+            </p>
+            <h2 class="nb-heading">{detailsTitle}</h2>
+          </div>
+          <span class="nb-section-rule"></span>
+        </div>
+
+        <div class="mt-6 grid gap-3 sm:grid-cols-2">
+          {detailItems.map((item) => (
+            <div
+              class={`nb-panel ${
+                item.featured ||
+                item.label === 'Código de vestimenta' ||
+                detailItems.length === 1
+                  ? 'sm:col-span-2'
+                  : ''
+              }`}
+            >
+              <p class="nb-panel-label">{item.label}</p>
+              <p
+                class={
+                  item.featured
+                    ? 'nb-panel-value nb-panel-value--xl'
+                    : 'nb-panel-value'
+                }
+              >
+                {item.value}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {showLocation && (
+      <section data-nb-animate class="nb-section">
+        <div class="nb-section-head">
+          <div class="nb-section-copy">
+            <p class="nb-kicker">
+              {sectionLabel(sectionNumber.location)} · Ubicación
+            </p>
+            <h2 class="nb-heading">{locationTitle}</h2>
+          </div>
+          <span class="nb-section-rule"></span>
+        </div>
+
+        <div
+          class={`mt-6 grid gap-3 ${locationItems.length === 1 ? 'sm:grid-cols-1' : 'sm:grid-cols-2'}`}
+        >
+          {locationItems.map((item, index) => (
+            <div class="nb-panel nb-place">
+              <span class="nb-place-index">0{index + 1}</span>
+              <p class="nb-panel-label">{item.label}</p>
+              <h3 class="nb-place-title">{item.title}</h3>
+              {item.address && <p class="nb-place-address">{item.address}</p>}
+              {item.mapsUrl && (
+                <a
+                  href={item.mapsUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  class="nb-link"
+                >
+                  Abrir en Maps <span aria-hidden="true">↗</span>
+                </a>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {showGallery && (
+      <section data-nb-animate class="nb-section">
+        <div class="nb-section-head">
+          <div class="nb-section-copy">
+            <p class="nb-kicker">
+              {sectionLabel(sectionNumber.gallery)} · Galería
+            </p>
+            <h2 class="nb-heading">{galleryTitle}</h2>
+          </div>
+          <span class="nb-section-rule"></span>
+        </div>
+
+        <div class="nb-gallery mt-6">
+          {galleryUrls.map((url, index) => (
+            <a
+              href={url}
+              target="_blank"
+              rel="noreferrer"
+              class={`nb-gallery-item group ${galleryTileClass(index, galleryUrls.length)}`}
+            >
+              <img
+                src={url}
+                alt={`Galería ${index + 1} de ${displayTitle}`}
+                loading="lazy"
+              />
+              <span class="absolute inset-0 bg-linear-to-t from-stone-950/45 via-transparent to-transparent opacity-0 transition duration-300 group-hover:opacity-100"></span>
+              <span class="nb-gallery-caption">Ver foto</span>
+              <span class="nb-gallery-index">0{index + 1}</span>
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {showExtras && (
+      <section data-nb-animate class="nb-section">
+        <div class="nb-section-head">
+          <div class="nb-section-copy">
+            <p class="nb-kicker">
+              {sectionLabel(sectionNumber.extras)} · Información útil
+            </p>
+            <h2 class="nb-heading">{extrasTitle}</h2>
+          </div>
+          <span class="nb-section-rule"></span>
+        </div>
+
+        <div class="mt-6 grid gap-3 sm:grid-cols-2">
+          {scheduleItems.length > 0 && (
+            <div class="nb-panel sm:col-span-2">
+              <p class="nb-panel-label">Cronograma</p>
+              <div class="nb-schedule mt-3">
+                {scheduleItems.map((item, index) => (
+                  <div class="nb-schedule-item">
+                    <span class="nb-schedule-index">0{index + 1}</span>
+                    <span class="nb-schedule-text">{item}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {content.lodging_text && (
+            <div class="nb-panel">
+              <p class="nb-panel-label">Hospedaje</p>
+              <p class="nb-panel-value text-sm">{content.lodging_text}</p>
+            </div>
+          )}
+
+          {content.gift_alias && (
+            <div class="nb-panel">
+              <p class="nb-panel-label">Regalos</p>
+              <p class="nb-panel-value text-sm">
+                Si querés regalarnos algo, podés usar este alias o CBU:
+              </p>
+              <div class="nb-gift-copy">
+                <p class="nb-gift-alias">{content.gift_alias}</p>
+                <button
+                  type="button"
+                  class="nb-copy-button"
+                  data-copy-gift={content.gift_alias}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="8" y="8" width="11" height="11" rx="2" />
+                    <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+                  </svg>
+                  <span data-copy-label aria-live="polite">
+                    Copiar alias
+                  </span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {content.hashtag && <p class="nb-hashtag">{content.hashtag}</p>}
+      </section>
+    )}
+
+    {closingUrl && (
+      <div data-nb-animate class="nb-closing">
+        <img src={closingUrl} alt={`Cierre de ${displayTitle}`} />
+        <div class="nb-closing-shade"></div>
+        <p class="nb-closing-phrase">{closingPhrase}</p>
+      </div>
+    )}
+
+    {style.sections.rsvp && (
+      <section data-nb-animate class="nb-rsvp">
+        <div class="mx-auto max-w-xl">
+          <div class="nb-rsvp-head">
+            <p class="nb-kicker">Confirmación de asistencia</p>
+            <h2 class="nb-heading">{rsvpTitle}</h2>
+            <p class="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[color:var(--nb-muted)]">
+              {rsvpIntro}
+            </p>
+            {rsvpDeadline && (
+              <p class="mt-3 text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-[color:var(--nb-muted)]">
+                Antes del {rsvpDeadline}
+              </p>
+            )}
+          </div>
+
+          <div class="nb-rsvp-card">
+            {preview ? (
+              <div class="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-center">
+                <p class="text-xs font-semibold uppercase tracking-wider text-amber-900">
+                  Vista previa privada
+                </p>
+                <p class="mt-2 text-xs leading-relaxed text-amber-900">
+                  Las confirmaciones se habilitan para los invitados cuando la
+                  invitación esté publicada.
+                </p>
+                <button
+                  type="button"
+                  disabled
+                  class="nb-button nb-submit mt-4 cursor-not-allowed opacity-70"
+                >
+                  Confirmar asistencia
+                </button>
+              </div>
+            ) : demo ? (
+              <form data-demo-rsvp class="space-y-3 text-left">
+                <div>
+                  <label for={`demo-rsvp-name-${slug}`} class="nb-field-label">
+                    Nombre y apellido
+                  </label>
+                  <input
+                    id={`demo-rsvp-name-${slug}`}
+                    type="text"
+                    required
+                    placeholder="Ej: Juana Pérez"
+                    class="nb-input"
+                  />
+                </div>
+                <div class="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label
+                      for={`demo-rsvp-attendance-${slug}`}
+                      class="nb-field-label"
+                    >
+                      Asistencia
+                    </label>
+                    <select
+                      id={`demo-rsvp-attendance-${slug}`}
+                      class="nb-input"
+                    >
+                      <option>Sí, asistiré</option>
+                      <option>No podré asistir</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label
+                      for={`demo-rsvp-count-${slug}`}
+                      class="nb-field-label"
+                    >
+                      Personas
+                    </label>
+                    <input
+                      id={`demo-rsvp-count-${slug}`}
+                      type="number"
+                      min="1"
+                      max="10"
+                      value="1"
+                      class="nb-input"
+                    />
+                  </div>
+                </div>
+                <button type="submit" class="nb-button nb-submit">
+                  Confirmar asistencia
+                </button>
+                <p
+                  data-demo-rsvp-feedback
+                  class="text-center text-xs text-[color:var(--nb-muted)]"
+                  role="status"
+                >
+                  Demo interactiva: no se envía ninguna confirmación.
+                </p>
+              </form>
+            ) : (
+              <RsvpForm
+                client:load
+                slug={slug}
+                deadline={content.rsvp_deadline}
+              />
+            )}
+          </div>
+        </div>
+      </section>
+    )}
+
+    <footer data-nb-animate class="nb-footer">
+      Invitación creada con <a href="/">NB Invitaciones</a>
+    </footer>
+  </article>
+</div>
+
+<script>
+  const prefersReducedMotion = window.matchMedia(
+    '(prefers-reduced-motion: reduce)'
+  ).matches;
+
+  document.querySelectorAll('[data-invitation]').forEach((article) => {
+    if (!(article instanceof HTMLElement)) return;
+    const preset = article.getAttribute('data-animation') || 'editorial';
+    const items = article.querySelectorAll('[data-nb-animate]');
+    if (!items.length) return;
+
+    if (preset === 'none' || prefersReducedMotion) {
+      items.forEach((item) => item.classList.add('is-visible'));
+      return;
+    }
+
+    article.classList.add('nb-anim-ready');
+
+    if (!('IntersectionObserver' in window)) {
+      items.forEach((item) => item.classList.add('is-visible'));
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add('is-visible');
+          observer.unobserve(entry.target);
+        });
+      },
+      { threshold: 0.12, rootMargin: '0px 0px -8% 0px' }
+    );
+
+    items.forEach((item) => observer.observe(item));
+  });
+
+  document.querySelectorAll('[data-copy-gift]').forEach((button) => {
+    if (!(button instanceof HTMLButtonElement)) return;
+    const value = button.getAttribute('data-copy-gift')?.trim();
+    if (!value) return;
+
+    const label = button.querySelector('[data-copy-label]');
+    const originalLabel = label?.textContent || 'Copiar alias';
+    let resetTimer: number | undefined;
+
+    button.addEventListener('click', async () => {
+      let copied = false;
+
+      if (navigator.clipboard?.writeText) {
+        try {
+          await navigator.clipboard.writeText(value);
+          copied = true;
+        } catch {
+          copied = false;
+        }
+      }
+
+      if (!copied) {
+        const helper = document.createElement('textarea');
+        helper.value = value;
+        helper.setAttribute('readonly', '');
+        helper.style.position = 'fixed';
+        helper.style.left = '-9999px';
+        helper.style.opacity = '0';
+        document.body.appendChild(helper);
+        helper.select();
+        try {
+          const legacyCopy = (
+            document as unknown as {
+              execCommand?: (command: string) => boolean;
+            }
+          ).execCommand;
+          copied =
+            typeof legacyCopy === 'function'
+              ? legacyCopy.call(document, 'copy')
+              : false;
+        } catch {
+          copied = false;
+        }
+        helper.remove();
+      }
+
+      if (!copied) {
+        const alias = button
+          .closest('.nb-gift-copy')
+          ?.querySelector('.nb-gift-alias');
+        if (alias) {
+          const range = document.createRange();
+          range.selectNodeContents(alias);
+          const selection = window.getSelection();
+          selection?.removeAllRanges();
+          selection?.addRange(range);
+        }
+      }
+
+      button.classList.add('is-copied');
+      if (label) label.textContent = copied ? 'Copiado' : 'Copiá manualmente';
+
+      if (resetTimer) window.clearTimeout(resetTimer);
+      resetTimer = window.setTimeout(() => {
+        button.classList.remove('is-copied');
+        if (label) label.textContent = originalLabel;
+      }, 2200);
+    });
+  });
+
+  document.querySelectorAll('[data-demo-rsvp]').forEach((form) => {
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const feedback = form.querySelector('[data-demo-rsvp-feedback]');
+      if (feedback instanceof HTMLElement) {
+        feedback.textContent =
+          'Demo: acá verías la confirmación enviada. En una invitación publicada, el anfitrión la recibe al instante.';
+        feedback.className = 'text-center text-xs font-medium text-emerald-700';
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-music-toggle]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const type = button.getAttribute('data-music-type');
+
+      if (type === 'audio') {
+        const audio = document.querySelector('[data-music-audio]');
+        if (!(audio instanceof HTMLAudioElement)) return;
+
+        if (audio.paused) {
+          audio.play().catch(() => {});
+          button.textContent = 'Pausar';
+        } else {
+          audio.pause();
+          button.textContent = 'Reproducir';
+        }
+        return;
+      }
+
+      const wrapper = document.querySelector('[data-music-video]');
+      const iframe = document.querySelector('[data-music-iframe]');
+      if (
+        !(wrapper instanceof HTMLElement) ||
+        !(iframe instanceof HTMLIFrameElement)
+      )
+        return;
+
+      const youtubeId = iframe.getAttribute('data-youtube-id');
+      if (!youtubeId) return;
+
+      const isHidden = wrapper.hasAttribute('hidden');
+      if (isHidden) {
+        iframe.src = `https://www.youtube.com/embed/${youtubeId}?autoplay=1`;
+        wrapper.removeAttribute('hidden');
+        button.textContent = 'Cerrar video';
+      } else {
+        iframe.src = '';
+        wrapper.setAttribute('hidden', '');
+        button.textContent = 'Reproducir';
+      }
+    });
+  });
+</script>
+
+<style>
+  article[data-template='minimalista-moderno'] h1,
+  article[data-template='minimalista-moderno'] h2,
+  article[data-template='minimalista-moderno'] h3,
+  article[data-template='minimalista-moderno'] p,
+  article[data-template='colorido-divertido'] h1,
+  article[data-template='colorido-divertido'] h2,
+  article[data-template='colorido-divertido'] h3 {
+    font-style: normal;
+  }
+
+  article[data-template='floral-romantico'] [data-nb-animate] {
+    position: relative;
+  }
+
+  article[data-template='oscuro-dorado'] img {
+    filter: saturate(0.92) contrast(1.03);
+  }
+</style>
