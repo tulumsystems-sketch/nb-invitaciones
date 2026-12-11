@@ -10,6 +10,9 @@ const {
   title = 'Invitación — NB Invitaciones',
   description = 'Invitación digital creada con NB Invitaciones.',
 } = Astro.props;
+
+const { user, isAnonymous } = Astro.locals;
+const homeHref = user && !isAnonymous ? '/inicio' : '/';
 ---
 
 <!doctype html>
@@ -26,11 +29,12 @@ const {
       rel="stylesheet"
     />
     <title>{title}</title>
+    <slot name="head" />
   </head>
   <body class="min-h-screen bg-[#f7f5f0] text-stone-900 antialiased selection:bg-stone-900 selection:text-white">
     <div class="mx-auto flex max-w-5xl items-center justify-center px-4 pt-6">
       <a
-        href="/"
+        href={homeHref}
         class="group inline-flex items-center gap-2.5 text-xs font-semibold text-stone-500 transition hover:text-stone-900"
       >
         <img

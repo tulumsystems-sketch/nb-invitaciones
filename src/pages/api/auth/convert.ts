@@ -1,4 +1,9 @@
 import type { APIRoute } from 'astro';
+import {
+  passwordsMatch,
+  translateAuthError,
+  validatePassword,
+} from '../../../lib/password';
 
 /**
  * Convierte la sesión anónima actual en una cuenta real (email + contraseña)
@@ -14,14 +19,27 @@ export const POST: APIRoute = async ({ request, locals, redirect }) => {
 
   const formData = await request.formData();
   const email = formData.get('email')?.toString().trim();
-  const password = formData.get('password')?.toString();
+  const password = formData.get('password')?.toString() ?? '';
+  const confirmPassword = formData.get('confirm_password')?.toString() ?? '';
   const fullName = formData.get('full_name')?.toString().trim();
   const returnTo = formData.get('return_to')?.toString() || '/mis-invitaciones';
 
-  if (!email || !password || password.length < 6) {
-    return redirect(
-      '/registro?error=' + encodeURIComponent('Ingresá un correo válido y contraseña de al menos 6 caracteres.')
+  const fail = (message: string) =>
+    redirect('/registro?error=' + encodeURIComponent(message));
+
+  if (!email || !password) {
+    return fail('El correo y la contraseña son obligatorios.');
+  }
+
+  const validation = validatePassword(password);
+  if (!validation.isValid) {
+    return fail(
+      `La contraseña no cumple los requisitos: ${validation.missing.join(', ')}.`
     );
+  }
+
+  if (!passwordsMatch(password, confirmPassword)) {
+    return fail('Las contraseñas no coinciden.');
   }
 
   const { data, error } = await supabase.auth.updateUser({
@@ -32,7 +50,7 @@ export const POST: APIRoute = async ({ request, locals, redirect }) => {
 
   if (error) {
     console.error('[POST /api/auth/convert] Error:', error.message);
-    return redirect('/registro?error=' + encodeURIComponent(error.message));
+    return fail(translateAuthError(error.message));
   }
 
   // Sincronizar full_name en profiles si se envió

@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { getSupabaseAdmin } from '../../../../lib/supabase-admin';
+import { normalizeVenueName } from '../../../../lib/codes';
 import { PAYMENT_PROOF_BUCKET } from '../../../../lib/payments';
 
 interface CodeBody {
@@ -45,23 +46,38 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
     .maybeSingle();
 
   if (invitationError || !invitation) {
-    return json({ ok: false, error: 'Invitación no encontrada o sin permisos.' }, 404);
+    return json(
+      { ok: false, error: 'Invitación no encontrada o sin permisos.' },
+      404
+    );
   }
 
-  if (invitation.status !== 'draft' && invitation.status !== 'pending_payment') {
+  if (
+    invitation.status !== 'draft' &&
+    invitation.status !== 'pending_payment'
+  ) {
     return json(
-      { ok: false, error: 'Esta invitación no admite un código en su estado actual.' },
+      {
+        ok: false,
+        error: 'Esta invitación no admite un código en su estado actual.',
+      },
       409
     );
   }
 
   if (invitation.code_id) {
-    return json({ ok: false, error: 'Esta invitación ya tiene un código aplicado.' }, 409);
+    return json(
+      { ok: false, error: 'Esta invitación ya tiene un código aplicado.' },
+      409
+    );
   }
 
   const admin = getSupabaseAdmin();
   if (!admin) {
-    return json({ ok: false, error: 'La validación de códigos no está disponible.' }, 500);
+    return json(
+      { ok: false, error: 'La validación de códigos no está disponible.' },
+      500
+    );
   }
 
   const { data: paidOrder } = await admin
@@ -73,18 +89,24 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
     .maybeSingle();
 
   if (paidOrder) {
-    return json({ ok: false, error: 'Esta invitación ya tiene un pago aprobado.' }, 409);
+    return json(
+      { ok: false, error: 'Esta invitación ya tiene un pago aprobado.' },
+      409
+    );
   }
 
   const { data: codeRow, error: codeError } = await admin
     .from('codes')
-    .select('id, code, status, invitation_id')
+    .select('id, code, status, invitation_id, venue_name')
     .ilike('code', code)
     .limit(1)
     .maybeSingle();
 
   if (codeError) {
-    console.error('[POST invitation code] Error buscando código:', codeError.message);
+    console.error(
+      '[POST invitation code] Error buscando código:',
+      codeError.message
+    );
     return json({ ok: false, error: 'No se pudo validar el código.' }, 500);
   }
 
@@ -97,11 +119,16 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
   }
 
   if (codeRow.status === 'used' && codeRow.invitation_id !== invitation.id) {
-    return json({ ok: false, error: 'Este código ya fue utilizado en otra invitación.' }, 409);
+    return json(
+      { ok: false, error: 'Este código ya fue utilizado en otra invitación.' },
+      409
+    );
   }
 
   const now = new Date().toISOString();
-  let codeIsValid = codeRow.status === 'used' && codeRow.invitation_id === invitation.id;
+  let codeIsValid =
+    codeRow.status === 'used' && codeRow.invitation_id === invitation.id;
+  let claimedNow = false;
 
   if (codeRow.status === 'unused') {
     const { data: claimedCode, error: claimError } = await admin
@@ -113,12 +140,16 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
       .maybeSingle();
 
     if (claimError) {
-      console.error('[POST invitation code] Error usando código:', claimError.message);
+      console.error(
+        '[POST invitation code] Error usando código:',
+        claimError.message
+      );
       return json({ ok: false, error: 'No se pudo aplicar el código.' }, 500);
     }
 
     if (claimedCode) {
       codeIsValid = true;
+      claimedNow = true;
     } else {
       const { data: currentCode } = await admin
         .from('codes')
@@ -127,8 +158,8 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
         .maybeSingle();
       codeIsValid = Boolean(
         currentCode &&
-          currentCode.status === 'used' &&
-          currentCode.invitation_id === invitation.id
+        currentCode.status === 'used' &&
+        currentCode.invitation_id === invitation.id
       );
     }
   }
@@ -137,10 +168,17 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
     return json({ ok: false, error: 'Este código no está disponible.' }, 409);
   }
 
-  const nextStatus = invitation.status === 'pending_payment' ? 'draft' : invitation.status;
+  const nextStatus =
+    invitation.status === 'pending_payment' ? 'draft' : invitation.status;
+  const courtesyVenueName = normalizeVenueName(codeRow.venue_name);
   const { error: updateInvitationError } = await admin
     .from('invitations')
-    .update({ code_id: codeRow.id, status: nextStatus, updated_at: now })
+    .update({
+      code_id: codeRow.id,
+      status: nextStatus,
+      courtesy_venue_name: courtesyVenueName || null,
+      updated_at: now,
+    })
     .eq('id', invitation.id);
 
   if (updateInvitationError) {
@@ -148,6 +186,22 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
       '[POST invitation code] Error actualizando invitación:',
       updateInvitationError.message
     );
+
+    if (claimedNow) {
+      const { error: rollbackError } = await admin
+        .from('codes')
+        .update({ status: 'unused', invitation_id: null, used_at: null })
+        .eq('id', codeRow.id)
+        .eq('invitation_id', invitation.id);
+
+      if (rollbackError) {
+        console.error(
+          '[POST invitation code] Error revirtiendo código:',
+          rollbackError.message
+        );
+      }
+    }
+
     return json({ ok: false, error: 'No se pudo aplicar el código.' }, 500);
   }
 
@@ -162,7 +216,9 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
       .map((order) => order.reference)
       .filter(
         (reference): reference is string =>
-          typeof reference === 'string' && Boolean(reference) && !reference.startsWith('http')
+          typeof reference === 'string' &&
+          Boolean(reference) &&
+          !reference.startsWith('http')
       );
 
     if (proofPaths.length > 0) {
@@ -202,7 +258,10 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
     });
 
     if (codeOrderError) {
-      console.error('[POST invitation code] Error creando orden:', codeOrderError.message);
+      console.error(
+        '[POST invitation code] Error creando orden:',
+        codeOrderError.message
+      );
     }
   }
 

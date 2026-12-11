@@ -1,0 +1,892 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { getSupabaseAdmin } from '../../../lib/supabase-admin';
+import {
+  formatEventDate,
+  getEventLabel,
+  normalizeInvitationData,
+} from '../../../lib/invitation-data';
+import {
+  buildPassUrl,
+  generateReceptionToken,
+  passesRemainingText,
+  type InvitationGuestRow,
+} from '../../../lib/guest-passes';
+import { getSiteBaseUrl } from '../../../lib/site-url';
+
+export const prerender = false;
+
+interface InvitationRow {
+  id: string;
+  slug: string;
+  status: string;
+  event_type: string | null;
+  event_date: string | null;
+  data: unknown;
+  reception_token: string | null;
+}
+
+const { supabase, user, isAnonymous } = Astro.locals;
+
+if (!user) {
+  return Astro.redirect('/login');
+}
+
+if (isAnonymous) {
+  return Astro.redirect(
+    '/login?error=' +
+      encodeURIComponent(
+        'Creá o iniciá tu cuenta para administrar los pases de tus invitados.'
+      )
+  );
+}
+
+const invitationId = Astro.params.id?.trim() || '';
+let invitation: InvitationRow | null = null;
+let loadError = '';
+
+if (invitationId) {
+  const { data, error } = await supabase
+    .from('invitations')
+    .select('id, slug, status, event_type, event_date, data, reception_token')
+    .eq('id', invitationId)
+    .eq('owner_id', user.id)
+    .maybeSingle();
+
+  if (error) {
+    console.error(
+      '[GET /mis-invitaciones/[id]/invitados] Error invitación:',
+      error.message
+    );
+    loadError = 'No se pudo cargar la invitación.';
+  } else {
+    invitation = (data as InvitationRow | null) ?? null;
+  }
+}
+
+if (!invitation) {
+  Astro.response.status = 404;
+}
+
+const admin = getSupabaseAdmin();
+let receptionToken = invitation?.reception_token?.trim() || '';
+let tokenError = '';
+
+async function ensureReceptionToken(
+  invitationRow: InvitationRow,
+  currentToken: string
+): Promise<string> {
+  if (currentToken) return currentToken;
+  if (!admin) {
+    tokenError = 'La recepción no está disponible en este momento.';
+    return '';
+  }
+
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const token = generateReceptionToken();
+    const { data: updated, error: updateError } = await admin
+      .from('invitations')
+      .update({ reception_token: token })
+      .eq('id', invitationRow.id)
+      .is('reception_token', null)
+      .select('reception_token')
+      .maybeSingle();
+
+    if (!updateError && updated?.reception_token) {
+      return updated.reception_token as string;
+    }
+
+    const { data: current } = await admin
+      .from('invitations')
+      .select('reception_token')
+      .eq('id', invitationRow.id)
+      .maybeSingle();
+
+    if (typeof current?.reception_token === 'string') {
+      return current.reception_token as string;
+    }
+
+    tokenError = updateError?.message || '';
+    if (updateError?.code !== '23505') break;
+  }
+
+  tokenError = 'No pudimos generar el link de recepción.';
+  return '';
+}
+
+if (invitation) {
+  receptionToken = await ensureReceptionToken(invitation, receptionToken);
+}
+
+let guests: InvitationGuestRow[] = [];
+let guestsError = '';
+
+if (invitation) {
+  if (!admin) {
+    guestsError = 'La gestión de invitados no está disponible en este momento.';
+  } else {
+    const { data, error } = await admin
+      .from('invitation_guests')
+      .select(
+        'id, invitation_id, guest_name, max_guests, checked_in_count, invite_code, notes, checked_in_at, created_at'
+      )
+      .eq('invitation_id', invitation.id)
+      .order('created_at', { ascending: true });
+
+    if (error) {
+      console.error(
+        '[GET /mis-invitaciones/[id]/invitados] Error invitados:',
+        error.message
+      );
+      guestsError = 'No se pudieron cargar los invitados.';
+    } else {
+      guests = (data ?? []) as InvitationGuestRow[];
+    }
+  }
+}
+
+const content = invitation
+  ? normalizeInvitationData(invitation.data, invitation.event_type)
+  : null;
+const invitationTitle = content?.title.trim() || 'Invitación';
+const eventLabel = content ? getEventLabel(content) : 'Evento';
+const eventDate = content?.event_date || invitation?.event_date || '';
+const formattedEventDate = eventDate ? formatEventDate(eventDate) : '';
+const publicPath = invitation ? `/i/${invitation.slug}` : '';
+const isPublished = invitation?.status === 'published';
+const siteBaseUrl = getSiteBaseUrl(Astro.url).origin;
+const receptionPath = receptionToken ? `/recepcion/${receptionToken}` : '';
+const receptionUrl = receptionPath
+  ? new URL(receptionPath, siteBaseUrl).href
+  : '';
+const receptionWhatsAppUrl = receptionUrl
+  ? `https://wa.me/?text=${encodeURIComponent(
+      `Hola, te comparto el link de recepción para ${invitationTitle}: ${receptionUrl}. No necesitás iniciar sesión; desde ahí podés escanear los pases QR o buscar a cada invitado por nombre.`
+    )}`
+  : '';
+
+const totalSeats = guests.reduce(
+  (total, guest) => total + Math.max(0, Number(guest.max_guests) || 0),
+  0
+);
+const totalCheckedIn = guests.reduce(
+  (total, guest) => total + Math.max(0, Number(guest.checked_in_count) || 0),
+  0
+);
+const totalRemaining = Math.max(0, totalSeats - totalCheckedIn);
+
+const statusLabels: Record<string, string> = {
+  draft: 'Borrador',
+  pending_payment: 'Pago pendiente',
+  published: 'Publicada',
+  expired: 'Expirada',
+  disabled: 'Deshabilitada',
+};
+const statusLabel = invitation
+  ? statusLabels[invitation.status] || invitation.status
+  : '';
+
+const guestCards = invitation
+  ? guests.map((guest) => ({
+      ...guest,
+      passUrl: buildPassUrl(siteBaseUrl, invitation.slug, guest.invite_code),
+      passStatus: passesRemainingText(
+        Number(guest.max_guests) || 0,
+        Number(guest.checked_in_count) || 0
+      ),
+    }))
+  : [];
+---
+
+<BaseLayout
+  title={
+    invitation
+      ? `Invitados y pases — ${invitationTitle}`
+      : 'Invitados y pases — NB Invitaciones'
+  }
+>
+  <section class="mx-auto max-w-5xl px-4 py-10 sm:px-6">
+    <a
+      href="/mis-invitaciones"
+      class="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-500 transition hover:text-stone-900"
+    >
+      ← Volver a mis invitaciones
+    </a>
+
+    {!invitation ? (
+      <div class="animate-nb-fade-up mt-5 rounded-3xl border border-stone-200 bg-white p-10 text-center shadow-2xs">
+        <p class="text-sm font-semibold text-stone-800">
+          {loadError || 'No encontramos esa invitación.'}
+        </p>
+        <p class="mt-1 text-xs text-stone-500">
+          Verificá el enlace o volvé al listado de tus invitaciones.
+        </p>
+        <a
+          href="/mis-invitaciones"
+          class="mt-5 inline-block rounded-xl bg-stone-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-stone-800"
+        >
+          Ir a mis invitaciones
+        </a>
+      </div>
+    ) : (
+      <>
+        <header class="animate-nb-fade-up mt-5 flex flex-col justify-between gap-4 rounded-3xl border border-stone-200/90 bg-white p-6 shadow-2xs sm:flex-row sm:items-center sm:p-7">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span
+                class={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                  isPublished
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : 'bg-amber-100 text-amber-900'
+                }`}
+              >
+                {statusLabel}
+              </span>
+              <span class="rounded-md bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-600">
+                {eventLabel}
+              </span>
+            </div>
+
+            <h1
+              style="font-family: 'Cormorant Garamond', Georgia, serif;"
+              class="mt-2 text-4xl font-semibold italic leading-[1.05] tracking-tight text-stone-900 sm:text-5xl"
+            >
+              Invitados y pases
+            </h1>
+            <p class="mt-1.5 truncate text-sm font-medium text-stone-700">
+              {invitationTitle}
+            </p>
+            {formattedEventDate && (
+              <p class="mt-1 text-xs text-stone-500">{formattedEventDate}</p>
+            )}
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <a
+              href={`/mis-invitaciones/${invitation.id}/rsvps`}
+              class="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-50"
+            >
+              Confirmaciones
+            </a>
+            {isPublished && (
+              <a
+                href={publicPath}
+                target="_blank"
+                rel="noreferrer"
+                class="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-xs font-semibold text-stone-900 transition hover:bg-stone-50"
+              >
+                Abrir invitación
+              </a>
+            )}
+          </div>
+        </header>
+
+        <div class="animate-nb-fade-up mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div class="rounded-2xl border border-stone-900 bg-stone-900 p-4 shadow-2xs">
+            <p class="text-[10px] font-semibold uppercase tracking-[0.14em] text-stone-300">
+              Pases emitidos
+            </p>
+            <p class="mt-1 text-3xl font-bold tabular-nums text-white">
+              {guestCards.length}
+            </p>
+            <p class="mt-0.5 text-[11px] text-stone-400">
+              invitados o familias
+            </p>
+          </div>
+          <div class="rounded-2xl border border-stone-200 bg-white p-4 shadow-2xs">
+            <p class="text-[10px] font-semibold uppercase tracking-[0.14em] text-stone-500">
+              Cupos totales
+            </p>
+            <p class="mt-1 text-3xl font-bold tabular-nums text-stone-900">
+              {totalSeats}
+            </p>
+            <p class="mt-0.5 text-[11px] text-stone-400">lugares asignados</p>
+          </div>
+          <div class="rounded-2xl border border-emerald-200/90 bg-emerald-50/60 p-4 shadow-2xs">
+            <p class="text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-700">
+              Personas ingresadas
+            </p>
+            <p class="mt-1 text-3xl font-bold tabular-nums text-emerald-900">
+              {totalCheckedIn}
+            </p>
+            <p class="mt-0.5 text-[11px] text-emerald-700/70">
+              registradas en recepción
+            </p>
+          </div>
+          <div class="rounded-2xl border border-amber-200/90 bg-amber-50/60 p-4 shadow-2xs">
+            <p class="text-[10px] font-semibold uppercase tracking-[0.14em] text-amber-700">
+              Lugares restantes
+            </p>
+            <p class="mt-1 text-3xl font-bold tabular-nums text-amber-900">
+              {totalRemaining}
+            </p>
+            <p class="mt-0.5 text-[11px] text-amber-700/70">
+              todavía sin ingresar
+            </p>
+          </div>
+        </div>
+
+        <section class="animate-nb-fade-up mt-5 overflow-hidden rounded-3xl border border-stone-800 bg-stone-950 text-white shadow-2xs">
+          <div class="relative p-5 sm:p-6">
+            <div
+              aria-hidden="true"
+              class="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-emerald-400/15 blur-3xl"
+            ></div>
+            <div class="relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+              <div class="max-w-xl">
+                <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-300">
+                  Recepción
+                </p>
+                <h2 class="mt-1 text-lg font-bold tracking-tight">
+                  Link de Recepción para el Portero
+                </h2>
+                <p class="mt-1 text-xs leading-relaxed text-stone-400">
+                  Compartí este link con quien esté en la puerta. No necesita
+                  iniciar sesión y permite escanear pases QR o buscar invitados
+                  por nombre.
+                </p>
+              </div>
+
+              <div class="w-full lg:max-w-md">
+                {receptionUrl ? (
+                  <>
+                    <input
+                      type="text"
+                      readonly
+                      value={receptionUrl}
+                      aria-label="Link de recepción para el portero"
+                      class="w-full rounded-xl border border-stone-700 bg-stone-900 px-3 py-2.5 font-mono text-[11px] text-stone-200"
+                    />
+                    <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <button
+                        type="button"
+                        data-copy-value={receptionUrl}
+                        data-copy-label="Copiar link de recepción"
+                        class="cursor-pointer rounded-lg bg-emerald-600 px-3 py-2.5 text-[11px] font-semibold text-white transition hover:bg-emerald-500"
+                      >
+                        Copiar link de recepción
+                      </button>
+                      <a
+                        href={receptionWhatsAppUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="flex items-center justify-center rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2.5 text-center text-[11px] font-semibold text-emerald-200 transition hover:bg-emerald-500/20"
+                      >
+                        Enviar al portero por WhatsApp
+                      </a>
+                    </div>
+                    <div class="mt-2 flex flex-wrap items-center gap-2">
+                      <a
+                        href={receptionPath}
+                        target="_blank"
+                        rel="noreferrer"
+                        class="rounded-lg border border-stone-700 bg-stone-900 px-3 py-2 text-[11px] font-semibold text-stone-200 transition hover:border-stone-500"
+                      >
+                        Abrir vista de recepción ↗
+                      </a>
+                      <button
+                        type="button"
+                        data-regenerate-token
+                        data-invitation-id={invitation.id}
+                        class="cursor-pointer rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] font-semibold text-amber-300 transition hover:bg-amber-500/20"
+                      >
+                        Regenerar link
+                      </button>
+                      <span
+                        data-token-status
+                        class="text-[10px] text-stone-500"
+                        role="status"
+                        aria-live="polite"
+                      ></span>
+                    </div>
+                  </>
+                ) : (
+                  <p class="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300">
+                    {tokenError || 'No se pudo generar el link de recepción.'}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="animate-nb-fade-up mt-5 rounded-3xl border border-stone-200/90 bg-white shadow-2xs">
+          <div class="border-b border-stone-100 px-5 py-4 sm:px-6">
+            <h2 class="text-sm font-bold tracking-tight text-stone-900">
+              Cargar invitado o familia
+            </h2>
+            <p class="mt-0.5 text-[11px] text-stone-500">
+              Cada pase genera un link y un QR único para esa familia.
+            </p>
+          </div>
+
+          <form data-guest-form class="space-y-4 px-5 py-5 sm:px-6">
+            <div class="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label
+                  for="guest-name"
+                  class="text-[11px] font-semibold text-stone-700"
+                >
+                  Nombre o familia
+                </label>
+                <input
+                  id="guest-name"
+                  name="guestName"
+                  type="text"
+                  required
+                  maxlength="120"
+                  autocomplete="off"
+                  placeholder="Ej: Familia Gómez"
+                  class="mt-1.5 w-full rounded-xl border border-stone-200 bg-stone-50/60 px-3 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 transition focus:border-stone-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-stone-900/5"
+                />
+              </div>
+              <div>
+                <label
+                  for="guest-seats"
+                  class="text-[11px] font-semibold text-stone-700"
+                >
+                  Cupos asignados
+                </label>
+                <select
+                  id="guest-seats"
+                  name="maxGuests"
+                  class="mt-1.5 w-full rounded-xl border border-stone-200 bg-stone-50/60 px-3 py-2.5 text-sm text-stone-900 transition focus:border-stone-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-stone-900/5"
+                >
+                  {Array.from({ length: 50 }, (_, index) => index + 1).map(
+                    (count) => (
+                      <option value={count} selected={count === 2}>
+                        {count} {count === 1 ? 'persona' : 'personas'}
+                      </option>
+                    )
+                  )}
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label
+                for="guest-notes"
+                class="text-[11px] font-semibold text-stone-700"
+              >
+                Nota opcional
+              </label>
+              <input
+                id="guest-notes"
+                name="notes"
+                type="text"
+                maxlength="200"
+                autocomplete="off"
+                placeholder="Ej: Mesa 5, menú celíaco, ingreso por puerta lateral..."
+                class="mt-1.5 w-full rounded-xl border border-stone-200 bg-stone-50/60 px-3 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 transition focus:border-stone-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-stone-900/5"
+              />
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                type="submit"
+                class="cursor-pointer rounded-xl bg-stone-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-stone-800 disabled:cursor-wait disabled:opacity-70"
+              >
+                <span data-form-submit-label>Crear pase</span>
+              </button>
+              <button
+                type="button"
+                data-cancel-edit
+                hidden
+                class="cursor-pointer rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-50"
+              >
+                Cancelar edición
+              </button>
+              <span
+                data-form-status
+                class="text-[11px] text-stone-500"
+                role="status"
+                aria-live="polite"
+              ></span>
+            </div>
+          </form>
+        </section>
+
+        {guestsError ? (
+          <div class="mt-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-xs font-medium text-red-700">
+            {guestsError}
+          </div>
+        ) : guestCards.length === 0 ? (
+          <div class="animate-nb-fade-up mt-5 rounded-3xl border border-stone-200 bg-white px-6 py-12 text-center shadow-2xs">
+            <p class="text-sm font-semibold text-stone-800">
+              Todavía no cargaste invitados.
+            </p>
+            <p class="mt-1 text-xs text-stone-500">
+              Creá el primer pase para generar un link único y su código QR.
+            </p>
+          </div>
+        ) : (
+          <section class="animate-nb-fade-up mt-5 rounded-3xl border border-stone-200/90 bg-white shadow-2xs">
+            <div class="flex flex-col gap-2 border-b border-stone-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <h2 class="text-sm font-bold tracking-tight text-stone-900">
+                  Lista de pases
+                </h2>
+                <span class="rounded-full bg-stone-100 px-2.5 py-0.5 text-[11px] font-semibold text-stone-600">
+                  {guestCards.length}
+                  {guestCards.length === 1 ? ' pase' : ' pases'}
+                </span>
+              </div>
+              <p class="text-[11px] text-stone-400">
+                Los links incluyen el código del pase; no los compartas con
+                otras familias.
+              </p>
+            </div>
+
+            <ul class="divide-y divide-stone-100">
+              {guestCards.map((guest) => (
+                <li
+                  data-guest-card={guest.id}
+                  data-guest-name={guest.guest_name}
+                  data-guest-seats={guest.max_guests}
+                  data-guest-notes={guest.notes || ''}
+                  class="px-5 py-4 sm:px-6"
+                >
+                  <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div class="min-w-0 flex-1">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <h3 class="text-sm font-semibold text-stone-900">
+                          {guest.guest_name}
+                        </h3>
+                        <span
+                          class={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                            guest.checked_in_count >= guest.max_guests
+                              ? 'bg-stone-900 text-white'
+                              : guest.checked_in_count > 0
+                                ? 'bg-amber-100 text-amber-900'
+                                : 'bg-emerald-100 text-emerald-800'
+                          }`}
+                        >
+                          {guest.passStatus}
+                        </span>
+                        {guest.notes && (
+                          <span class="rounded-full bg-stone-100 px-2.5 py-0.5 text-[10px] font-semibold text-stone-600">
+                            {guest.notes}
+                          </span>
+                        )}
+                      </div>
+
+                      <div class="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-stone-500">
+                        <span class="rounded-md bg-stone-100 px-2 py-0.5 font-mono font-semibold text-stone-700">
+                          {guest.invite_code}
+                        </span>
+                        <span>
+                          {guest.checked_in_count} de {guest.max_guests}{' '}
+                          ingresaron
+                        </span>
+                      </div>
+
+                      <p class="mt-2 truncate font-mono text-[11px] text-stone-400">
+                        {guest.passUrl}
+                      </p>
+                    </div>
+
+                    <div class="flex shrink-0 flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        data-copy-value={guest.passUrl}
+                        data-copy-label="Copiar link"
+                        class="cursor-pointer rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-stone-700 transition hover:bg-stone-50"
+                      >
+                        Copiar link
+                      </button>
+                      <button
+                        type="button"
+                        data-copy-value={`Hola ${guest.guest_name}, te compartimos el pase para ${invitationTitle}. Presentá este link en la recepción del evento: ${guest.passUrl}`}
+                        data-copy-label="Copiar WhatsApp"
+                        class="cursor-pointer rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800 transition hover:bg-emerald-100"
+                      >
+                        Copiar WhatsApp
+                      </button>
+                      <a
+                        href={guest.passUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        class="rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-stone-700 transition hover:bg-stone-50"
+                      >
+                        Abrir pase
+                      </a>
+                      <button
+                        type="button"
+                        data-edit-guest
+                        data-guest-id={guest.id}
+                        data-guest-name={guest.guest_name}
+                        data-guest-seats={guest.max_guests}
+                        data-guest-notes={guest.notes || ''}
+                        class="cursor-pointer rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-stone-700 transition hover:bg-stone-50"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        data-delete-guest
+                        data-guest-id={guest.id}
+                        data-guest-name={guest.guest_name}
+                        class="cursor-pointer rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] font-semibold text-red-700 transition hover:bg-red-100"
+                      >
+                        Borrar
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </>
+    )}
+  </section>
+
+  <script>
+    const form = document.querySelector<HTMLFormElement>('[data-guest-form]');
+    const nameInput = document.querySelector<HTMLInputElement>('#guest-name');
+    const seatsInput =
+      document.querySelector<HTMLSelectElement>('#guest-seats');
+    const notesInput = document.querySelector<HTMLInputElement>('#guest-notes');
+    const submitLabel = document.querySelector<HTMLElement>(
+      '[data-form-submit-label]'
+    );
+    const cancelEdit =
+      document.querySelector<HTMLButtonElement>('[data-cancel-edit]');
+    const formStatus =
+      document.querySelector<HTMLElement>('[data-form-status]');
+    const invitationId = window.location.pathname.split('/')[2] || '';
+    let editingId = '';
+
+    const setFormStatus = (message: string, isError = false) => {
+      if (!formStatus) return;
+      formStatus.textContent = message;
+      formStatus.className = isError
+        ? 'text-[11px] font-medium text-red-600'
+        : 'text-[11px] font-medium text-emerald-700';
+    };
+
+    const resetForm = () => {
+      editingId = '';
+      form?.reset();
+      if (seatsInput) seatsInput.value = '2';
+      if (submitLabel) submitLabel.textContent = 'Crear pase';
+      if (cancelEdit) cancelEdit.hidden = true;
+      if (formStatus) formStatus.textContent = '';
+    };
+
+    const copyText = async (value: string): Promise<boolean> => {
+      if (navigator.clipboard?.writeText) {
+        try {
+          await navigator.clipboard.writeText(value);
+          return true;
+        } catch {
+          // Use the legacy fallback below.
+        }
+      }
+
+      const helper = document.createElement('textarea');
+      helper.value = value;
+      helper.setAttribute('readonly', '');
+      helper.style.position = 'fixed';
+      helper.style.left = '-9999px';
+      helper.style.opacity = '0';
+      document.body.appendChild(helper);
+      helper.select();
+
+      let copied = false;
+      try {
+        const legacyCopy = (
+          document as unknown as {
+            execCommand?: (command: string) => boolean;
+          }
+        ).execCommand;
+        copied =
+          typeof legacyCopy === 'function'
+            ? legacyCopy.call(document, 'copy')
+            : false;
+      } catch {
+        copied = false;
+      }
+
+      helper.remove();
+      return copied;
+    };
+
+    document
+      .querySelectorAll<HTMLButtonElement>('[data-copy-value]')
+      .forEach((button) => {
+        const original = button.dataset.copyLabel || button.textContent || '';
+        button.addEventListener('click', async () => {
+          const value = button.dataset.copyValue || '';
+          const copied = await copyText(value);
+          button.textContent = copied ? 'Copiado' : 'No se pudo copiar';
+          window.setTimeout(() => {
+            button.textContent = original;
+          }, 1800);
+        });
+      });
+
+    document
+      .querySelectorAll<HTMLButtonElement>('[data-edit-guest]')
+      .forEach((button) => {
+        button.addEventListener('click', () => {
+          editingId = button.dataset.guestId || '';
+          if (nameInput) nameInput.value = button.dataset.guestName || '';
+          if (seatsInput)
+            seatsInput.value = String(button.dataset.guestSeats || '1');
+          if (notesInput) notesInput.value = button.dataset.guestNotes || '';
+          if (submitLabel) submitLabel.textContent = 'Guardar cambios';
+          if (cancelEdit) cancelEdit.hidden = false;
+          setFormStatus(`Editando ${button.dataset.guestName || 'el pase'}.`);
+          form?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          nameInput?.focus({ preventScroll: true });
+        });
+      });
+
+    cancelEdit?.addEventListener('click', resetForm);
+
+    document
+      .querySelectorAll<HTMLButtonElement>('[data-delete-guest]')
+      .forEach((button) => {
+        button.addEventListener('click', async () => {
+          const guestId = button.dataset.guestId || '';
+          const guestName = button.dataset.guestName || 'este pase';
+          if (!guestId) return;
+          if (
+            !window.confirm(
+              `¿Borrar el pase de "${guestName}"? Los ingresos registrados se perderán.`
+            )
+          ) {
+            return;
+          }
+
+          button.disabled = true;
+          button.textContent = 'Borrando...';
+
+          try {
+            const response = await fetch(
+              `/api/invitations/${encodeURIComponent(invitationId)}/guests/${encodeURIComponent(guestId)}`,
+              { method: 'DELETE' }
+            );
+            const result = (await response.json()) as {
+              ok?: boolean;
+              error?: string;
+            };
+
+            if (!response.ok || !result.ok) {
+              window.alert(result.error || 'No se pudo borrar el pase.');
+              button.disabled = false;
+              button.textContent = 'Borrar';
+              return;
+            }
+
+            window.location.reload();
+          } catch {
+            window.alert('Error de conexión al borrar el pase.');
+            button.disabled = false;
+            button.textContent = 'Borrar';
+          }
+        });
+      });
+
+    form?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!nameInput || !seatsInput) return;
+
+      const guestName = nameInput.value.trim();
+      const maxGuests = Number(seatsInput.value);
+      const notes = notesInput?.value.trim() || '';
+
+      if (guestName.length < 2) {
+        setFormStatus('Ingresá un nombre o familia válida.', true);
+        nameInput.focus();
+        return;
+      }
+
+      if (!Number.isInteger(maxGuests) || maxGuests < 1 || maxGuests > 50) {
+        setFormStatus('Los cupos deben ser un número entre 1 y 50.', true);
+        return;
+      }
+
+      const submitButton = form.querySelector<HTMLButtonElement>(
+        'button[type="submit"]'
+      );
+      if (submitButton) submitButton.disabled = true;
+      setFormStatus(editingId ? 'Guardando cambios...' : 'Creando pase...');
+
+      const isEditing = Boolean(editingId);
+      const url = isEditing
+        ? `/api/invitations/${encodeURIComponent(invitationId)}/guests/${encodeURIComponent(editingId)}`
+        : `/api/invitations/${encodeURIComponent(invitationId)}/guests`;
+
+      try {
+        const response = await fetch(url, {
+          method: isEditing ? 'PATCH' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ guestName, maxGuests, notes }),
+        });
+        const result = (await response.json()) as {
+          ok?: boolean;
+          error?: string;
+        };
+
+        if (!response.ok || !result.ok) {
+          setFormStatus(
+            result.error || 'No se pudo guardar el pase. Intentá de nuevo.',
+            true
+          );
+          if (submitButton) submitButton.disabled = false;
+          return;
+        }
+
+        window.location.reload();
+      } catch {
+        setFormStatus('Error de conexión al guardar el pase.', true);
+        if (submitButton) submitButton.disabled = false;
+      }
+    });
+
+    const regenerateButton = document.querySelector<HTMLButtonElement>(
+      '[data-regenerate-token]'
+    );
+    const tokenStatus = document.querySelector<HTMLElement>(
+      '[data-token-status]'
+    );
+
+    regenerateButton?.addEventListener('click', async () => {
+      const id = regenerateButton.dataset.invitationId || '';
+      if (!id) return;
+
+      const confirmed = window.confirm(
+        '¿Regenerar el link de recepción? El link anterior dejará de funcionar inmediatamente.'
+      );
+      if (!confirmed) return;
+
+      regenerateButton.disabled = true;
+      if (tokenStatus) tokenStatus.textContent = 'Regenerando...';
+
+      try {
+        const response = await fetch(
+          `/api/invitations/${encodeURIComponent(id)}/reception-token`,
+          { method: 'POST' }
+        );
+        const result = (await response.json()) as {
+          ok?: boolean;
+          error?: string;
+        };
+
+        if (!response.ok || !result.ok) {
+          if (tokenStatus) tokenStatus.textContent = result.error || 'Error';
+          regenerateButton.disabled = false;
+          return;
+        }
+
+        if (tokenStatus) tokenStatus.textContent = 'Link regenerado';
+        window.location.reload();
+      } catch {
+        if (tokenStatus) tokenStatus.textContent = 'Error de conexión';
+        regenerateButton.disabled = false;
+      }
+    });
+  </script>
+</BaseLayout>

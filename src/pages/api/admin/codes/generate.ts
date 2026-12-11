@@ -1,10 +1,21 @@
 import type { APIRoute } from 'astro';
 import { getSupabaseAdmin } from '../../../../lib/supabase-admin';
-import { getPackPresetByQuantity, loadPricePresets, PACK_QUANTITIES } from '../../../../lib/pricing';
+import {
+  buildDefaultBatchLabel,
+  normalizeBatchLabel,
+  normalizeVenueName,
+} from '../../../../lib/codes';
+import {
+  getPackPresetByQuantity,
+  loadPricePresets,
+  PACK_QUANTITIES,
+} from '../../../../lib/pricing';
 
 interface GenerateBody {
   quantity?: number;
   label?: string;
+  batchLabel?: string;
+  venueName?: string;
 }
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -45,7 +56,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
   }
 
   if (!isAdmin) {
-    return json({ ok: false, error: 'No tenés permisos de administrador.' }, 403);
+    return json(
+      { ok: false, error: 'No tenés permisos de administrador.' },
+      403
+    );
   }
 
   let body: GenerateBody;
@@ -57,7 +71,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
   const rawQuantity = Number(body.quantity);
   const quantity = Number.isFinite(rawQuantity) ? Math.trunc(rawQuantity) : 0;
-  const label = typeof body.label === 'string' ? body.label.trim() : '';
+  const batchLabel = normalizeBatchLabel(body.batchLabel ?? body.label);
+  const venueName = normalizeVenueName(body.venueName);
 
   if (!PACK_QUANTITIES.includes(quantity as (typeof PACK_QUANTITIES)[number])) {
     return json(
@@ -66,16 +81,12 @@ export const POST: APIRoute = async ({ request, locals }) => {
     );
   }
 
-  if (label.length < 2 || label.length > 80) {
-    return json(
-      { ok: false, error: 'Ingresá una etiqueta o referencia de entre 2 y 80 caracteres.' },
-      400
-    );
-  }
-
   const admin = getSupabaseAdmin();
   if (!admin) {
-    return json({ ok: false, error: 'No se pudo acceder a la base de datos.' }, 500);
+    return json(
+      { ok: false, error: 'No se pudo acceder a la base de datos.' },
+      500
+    );
   }
 
   const priceSettings = await loadPricePresets(admin);
@@ -85,12 +96,18 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
   const packPreset = getPackPresetByQuantity(priceSettings.presets, quantity);
   if (!packPreset) {
-    return json({ ok: false, error: 'No hay un preset configurado para este lote.' }, 400);
+    return json(
+      { ok: false, error: 'No hay un preset configurado para este lote.' },
+      400
+    );
   }
 
   if (!packPreset.enabled) {
     return json(
-      { ok: false, error: `El ${packPreset.label.toLowerCase()} está desactivado en Precios.` },
+      {
+        ok: false,
+        error: `El ${packPreset.label.toLowerCase()} está desactivado en Precios.`,
+      },
       400
     );
   }
@@ -104,8 +121,14 @@ export const POST: APIRoute = async ({ request, locals }) => {
     .maybeSingle();
 
   if (partnerLookupError) {
-    console.error('[POST /api/admin/codes/generate] Error buscando partner:', partnerLookupError.message);
-    return json({ ok: false, error: 'No se pudo preparar el lote de códigos.' }, 500);
+    console.error(
+      '[POST /api/admin/codes/generate] Error buscando partner:',
+      partnerLookupError.message
+    );
+    return json(
+      { ok: false, error: 'No se pudo preparar el lote de códigos.' },
+      500
+    );
   }
 
   if (existingPartner) {
@@ -126,17 +149,21 @@ export const POST: APIRoute = async ({ request, locals }) => {
         '[POST /api/admin/codes/generate] Error creando partner:',
         partnerCreateError?.message
       );
-      return json({ ok: false, error: 'No se pudo preparar el lote de códigos.' }, 500);
+      return json(
+        { ok: false, error: 'No se pudo preparar el lote de códigos.' },
+        500
+      );
     }
 
     partnerId = createdPartner.id;
   }
 
+  const packName = batchLabel || buildDefaultBatchLabel(quantity);
   const { data: pack, error: packError } = await admin
     .from('packs')
     .insert({
       partner_id: partnerId,
-      name: label,
+      name: packName,
       quantity,
       price_total: packPreset.amount,
       partner_pct: 0,
@@ -146,11 +173,22 @@ export const POST: APIRoute = async ({ request, locals }) => {
     .single();
 
   if (packError || !pack) {
-    console.error('[POST /api/admin/codes/generate] Error creando pack:', packError?.message);
-    return json({ ok: false, error: 'No se pudo crear el lote de códigos.' }, 500);
+    console.error(
+      '[POST /api/admin/codes/generate] Error creando pack:',
+      packError?.message
+    );
+    return json(
+      { ok: false, error: 'No se pudo crear el lote de códigos.' },
+      500
+    );
   }
 
-  let insertedCodes: Array<{ id: string; code: string; status: string; created_at: string }> = [];
+  let insertedCodes: Array<{
+    id: string;
+    code: string;
+    status: string;
+    created_at: string;
+  }> = [];
   let lastError: string | null = null;
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -162,6 +200,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
           code,
           pack_id: pack.id,
           status: 'unused',
+          venue_name: venueName || null,
+          batch_label: batchLabel || null,
         }))
       )
       .select('id, code, status, created_at');
@@ -179,9 +219,18 @@ export const POST: APIRoute = async ({ request, locals }) => {
   }
 
   if (lastError || insertedCodes.length === 0) {
-    console.error('[POST /api/admin/codes/generate] Error creando códigos:', lastError);
+    console.error(
+      '[POST /api/admin/codes/generate] Error creando códigos:',
+      lastError
+    );
     await admin.from('packs').delete().eq('id', pack.id);
-    return json({ ok: false, error: 'No se pudieron generar los códigos. Intentá de nuevo.' }, 500);
+    return json(
+      {
+        ok: false,
+        error: 'No se pudieron generar los códigos. Intentá de nuevo.',
+      },
+      500
+    );
   }
 
   return json(
@@ -193,6 +242,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
         priceTotal: pack.price_total,
         currency: packPreset.currency,
         createdAt: pack.created_at,
+        venueName,
+        batchLabel,
       },
       count: insertedCodes.length,
       codes: insertedCodes,

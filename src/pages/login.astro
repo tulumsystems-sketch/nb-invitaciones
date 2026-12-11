@@ -5,7 +5,7 @@ const { user, isAnonymous } = Astro.locals;
 const errorMessage = Astro.url.searchParams.get('error');
 
 if (user && !isAnonymous) {
-  return Astro.redirect('/mis-invitaciones');
+  return Astro.redirect('/inicio');
 }
 ---
 

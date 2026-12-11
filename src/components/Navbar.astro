@@ -7,6 +7,8 @@ const { overlay = false } = Astro.props;
 const { user, isAnonymous, isAdmin } = Astro.locals;
 const pathname = Astro.url.pathname;
 
+const homeHref = user && !isAnonymous ? '/inicio' : '/';
+
 const isCrear = pathname.startsWith('/crear');
 const isEjemplos = pathname.startsWith('/ejemplos');
 const isMisInv = pathname.startsWith('/mis-invitaciones');
@@ -22,7 +24,7 @@ const isAdminPage = pathname.startsWith('/admin');
 >
   <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 sm:py-3">
     <a
-      href="/"
+      href={homeHref}
       class="group flex shrink-0 items-center gap-2 transition hover:opacity-90 sm:gap-3"
     >
       <img

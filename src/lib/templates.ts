@@ -3,7 +3,9 @@ export type TemplateKey =
   | 'minimalista-moderno'
   | 'floral-romantico'
   | 'colorido-divertido'
-  | 'oscuro-dorado';
+  | 'oscuro-dorado'
+  | 'editorial'
+  | 'corporativa';
 
 export type FontPreset =
   'serif' | 'sans' | 'mono' | 'display' | 'humanist' | 'rounded';
@@ -14,6 +16,13 @@ export interface ColorPalette {
   name: string;
   primary: string;
   accent: string;
+}
+
+export const DEFAULT_WELCOME_MESSAGE = 'Bienvenidos a nuestra invitación';
+
+export interface WelcomeScreenConfig {
+  enabled: boolean;
+  message: string;
 }
 
 export interface InvitationStyleConfig {
@@ -30,6 +39,7 @@ export interface InvitationStyleConfig {
     extras: boolean;
     rsvp: boolean;
   };
+  welcome_screen: WelcomeScreenConfig;
 }
 
 export interface TemplateMeta {
@@ -265,6 +275,56 @@ export const TEMPLATES: TemplateMeta[] = [
       { key: 'venue_maps_url', type: 'url' },
     ],
   },
+  {
+    key: 'editorial',
+    name: '6. Editorial fotográfica',
+    badge: 'Nuevo',
+    description:
+      'Portada full-bleed, relato a dos columnas y ritmo de revista para celebraciones con fotografía protagonista.',
+    readyInPilot: true,
+    defaultPrimaryColor: '#27272a',
+    defaultAccentColor: '#d4c5ad',
+    defaultFont: 'display',
+    defaultAnimation: 'editorial',
+    palettes: [
+      { name: 'Papel y tinta', primary: '#27272a', accent: '#d4c5ad' },
+      { name: 'Sepia', primary: '#5b4636', accent: '#d6b98c' },
+      { name: 'Verde editorial', primary: '#30443a', accent: '#c8cdb7' },
+      { name: 'Azul revista', primary: '#1e3a5f', accent: '#c9d6df' },
+    ],
+    fieldsSchema: [
+      { key: 'title', type: 'text' },
+      { key: 'welcome_phrase', type: 'textarea' },
+      { key: 'event_date', type: 'datetime' },
+      { key: 'venue_name', type: 'text' },
+      { key: 'venue_maps_url', type: 'url' },
+    ],
+  },
+  {
+    key: 'corporativa',
+    name: '7. Sobria corporativa',
+    badge: 'Nuevo',
+    description:
+      'Arquitectura neutra y modular para civiles, aniversarios formales y eventos de empresa.',
+    readyInPilot: true,
+    defaultPrimaryColor: '#1f2a37',
+    defaultAccentColor: '#8b9aa8',
+    defaultFont: 'sans',
+    defaultAnimation: 'subtle',
+    palettes: [
+      { name: 'Grafito y piedra', primary: '#1f2a37', accent: '#8b9aa8' },
+      { name: 'Azul institucional', primary: '#1e3a5f', accent: '#9fb3c8' },
+      { name: 'Verde oliva', primary: '#3f4a3c', accent: '#aab5a1' },
+      { name: 'Arena', primary: '#4a4037', accent: '#c7b7a3' },
+    ],
+    fieldsSchema: [
+      { key: 'title', type: 'text' },
+      { key: 'welcome_phrase', type: 'textarea' },
+      { key: 'event_date', type: 'datetime' },
+      { key: 'venue_name', type: 'text' },
+      { key: 'venue_maps_url', type: 'url' },
+    ],
+  },
 ];
 
 export function getTemplateMeta(key: TemplateKey): TemplateMeta {
@@ -299,7 +359,11 @@ export function getTemplateTheme(style: InvitationStyleConfig): TemplateTheme {
           ? '03'
           : meta.key === 'colorido-divertido'
             ? '04'
-            : '05';
+            : meta.key === 'oscuro-dorado'
+              ? '05'
+              : meta.key === 'editorial'
+                ? '06'
+                : '07';
   const base = {
     key: meta.key,
     name: meta.name.replace(/^\d+\.\s*/, ''),
@@ -391,6 +455,48 @@ export function getTemplateTheme(style: InvitationStyleConfig): TemplateTheme {
       patternSize: 'auto',
       kicker: 'line',
       ornament: '✦',
+    };
+  }
+
+  if (meta.key === 'editorial') {
+    return {
+      ...base,
+      pageTint: '#e9e7e1',
+      surface: '#f7f5f0',
+      card: '#fffefa',
+      soft: '#edeae3',
+      ink: '#191817',
+      muted: '#6f6a62',
+      line: '#d8d3c8',
+      radius: '0.45rem',
+      centered: false,
+      titleItalic: false,
+      frame: false,
+      pattern: '',
+      patternSize: 'auto',
+      kicker: 'line',
+      ornament: '—',
+    };
+  }
+
+  if (meta.key === 'corporativa') {
+    return {
+      ...base,
+      pageTint: '#eef0ed',
+      surface: '#ffffff',
+      card: '#f7f8f5',
+      soft: '#e9ece7',
+      ink: '#1f2a37',
+      muted: '#68727f',
+      line: '#d7dcd5',
+      radius: '0.2rem',
+      centered: false,
+      titleItalic: false,
+      frame: false,
+      pattern: '',
+      patternSize: 'auto',
+      kicker: 'plain',
+      ornament: '■',
     };
   }
 

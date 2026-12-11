@@ -5,9 +5,19 @@ import { getSupabaseAdmin } from '../../lib/supabase-admin';
 import {
   formatEventDate,
   getEventLabel,
+  getSafeHttpUrl,
   normalizeInvitationData,
   normalizeInvitationStyle,
 } from '../../lib/invitation-data';
+import {
+  buildPassUrl,
+  normalizeCheckedInCount,
+  normalizeInviteCode,
+  type GuestPassCard,
+  type PublicGuestPass,
+} from '../../lib/guest-passes';
+import { createPassQrSvg } from '../../lib/guest-pass-qr';
+import { getSiteBaseUrl, isLocalHostname } from '../../lib/site-url';
 
 export const prerender = false;
 
@@ -21,6 +31,7 @@ interface PublicInvitationRow {
   style: unknown;
   published_at: string | null;
   expires_at: string | null;
+  courtesy_venue_name: string | null;
 }
 
 type UnavailableKind =
@@ -40,7 +51,7 @@ if (!slug) {
   const { data, error } = await admin
     .from('invitations')
     .select(
-      'id, slug, status, event_type, event_date, data, style, published_at, expires_at'
+      'id, slug, status, event_type, event_date, data, style, published_at, expires_at, courtesy_venue_name'
     )
     .eq('slug', slug)
     .maybeSingle();
@@ -75,6 +86,60 @@ if (content && !content.event_date && invitation?.event_date) {
 
 const eventLabel = content ? getEventLabel(content) : 'Celebración';
 const displayTitle = content?.title.trim() || 'Nuestra celebración';
+const courtesyVenueName = (invitation?.courtesy_venue_name || '')
+  .replace(/\s+/g, ' ')
+  .trim()
+  .slice(0, 120);
+
+function firstSearchParam(keys: string[]): string | null {
+  for (const key of keys) {
+    const value = Astro.url.searchParams.get(key);
+    if (value && value.trim()) return value;
+  }
+  return null;
+}
+
+const passCode = normalizeInviteCode(firstSearchParam(['p', 'pase', 'pass']));
+let guestPass: PublicGuestPass | null = null;
+
+if (accessible && invitation && passCode && admin) {
+  const { data: pass, error: passError } = await admin
+    .from('invitation_guests')
+    .select('guest_name, max_guests, invite_code, checked_in_count')
+    .eq('invitation_id', invitation.id)
+    .eq('invite_code', passCode)
+    .maybeSingle();
+
+  if (passError) {
+    console.error('[GET /i/[slug]] Error leyendo pase:', passError.message);
+  } else if (pass) {
+    const maxGuests = Math.max(0, Math.trunc(Number(pass.max_guests) || 0));
+    guestPass = {
+      guestName: String(pass.guest_name || ''),
+      maxGuests,
+      checkedInCount: normalizeCheckedInCount(
+        Number(pass.checked_in_count) || 0,
+        maxGuests
+      ),
+      inviteCode: String(pass.invite_code || ''),
+      notes: null,
+    };
+  }
+}
+
+const guestName = guestPass
+  ? guestPass.guestName
+  : (firstSearchParam(['inv', 'invitado', 'guest', 'name']) || '')
+      .replace(/[\u0000-\u001f\u007f]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 80);
+const guest = guestName
+  ? {
+      name: guestName,
+      seats: guestPass?.maxGuests,
+    }
+  : null;
 
 let unavailableKind: UnavailableKind = 'unavailable';
 let unavailableEyebrow = 'NB Invitaciones';
@@ -156,12 +221,114 @@ const pageDescription = accessible
   ? `Invitación digital para ${displayTitle}. ${formatEventDate(content?.event_date || '')}.`
   : unavailableMessage;
 
-if (!accessible) {
+const DEFAULT_OG_IMAGE_PATH = '/og-default.jpg';
+
+function cleanMetaText(value: string): string {
+  return value
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function truncateMetaText(value: string, maxLength: number): string {
+  if (value.length <= maxLength) return value;
+  return `${value.slice(0, Math.max(0, maxLength - 1)).trimEnd()}…`;
+}
+
+function getHttpsImageUrl(raw: string | null | undefined): string | null {
+  const safe = getSafeHttpUrl(raw || '');
+  if (!safe) return null;
+  const parsed = new URL(safe);
+  return parsed.protocol === 'https:' ? parsed.href : null;
+}
+
+const siteBaseUrl = getSiteBaseUrl(Astro.url);
+const canonicalUrl = new URL(Astro.url.pathname, siteBaseUrl).href;
+
+let guestPassCard: GuestPassCard | null = null;
+if (guestPass && invitation) {
+  const passUrl = buildPassUrl(
+    siteBaseUrl,
+    invitation.slug,
+    guestPass.inviteCode
+  );
+  guestPassCard = {
+    ...guestPass,
+    passUrl,
+    qrSvg: await createPassQrSvg(passUrl),
+  };
+}
+
+const metaSubject =
+  accessible && content
+    ? cleanMetaText(content.title) ||
+      cleanMetaText(content.parents_or_hosts) ||
+      cleanMetaText(content.baby_name) ||
+      eventLabel
+    : unavailableTitle;
+const ogTitle = `${truncateMetaText(metaSubject, 50)} | NB Invitaciones`;
+
+let ogDescription = truncateMetaText(cleanMetaText(unavailableMessage), 160);
+if (accessible && content) {
+  const date = content.event_date
+    ? cleanMetaText(formatEventDate(content.event_date))
+    : '';
+  const venue = cleanMetaText(content.venue_name || content.ceremony_name);
+  const phrase = cleanMetaText(content.welcome_phrase);
+  const parts = [eventLabel];
+
+  if (date) parts.push(date);
+  if (venue) parts.push(venue);
+
+  let summary = parts.join(' · ');
+
+  if (!summary) {
+    summary = phrase || `Invitación digital de ${metaSubject}.`;
+  } else if (phrase && summary.length + phrase.length + 2 <= 130) {
+    summary = `${summary}. ${phrase}`;
+  }
+
+  ogDescription = truncateMetaText(summary, 160);
+}
+
+const ogImage =
+  (accessible && content ? getHttpsImageUrl(content.photos.cover) : null) ||
+  (() => {
+    const fallback = new URL(DEFAULT_OG_IMAGE_PATH, siteBaseUrl);
+    if (fallback.protocol === 'http:' && !isLocalHostname(fallback.hostname)) {
+      fallback.protocol = 'https:';
+    }
+    return fallback.href;
+  })();
+const ogImageAlt = truncateMetaText(
+  accessible ? `Invitación de ${metaSubject}` : 'NB Invitaciones',
+  120
+);
+
+if (!accessible || guestPass) {
   Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
 }
 ---
 
 <PublicLayout title={pageTitle} description={pageDescription}>
+  <Fragment slot="head">
+    <link rel="canonical" href={canonicalUrl} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="NB Invitaciones" />
+    <meta property="og:locale" content="es_AR" />
+    <meta property="og:title" content={ogTitle} />
+    <meta property="og:description" content={ogDescription} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:alt" content={ogImageAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={ogTitle} />
+    <meta name="twitter:description" content={ogDescription} />
+    <meta name="twitter:url" content={canonicalUrl} />
+    <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:image:alt" content={ogImageAlt} />
+  </Fragment>
+
   {!accessible || !content ? (
     <section class="relative isolate mx-auto flex min-h-[calc(100vh-5.5rem)] w-full max-w-5xl items-center px-4 py-10 sm:px-6 sm:py-16">
       <div
@@ -263,6 +430,9 @@ if (!accessible) {
       content={content}
       style={style}
       slug={invitation?.slug ?? slug}
+      guest={guest}
+      pass={guestPassCard}
+      courtesyVenueName={courtesyVenueName}
     />
   )}
 </PublicLayout>

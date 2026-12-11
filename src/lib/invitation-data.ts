@@ -1,10 +1,13 @@
 import {
+  DEFAULT_WELCOME_MESSAGE,
   getTemplateMeta,
   type AnimationPreset,
   type FontPreset,
   type InvitationStyleConfig,
   type TemplateKey,
 } from './templates';
+
+export const DEFAULT_MUSIC_TITLE = 'Música de la invitación';
 
 export interface InvitationPhotos {
   cover: string | null;
@@ -55,6 +58,8 @@ const VALID_TEMPLATES: TemplateKey[] = [
   'floral-romantico',
   'colorido-divertido',
   'oscuro-dorado',
+  'editorial',
+  'corporativa',
 ];
 
 export const DEFAULT_PUBLIC_STYLE: InvitationStyleConfig = {
@@ -70,6 +75,10 @@ export const DEFAULT_PUBLIC_STYLE: InvitationStyleConfig = {
     gallery: true,
     extras: true,
     rsvp: true,
+  },
+  welcome_screen: {
+    enabled: false,
+    message: DEFAULT_WELCOME_MESSAGE,
   },
 };
 
@@ -163,6 +172,11 @@ export function normalizeInvitationStyle(raw: unknown): InvitationStyleConfig {
     source.sections && typeof source.sections === 'object'
       ? (source.sections as Record<string, unknown>)
       : {};
+  const welcomeScreen =
+    source.welcome_screen && typeof source.welcome_screen === 'object'
+      ? (source.welcome_screen as Record<string, unknown>)
+      : {};
+  const welcomeMessage = asString(welcomeScreen.message).trim().slice(0, 120);
 
   const template = VALID_TEMPLATES.includes(source.template_key as TemplateKey)
     ? (source.template_key as TemplateKey)
@@ -216,6 +230,10 @@ export function normalizeInvitationStyle(raw: unknown): InvitationStyleConfig {
       gallery: asBoolean(sections.gallery, true),
       extras: asBoolean(sections.extras, true),
       rsvp: asBoolean(sections.rsvp, true),
+    },
+    welcome_screen: {
+      enabled: asBoolean(welcomeScreen.enabled, false),
+      message: welcomeMessage || DEFAULT_WELCOME_MESSAGE,
     },
   };
 }

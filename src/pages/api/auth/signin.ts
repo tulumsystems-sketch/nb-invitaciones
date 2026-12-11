@@ -18,5 +18,5 @@ export const POST: APIRoute = async ({ request, locals, redirect }) => {
     return redirect('/login?error=' + encodeURIComponent(error.message));
   }
 
-  return redirect('/mis-invitaciones');
+  return redirect('/inicio');
 };

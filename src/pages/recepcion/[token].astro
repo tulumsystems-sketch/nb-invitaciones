@@ -1,0 +1,1130 @@
+---
+import ReceptionLayout from '../../layouts/ReceptionLayout.astro';
+import { getSupabaseAdmin } from '../../lib/supabase-admin';
+import {
+  formatEventDate,
+  getEventLabel,
+  normalizeInvitationData,
+} from '../../lib/invitation-data';
+import {
+  normalizeCheckedInCount,
+  type InvitationGuestRow,
+} from '../../lib/guest-passes';
+
+export const prerender = false;
+
+interface InvitationRow {
+  id: string;
+  slug: string;
+  status: string;
+  event_type: string | null;
+  event_date: string | null;
+  data: unknown;
+}
+
+const token = Astro.params.token?.trim() || '';
+const admin = getSupabaseAdmin();
+
+Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+Astro.response.headers.set('Referrer-Policy', 'no-referrer');
+Astro.response.headers.set('Cache-Control', 'no-store');
+
+let invitation: InvitationRow | null = null;
+let guests: InvitationGuestRow[] = [];
+let loadError = '';
+let errorStatus = 404;
+
+if (!token) {
+  loadError = 'Este link de recepción no es válido.';
+} else if (!admin) {
+  errorStatus = 500;
+  loadError = 'La recepción no está disponible en este momento.';
+} else {
+  const { data, error } = await admin
+    .from('invitations')
+    .select('id, slug, status, event_type, event_date, data')
+    .eq('reception_token', token)
+    .maybeSingle();
+
+  if (error) {
+    console.error('[GET /recepcion/[token]] Error invitación:', error.message);
+    errorStatus = 500;
+    loadError = 'No pudimos cargar la recepción.';
+  } else if (!data) {
+    loadError =
+      'Este link de recepción no existe o fue regenerado por los anfitriones.';
+  } else {
+    invitation = data as InvitationRow;
+
+    const { data: guestRows, error: guestsError } = await admin
+      .from('invitation_guests')
+      .select(
+        'id, invitation_id, guest_name, max_guests, checked_in_count, invite_code, notes, checked_in_at, created_at'
+      )
+      .eq('invitation_id', invitation.id)
+      .order('guest_name', { ascending: true });
+
+    if (guestsError) {
+      console.error(
+        '[GET /recepcion/[token]] Error invitados:',
+        guestsError.message
+      );
+      errorStatus = 500;
+      loadError = 'No pudimos cargar la lista de invitados.';
+    } else {
+      guests = (guestRows ?? []) as InvitationGuestRow[];
+    }
+  }
+}
+
+if (!invitation || loadError) {
+  Astro.response.status = errorStatus;
+}
+
+const content = invitation
+  ? normalizeInvitationData(invitation.data, invitation.event_type)
+  : null;
+const eventTitle = content?.title.trim() || 'Evento';
+const eventLabel = content ? getEventLabel(content) : 'Evento';
+const eventDate = content?.event_date || invitation?.event_date || '';
+const formattedEventDate = eventDate ? formatEventDate(eventDate) : '';
+
+const getPassStateLabel = (checkedInCount: number, maxGuests: number) => {
+  if (checkedInCount >= maxGuests) return 'Completo';
+  if (checkedInCount > 0) return 'Parcial';
+  return 'Pendiente';
+};
+
+const guestRecords = guests.map((guest) => {
+  const maxGuests = Math.max(1, Math.trunc(Number(guest.max_guests) || 0));
+  const checkedInCount = normalizeCheckedInCount(
+    Number(guest.checked_in_count) || 0,
+    maxGuests
+  );
+  return {
+    ...guest,
+    maxGuests,
+    checkedInCount,
+    stateLabel: getPassStateLabel(checkedInCount, maxGuests),
+    search: `${guest.guest_name} ${guest.invite_code} ${guest.notes || ''}`
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase(),
+  };
+});
+
+const totalSeats = guestRecords.reduce(
+  (total, guest) => total + guest.maxGuests,
+  0
+);
+const totalCheckedIn = guestRecords.reduce(
+  (total, guest) => total + guest.checkedInCount,
+  0
+);
+const totalRemaining = Math.max(0, totalSeats - totalCheckedIn);
+---
+
+<ReceptionLayout
+  title={
+    invitation ? `Recepción — ${eventTitle}` : 'Recepción — NB Invitaciones'
+  }
+>
+  {!invitation || loadError ? (
+    <main class="flex min-h-screen items-center justify-center p-6">
+      <div class="w-full max-w-md rounded-3xl border border-stone-800 bg-stone-900 p-7 text-center shadow-2xl">
+        <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-amber-500/30 bg-amber-500/10 text-xl text-amber-300">
+          !
+        </span>
+        <h1 class="mt-4 text-xl font-bold tracking-tight text-white">
+          Recepción no disponible
+        </h1>
+        <p class="mt-2 text-sm leading-relaxed text-stone-400">{loadError}</p>
+        <p class="mt-4 text-[11px] leading-relaxed text-stone-500">
+          Pedile a los anfitriones el link de recepción actualizado.
+        </p>
+      </div>
+    </main>
+  ) : (
+    <>
+      <header class="sticky top-0 z-30 border-b border-stone-800 bg-stone-950/95 backdrop-blur">
+        <div class="mx-auto max-w-2xl px-4 pb-4 pt-4 sm:px-5">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-[9px] font-bold uppercase tracking-[0.22em] text-emerald-400">
+                Recepción · NB Invitaciones
+              </p>
+              <h1 class="mt-1 truncate text-lg font-bold tracking-tight text-white">
+                {eventTitle}
+              </h1>
+              <p class="mt-0.5 truncate text-[11px] text-stone-400">
+                {eventLabel}
+                {formattedEventDate ? ` · ${formattedEventDate}` : ''}
+              </p>
+            </div>
+            <span class="shrink-0 rounded-full border border-stone-700 bg-stone-900 px-2.5 py-1 text-[10px] font-semibold text-stone-300">
+              {guestRecords.length}
+              {guestRecords.length === 1 ? ' pase' : ' pases'}
+            </span>
+          </div>
+
+          <div class="mt-3 grid grid-cols-2 gap-2">
+            <div class="rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3 py-2">
+              <p class="text-[9px] font-bold uppercase tracking-[0.14em] text-emerald-300">
+                Ingresaron
+              </p>
+              <p class="mt-0.5 text-sm font-semibold text-white">
+                <span data-total-checked>{totalCheckedIn}</span>
+                <span class="text-stone-500"> de </span>
+                <span data-total-seats>{totalSeats}</span>
+                <span class="text-stone-400"> lugares</span>
+              </p>
+            </div>
+            <div class="rounded-xl border border-stone-800 bg-stone-900 px-3 py-2">
+              <p class="text-[9px] font-bold uppercase tracking-[0.14em] text-stone-400">
+                Por ingresar
+              </p>
+              <p class="mt-0.5 text-sm font-semibold text-white">
+                <span data-total-remaining>{totalRemaining}</span>
+                <span class="text-stone-400"> lugares</span>
+              </p>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="mx-auto max-w-2xl px-4 pb-24 pt-4 sm:px-5">
+        <div
+          class="grid grid-cols-2 gap-2 rounded-2xl border border-stone-800 bg-stone-900 p-1.5"
+          role="tablist"
+          aria-label="Modo de control de ingreso"
+        >
+          <button
+            type="button"
+            data-mode-button="search"
+            aria-selected="true"
+            class="cursor-pointer rounded-xl bg-stone-100 px-3 py-2.5 text-xs font-bold text-stone-900 transition"
+          >
+            Buscar por nombre
+          </button>
+          <button
+            type="button"
+            data-mode-button="scan"
+            aria-selected="false"
+            class="cursor-pointer rounded-xl px-3 py-2.5 text-xs font-bold text-stone-400 transition hover:text-white"
+          >
+            Escanear QR
+          </button>
+        </div>
+
+        <section data-mode-panel="search" class="mt-4">
+          <div class="rounded-3xl border border-stone-800 bg-stone-900 p-4 sm:p-5">
+            <label
+              for="reception-search"
+              class="text-[11px] font-semibold text-stone-300"
+            >
+              Buscar invitado, familia o código
+            </label>
+            <div class="relative mt-1.5">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden="true"
+                class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-500"
+              >
+                <circle
+                  cx="11"
+                  cy="11"
+                  r="6.5"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                ></circle>
+                <path
+                  d="m16 16 4 4"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                ></path>
+              </svg>
+              <input
+                id="reception-search"
+                data-reception-search
+                type="search"
+                autocomplete="off"
+                placeholder="Ej: Familia Gómez o ABC123"
+                class="w-full rounded-xl border border-stone-700 bg-stone-950 py-3 pl-9 pr-10 text-base text-white placeholder:text-stone-500 focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
+              />
+              <button
+                type="button"
+                data-clear-reception-search
+                hidden
+                aria-label="Limpiar búsqueda"
+                class="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-stone-400 transition hover:bg-stone-800 hover:text-white"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div class="mt-2 flex items-center justify-between gap-2">
+              <p
+                class="text-[11px] text-stone-500"
+                data-search-count
+                aria-live="polite"
+              >
+                {guestRecords.length}
+                {guestRecords.length === 1 ? ' pase' : ' pases'}
+              </p>
+              <p class="text-[10px] text-stone-600">
+                Tocá un pase para registrar el ingreso.
+              </p>
+            </div>
+          </div>
+
+          <ul class="mt-3 space-y-2" data-guest-list>
+            {guestRecords.map((guest) => (
+              <li>
+                <button
+                  type="button"
+                  data-guest-row
+                  data-guest-id={guest.id}
+                  data-guest-name={guest.guest_name}
+                  data-guest-code={guest.invite_code}
+                  data-guest-max={guest.maxGuests}
+                  data-guest-checked={guest.checkedInCount}
+                  data-guest-notes={guest.notes || ''}
+                  data-search={guest.search}
+                  class="flex w-full items-center justify-between gap-3 rounded-2xl border border-stone-800 bg-stone-900 px-4 py-3.5 text-left transition hover:border-stone-600 active:scale-[0.99]"
+                >
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate text-sm font-semibold text-white">
+                      {guest.guest_name}
+                    </span>
+                    <span class="mt-0.5 block truncate font-mono text-[10px] uppercase tracking-wider text-stone-500">
+                      {guest.invite_code}
+                      {guest.notes ? ` · ${guest.notes}` : ''}
+                    </span>
+                  </span>
+                  <span class="shrink-0 text-right">
+                    <span
+                      data-row-status
+                      class={`block text-[10px] font-semibold ${
+                        guest.checkedInCount >= guest.maxGuests
+                          ? 'text-stone-400'
+                          : guest.checkedInCount > 0
+                            ? 'text-amber-300'
+                            : 'text-emerald-300'
+                      }`}
+                    >
+                      {guest.stateLabel}
+                    </span>
+                    <span
+                      data-row-count
+                      class="mt-1 block text-lg font-bold tabular-nums text-white"
+                    >
+                      {guest.checkedInCount}{' '}
+                      <span class="text-xs font-medium text-stone-500">
+                        / {guest.maxGuests}
+                      </span>
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+
+          <div
+            data-search-empty
+            hidden
+            class="mt-3 rounded-2xl border border-stone-800 bg-stone-900 px-5 py-10 text-center"
+          >
+            <p class="text-sm font-semibold text-white">
+              No encontramos ese pase.
+            </p>
+            <p class="mt-1 text-xs text-stone-400">
+              Probá con otro nombre, el código del pase o limpiá la búsqueda.
+            </p>
+            <button
+              type="button"
+              data-clear-reception-search
+              class="mt-4 cursor-pointer rounded-xl border border-stone-700 bg-stone-950 px-4 py-2 text-xs font-semibold text-stone-200 transition hover:border-stone-500"
+            >
+              Limpiar búsqueda
+            </button>
+          </div>
+
+          {guestRecords.length === 0 && (
+            <div class="mt-3 rounded-2xl border border-stone-800 bg-stone-900 px-5 py-10 text-center">
+              <p class="text-sm font-semibold text-white">
+                Todavía no hay pases cargados.
+              </p>
+              <p class="mt-1 text-xs text-stone-400">
+                Pedile a los anfitriones que carguen la lista de invitados.
+              </p>
+            </div>
+          )}
+        </section>
+
+        <section data-mode-panel="scan" hidden class="mt-4">
+          <div class="rounded-3xl border border-stone-800 bg-stone-900 p-4 sm:p-5">
+            <p class="text-[11px] font-semibold text-stone-300">
+              Escanear el QR del pase
+            </p>
+            <p class="mt-1 text-xs leading-relaxed text-stone-500">
+              Apuntá la cámara al código QR de la invitación. Si la cámara no
+              está disponible, usá la búsqueda por nombre.
+            </p>
+
+            <div class="relative mt-3 aspect-square overflow-hidden rounded-2xl border border-stone-800 bg-black">
+              <video
+                data-qr-video
+                class="h-full w-full object-cover"
+                playsinline
+                muted
+              ></video>
+              <div
+                aria-hidden="true"
+                class="pointer-events-none absolute inset-8 rounded-2xl border-2 border-emerald-400/80 shadow-[0_0_0_999px_rgba(0,0,0,0.45)]"
+              ></div>
+              <div
+                data-scan-placeholder
+                class="absolute inset-0 flex items-center justify-center bg-stone-950"
+              >
+                <div class="px-8 text-center">
+                  <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-stone-700 bg-stone-900 text-xl text-stone-400">
+                    ⌗
+                  </span>
+                  <p class="mt-3 text-xs text-stone-400">
+                    La cámara se activa con el botón de abajo.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-3 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                data-scan-start
+                class="cursor-pointer rounded-xl bg-emerald-600 px-4 py-3 text-xs font-bold text-white transition hover:bg-emerald-500 disabled:cursor-wait disabled:opacity-60"
+              >
+                Activar cámara
+              </button>
+              <button
+                type="button"
+                data-scan-stop
+                hidden
+                class="cursor-pointer rounded-xl border border-stone-700 bg-stone-950 px-4 py-3 text-xs font-bold text-stone-200 transition hover:border-stone-500"
+              >
+                Detener cámara
+              </button>
+            </div>
+
+            <p
+              data-scan-status
+              class="mt-3 text-xs font-medium text-stone-400"
+              role="status"
+              aria-live="polite"
+            ></p>
+            <div
+              data-scan-fallback
+              hidden
+              class="mt-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs leading-relaxed text-amber-200"
+            >
+              No pudimos usar la cámara en este dispositivo o navegador. Podés
+              registrar el ingreso desde la búsqueda por nombre.
+              <button
+                type="button"
+                data-go-search
+                class="mt-3 block cursor-pointer rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-[11px] font-bold text-amber-100 transition hover:bg-amber-400/20"
+              >
+                Ir a búsqueda por nombre
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <div
+        data-guest-modal
+        hidden
+        class="fixed inset-0 z-50 flex items-end justify-center bg-stone-950/80 p-0 backdrop-blur-sm sm:items-center sm:p-5"
+      >
+        <button
+          type="button"
+          data-close-guest-modal
+          aria-label="Cerrar"
+          class="absolute inset-0 cursor-default"
+        ></button>
+
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="reception-card-title"
+          class="relative max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-stone-700 bg-stone-900 p-5 shadow-2xl sm:rounded-3xl sm:p-6"
+        >
+          <button
+            type="button"
+            data-close-guest-modal
+            aria-label="Cerrar pase"
+            class="absolute right-3 top-3 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-stone-700 bg-stone-950 text-stone-400 transition hover:text-white"
+          >
+            ✕
+          </button>
+
+          <p class="text-[9px] font-bold uppercase tracking-[0.22em] text-emerald-400">
+            Pase de acceso
+          </p>
+          <h2
+            id="reception-card-title"
+            data-card-name
+            class="mt-1 pr-10 text-2xl font-bold leading-tight tracking-tight text-white"
+          ></h2>
+          <p
+            data-card-status
+            class="mt-2 text-xs font-semibold text-stone-300"
+          ></p>
+
+          <div class="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-stone-800 bg-stone-950 px-4 py-3">
+            <div>
+              <p class="text-[9px] font-bold uppercase tracking-[0.16em] text-stone-500">
+                Código
+              </p>
+              <p
+                data-card-code
+                class="mt-0.5 font-mono text-sm font-bold tracking-wider text-white"
+              ></p>
+            </div>
+            <div class="text-right">
+              <p class="text-[9px] font-bold uppercase tracking-[0.16em] text-stone-500">
+                Ingresaron
+              </p>
+              <p class="mt-0.5 text-2xl font-bold tabular-nums text-white">
+                <span data-card-checked>0</span>
+                <span class="text-sm font-medium text-stone-500">
+                  / <span data-card-max>0</span>
+                </span>
+              </p>
+            </div>
+          </div>
+
+          <p
+            data-card-notes
+            hidden
+            class="mt-3 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-100"
+          ></p>
+
+          <div class="mt-4 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              data-checkin-add="1"
+              class="cursor-pointer rounded-xl bg-emerald-600 px-4 py-3.5 text-sm font-bold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              +1 ingreso
+            </button>
+            <button
+              type="button"
+              data-checkin-all
+              class="cursor-pointer rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3.5 text-sm font-bold text-emerald-200 transition hover:bg-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Ingresar todos
+            </button>
+          </div>
+
+          <div class="mt-2 grid grid-cols-[auto_1fr_auto] gap-2">
+            <button
+              type="button"
+              data-checkin-add="-1"
+              aria-label="Restar un ingreso"
+              title="Corregir un ingreso de más"
+              class="cursor-pointer rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-3 text-sm font-bold text-red-200 transition hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              −1
+            </button>
+            <select
+              data-card-count
+              aria-label="Cantidad exacta a ingresar"
+              class="min-w-0 rounded-xl border border-stone-700 bg-stone-950 px-3 py-3 text-sm text-white focus:border-emerald-500 focus:outline-none"
+            ></select>
+            <button
+              type="button"
+              data-checkin-selected
+              class="shrink-0 cursor-pointer rounded-xl border border-stone-700 bg-stone-950 px-4 py-3 text-xs font-bold text-stone-200 transition hover:border-stone-500 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Registrar
+            </button>
+          </div>
+
+          <p
+            data-card-message
+            class="mt-3 min-h-4 text-xs font-medium"
+            role="status"
+            aria-live="polite"
+          ></p>
+        </div>
+      </div>
+
+      <script>
+        import { extractInviteCodeFromScan } from '../../lib/guest-passes';
+
+        type QrScannerInstance = import('qr-scanner').default;
+
+        interface GuestData {
+          id: string;
+          name: string;
+          code: string;
+          max: number;
+          checked: number;
+          notes: string;
+        }
+
+        const searchInput = document.querySelector<HTMLInputElement>(
+          '[data-reception-search]'
+        );
+        const clearSearchButtons = Array.from(
+          document.querySelectorAll<HTMLButtonElement>(
+            '[data-clear-reception-search]'
+          )
+        );
+        const rows = Array.from(
+          document.querySelectorAll<HTMLButtonElement>('[data-guest-row]')
+        );
+        const searchCount = document.querySelector<HTMLElement>(
+          '[data-search-count]'
+        );
+        const searchEmpty = document.querySelector<HTMLElement>(
+          '[data-search-empty]'
+        );
+        const modeButtons = Array.from(
+          document.querySelectorAll<HTMLButtonElement>('[data-mode-button]')
+        );
+        const modePanels = Array.from(
+          document.querySelectorAll<HTMLElement>('[data-mode-panel]')
+        );
+        const modal = document.querySelector<HTMLElement>('[data-guest-modal]');
+        const closeModalButtons = Array.from(
+          document.querySelectorAll<HTMLButtonElement>(
+            '[data-close-guest-modal]'
+          )
+        );
+        const cardName =
+          document.querySelector<HTMLElement>('[data-card-name]');
+        const cardStatus =
+          document.querySelector<HTMLElement>('[data-card-status]');
+        const cardCode =
+          document.querySelector<HTMLElement>('[data-card-code]');
+        const cardChecked = document.querySelector<HTMLElement>(
+          '[data-card-checked]'
+        );
+        const cardMax = document.querySelector<HTMLElement>('[data-card-max]');
+        const cardNotes =
+          document.querySelector<HTMLElement>('[data-card-notes]');
+        const cardCount =
+          document.querySelector<HTMLSelectElement>('[data-card-count]');
+        const cardMessage = document.querySelector<HTMLElement>(
+          '[data-card-message]'
+        );
+        const addOneButton = document.querySelector<HTMLButtonElement>(
+          '[data-checkin-add="1"]'
+        );
+        const subtractOneButton = document.querySelector<HTMLButtonElement>(
+          '[data-checkin-add="-1"]'
+        );
+        const addAllButton =
+          document.querySelector<HTMLButtonElement>('[data-checkin-all]');
+        const addSelectedButton = document.querySelector<HTMLButtonElement>(
+          '[data-checkin-selected]'
+        );
+        const totalCheckedEl = document.querySelector<HTMLElement>(
+          '[data-total-checked]'
+        );
+        const totalSeatsEl =
+          document.querySelector<HTMLElement>('[data-total-seats]');
+        const totalRemainingEl = document.querySelector<HTMLElement>(
+          '[data-total-remaining]'
+        );
+        const scanVideo =
+          document.querySelector<HTMLVideoElement>('[data-qr-video]');
+        const scanPlaceholder = document.querySelector<HTMLElement>(
+          '[data-scan-placeholder]'
+        );
+        const scanStatus =
+          document.querySelector<HTMLElement>('[data-scan-status]');
+        const scanFallback = document.querySelector<HTMLElement>(
+          '[data-scan-fallback]'
+        );
+        const scanStart =
+          document.querySelector<HTMLButtonElement>('[data-scan-start]');
+        const scanStop =
+          document.querySelector<HTMLButtonElement>('[data-scan-stop]');
+        const goSearch =
+          document.querySelector<HTMLButtonElement>('[data-go-search]');
+
+        const guests = new Map<string, GuestData>();
+        const rowsById = new Map<string, HTMLButtonElement>();
+        const rowsByCode = new Map<string, HTMLButtonElement>();
+        let activeGuest: GuestData | null = null;
+        let scanner: QrScannerInstance | null = null;
+        let scannerStarting = false;
+        let totalSeats = Number(totalSeatsEl?.textContent || 0);
+        let totalChecked = Number(totalCheckedEl?.textContent || 0);
+
+        const normalize = (value: string) =>
+          value
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase();
+
+        const getStateLabel = (checked: number, max: number) => {
+          if (checked >= max) return 'Completo';
+          if (checked > 0) return 'Parcial';
+          return 'Pendiente';
+        };
+
+        const statusText = (checked: number, max: number) => {
+          if (checked >= max) {
+            return 'Completo · todos los lugares ingresaron';
+          }
+          if (checked === 0) {
+            return `Pendiente · válido para ${max} ${
+              max === 1 ? 'persona' : 'personas'
+            }`;
+          }
+          return `Parcial · ${checked} de ${max} ingresaron`;
+        };
+
+        const updateTotals = () => {
+          const checked = Array.from(guests.values()).reduce(
+            (sum, guest) => sum + guest.checked,
+            0
+          );
+          totalChecked = checked;
+          const remaining = Math.max(0, totalSeats - checked);
+          if (totalCheckedEl) totalCheckedEl.textContent = String(checked);
+          if (totalSeatsEl) totalSeatsEl.textContent = String(totalSeats);
+          if (totalRemainingEl) {
+            totalRemainingEl.textContent = String(remaining);
+          }
+        };
+
+        const updateRow = (guest: GuestData) => {
+          const row = rowsById.get(guest.id);
+          if (!row) return;
+          row.dataset.guestChecked = String(guest.checked);
+          const count = row.querySelector<HTMLElement>('[data-row-count]');
+          const status = row.querySelector<HTMLElement>('[data-row-status]');
+          if (count) {
+            count.innerHTML = `${guest.checked} <span class="text-xs font-medium text-stone-500">/ ${guest.max}</span>`;
+          }
+          if (status) {
+            status.textContent = getStateLabel(guest.checked, guest.max);
+            status.className =
+              guest.checked >= guest.max
+                ? 'block text-[10px] font-semibold text-stone-400'
+                : guest.checked > 0
+                  ? 'block text-[10px] font-semibold text-amber-300'
+                  : 'block text-[10px] font-semibold text-emerald-300';
+          }
+        };
+
+        const updateCard = () => {
+          if (!activeGuest) return;
+          if (cardName) cardName.textContent = activeGuest.name;
+          if (cardStatus) {
+            cardStatus.textContent = statusText(
+              activeGuest.checked,
+              activeGuest.max
+            );
+          }
+          if (cardCode) cardCode.textContent = activeGuest.code;
+          if (cardChecked)
+            cardChecked.textContent = String(activeGuest.checked);
+          if (cardMax) cardMax.textContent = String(activeGuest.max);
+
+          const remaining = Math.max(0, activeGuest.max - activeGuest.checked);
+          if (cardNotes) {
+            cardNotes.textContent = activeGuest.notes;
+            cardNotes.hidden = !activeGuest.notes;
+          }
+          if (cardCount) {
+            cardCount.innerHTML = '';
+            if (remaining === 0) {
+              const option = document.createElement('option');
+              option.value = '0';
+              option.textContent = 'Pase completo';
+              cardCount.appendChild(option);
+              cardCount.disabled = true;
+            } else {
+              for (let count = 1; count <= remaining; count += 1) {
+                const option = document.createElement('option');
+                option.value = String(count);
+                option.textContent =
+                  count === 1
+                    ? 'Ingresar 1 persona'
+                    : `Ingresar ${count} personas`;
+                cardCount.appendChild(option);
+              }
+              cardCount.disabled = false;
+            }
+          }
+
+          if (addOneButton) addOneButton.disabled = remaining === 0;
+          if (subtractOneButton) {
+            subtractOneButton.disabled = activeGuest.checked === 0;
+          }
+          if (addAllButton) {
+            addAllButton.disabled = remaining === 0;
+            addAllButton.textContent =
+              remaining === 1
+                ? 'Ingresar 1 persona'
+                : `Ingresar todos (${remaining})`;
+          }
+          if (addSelectedButton) addSelectedButton.disabled = remaining === 0;
+        };
+
+        const openCard = (guest: GuestData) => {
+          activeGuest = guest;
+          if (cardMessage) {
+            cardMessage.textContent = '';
+            cardMessage.className = 'mt-3 min-h-4 text-xs font-medium';
+          }
+          updateCard();
+          if (modal) {
+            modal.hidden = false;
+            document.body.style.overflow = 'hidden';
+          }
+        };
+
+        const closeCard = () => {
+          if (modal) modal.hidden = true;
+          document.body.style.overflow = '';
+          activeGuest = null;
+          searchInput?.focus({ preventScroll: true });
+        };
+
+        const applySearch = () => {
+          const query = normalize(searchInput?.value.trim() || '');
+          let visible = 0;
+
+          rows.forEach((row) => {
+            const matches =
+              !query || (row.dataset.search || '').includes(query);
+            row.closest('li')!.hidden = !matches;
+            if (matches) visible += 1;
+          });
+
+          if (clearSearchButtons[0]) {
+            clearSearchButtons[0].hidden = query.length === 0;
+          }
+          if (searchEmpty)
+            searchEmpty.hidden = visible !== 0 || rows.length === 0;
+          if (searchCount) {
+            searchCount.textContent =
+              visible === rows.length
+                ? `${rows.length} ${rows.length === 1 ? 'pase' : 'pases'}`
+                : `Mostrando ${visible} de ${rows.length}`;
+          }
+        };
+
+        const clearSearch = () => {
+          if (!searchInput) return;
+          searchInput.value = '';
+          applySearch();
+          searchInput.focus();
+        };
+
+        searchInput?.addEventListener('input', applySearch);
+        clearSearchButtons.forEach((button) =>
+          button.addEventListener('click', clearSearch)
+        );
+
+        rows.forEach((row) => {
+          const guest: GuestData = {
+            id: row.dataset.guestId || '',
+            name: row.dataset.guestName || '',
+            code: row.dataset.guestCode || '',
+            max: Number(row.dataset.guestMax || 0),
+            checked: Number(row.dataset.guestChecked || 0),
+            notes: row.dataset.guestNotes || '',
+          };
+          if (!guest.id) return;
+          guests.set(guest.id, guest);
+          rowsById.set(guest.id, row);
+          rowsByCode.set(guest.code.toUpperCase(), row);
+          row.addEventListener('click', () => openCard(guest));
+        });
+
+        closeModalButtons.forEach((button) =>
+          button.addEventListener('click', closeCard)
+        );
+        document.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape' && modal && !modal.hidden) closeCard();
+        });
+
+        const setMode = (mode: 'search' | 'scan') => {
+          modeButtons.forEach((button) => {
+            const active = button.dataset.modeButton === mode;
+            button.className = active
+              ? 'cursor-pointer rounded-xl bg-stone-100 px-3 py-2.5 text-xs font-bold text-stone-900 transition'
+              : 'cursor-pointer rounded-xl px-3 py-2.5 text-xs font-bold text-stone-400 transition hover:text-white';
+            button.setAttribute('aria-selected', String(active));
+          });
+          modePanels.forEach((panel) => {
+            panel.hidden = panel.dataset.modePanel !== mode;
+          });
+          if (mode === 'search') {
+            stopScanner();
+            window.setTimeout(
+              () => searchInput?.focus({ preventScroll: true }),
+              50
+            );
+          }
+        };
+
+        modeButtons.forEach((button) => {
+          button.addEventListener('click', () =>
+            setMode(button.dataset.modeButton === 'scan' ? 'scan' : 'search')
+          );
+        });
+        goSearch?.addEventListener('click', () => setMode('search'));
+
+        const registerCheckIn = async (
+          guest: GuestData,
+          payload: { add?: number; checkedInCount?: number }
+        ) => {
+          if (!activeGuest) return;
+          const previousChecked = guest.checked;
+          const buttons = [
+            addOneButton,
+            subtractOneButton,
+            addAllButton,
+            addSelectedButton,
+          ];
+          buttons.forEach((button) => {
+            if (button) button.disabled = true;
+          });
+          if (cardMessage) {
+            cardMessage.textContent = 'Registrando ingreso...';
+            cardMessage.className =
+              'mt-3 min-h-4 text-xs font-medium text-stone-400';
+          }
+
+          try {
+            const response = await fetch(
+              `/api/reception/${encodeURIComponent(window.location.pathname.split('/')[2] || '')}/check-in`,
+              {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ guestId: guest.id, ...payload }),
+              }
+            );
+            const result = (await response.json()) as {
+              ok?: boolean;
+              error?: string;
+              guest?: {
+                checked_in_count: number;
+                max_guests: number;
+              };
+              totals?: {
+                maxGuests?: number;
+                checkedIn?: number;
+              };
+            };
+
+            if (!response.ok || !result.ok || !result.guest) {
+              if (result.guest) {
+                guest.checked = Number(result.guest.checked_in_count) || 0;
+                guest.max = Number(result.guest.max_guests) || guest.max;
+                updateRow(guest);
+                if (typeof result.totals?.maxGuests === 'number') {
+                  totalSeats = result.totals.maxGuests;
+                }
+                if (typeof result.totals?.checkedIn === 'number') {
+                  totalChecked = result.totals.checkedIn;
+                  if (totalCheckedEl) {
+                    totalCheckedEl.textContent = String(totalChecked);
+                  }
+                  if (totalSeatsEl) {
+                    totalSeatsEl.textContent = String(totalSeats);
+                  }
+                  if (totalRemainingEl) {
+                    totalRemainingEl.textContent = String(
+                      Math.max(0, totalSeats - totalChecked)
+                    );
+                  }
+                }
+              }
+              if (cardMessage) {
+                cardMessage.textContent =
+                  result.error || 'No pudimos registrar el ingreso.';
+                cardMessage.className =
+                  'mt-3 min-h-4 text-xs font-medium text-red-300';
+              }
+              updateCard();
+              return;
+            }
+
+            guest.checked = Number(result.guest.checked_in_count) || 0;
+            guest.max = Number(result.guest.max_guests) || guest.max;
+            if (typeof result.totals?.maxGuests === 'number') {
+              totalSeats = result.totals.maxGuests;
+            }
+
+            updateRow(guest);
+
+            if (typeof result.totals?.checkedIn === 'number') {
+              totalChecked = result.totals.checkedIn;
+              if (totalCheckedEl) {
+                totalCheckedEl.textContent = String(totalChecked);
+              }
+              if (totalSeatsEl) totalSeatsEl.textContent = String(totalSeats);
+              if (totalRemainingEl) {
+                totalRemainingEl.textContent = String(
+                  Math.max(0, totalSeats - totalChecked)
+                );
+              }
+            } else {
+              updateTotals();
+            }
+
+            updateCard();
+
+            if (cardMessage) {
+              const delta = guest.checked - previousChecked;
+              cardMessage.textContent =
+                delta < 0
+                  ? 'Ingreso corregido.'
+                  : guest.checked >= guest.max
+                    ? 'Pase completo. Todos los lugares ingresaron.'
+                    : 'Ingreso registrado.';
+              cardMessage.className =
+                'mt-3 min-h-4 text-xs font-semibold text-emerald-300';
+            }
+          } catch {
+            if (cardMessage) {
+              cardMessage.textContent =
+                'Error de conexión. Intentá nuevamente.';
+              cardMessage.className =
+                'mt-3 min-h-4 text-xs font-medium text-red-300';
+            }
+            updateCard();
+          }
+        };
+
+        addOneButton?.addEventListener('click', () => {
+          if (activeGuest) registerCheckIn(activeGuest, { add: 1 });
+        });
+
+        subtractOneButton?.addEventListener('click', () => {
+          if (activeGuest && activeGuest.checked > 0) {
+            registerCheckIn(activeGuest, { add: -1 });
+          }
+        });
+
+        addAllButton?.addEventListener('click', () => {
+          if (!activeGuest) return;
+          const remaining = Math.max(0, activeGuest.max - activeGuest.checked);
+          if (remaining > 0) registerCheckIn(activeGuest, { add: remaining });
+        });
+
+        addSelectedButton?.addEventListener('click', () => {
+          if (!activeGuest || !cardCount) return;
+          const add = Number(cardCount.value);
+          if (Number.isFinite(add) && add > 0) {
+            registerCheckIn(activeGuest, { add });
+          }
+        });
+
+        const stopScanner = () => {
+          scanner?.stop();
+          if (scanPlaceholder) scanPlaceholder.hidden = false;
+          if (scanStop) scanStop.hidden = true;
+          if (scanStart) scanStart.hidden = false;
+        };
+
+        const showScanFallback = (message: string) => {
+          scanner?.stop();
+          if (scanStatus) scanStatus.textContent = message;
+          if (scanFallback) scanFallback.hidden = false;
+          if (scanPlaceholder) scanPlaceholder.hidden = false;
+          if (scanStop) scanStop.hidden = true;
+          if (scanStart) scanStart.hidden = false;
+        };
+
+        const handleScan = (raw: string) => {
+          const code = extractInviteCodeFromScan(raw);
+          const row = rowsByCode.get(code);
+          if (!row) {
+            if (scanStatus) {
+              scanStatus.textContent = `No encontramos un pase con el código ${code || 'leído'}.`;
+              scanStatus.className = 'mt-3 text-xs font-medium text-red-300';
+            }
+            return;
+          }
+
+          const guest = guests.get(row.dataset.guestId || '');
+          if (!guest) return;
+          if (scanStatus) {
+            scanStatus.textContent = `Pase encontrado: ${guest.name}.`;
+            scanStatus.className = 'mt-3 text-xs font-medium text-emerald-300';
+          }
+          stopScanner();
+          openCard(guest);
+        };
+
+        scanStart?.addEventListener('click', async () => {
+          if (scannerStarting || !scanVideo) return;
+          scannerStarting = true;
+          scanStart.disabled = true;
+          if (scanFallback) scanFallback.hidden = true;
+          if (scanStatus) {
+            scanStatus.textContent = 'Solicitando permiso de cámara...';
+            scanStatus.className = 'mt-3 text-xs font-medium text-stone-400';
+          }
+
+          try {
+            const module = await import('qr-scanner');
+            const QrScanner = module.default;
+
+            if (!scanner) {
+              scanner = new QrScanner(
+                scanVideo,
+                (result) => handleScan(result.data),
+                {
+                  preferredCamera: 'environment',
+                  maxScansPerSecond: 5,
+                  highlightScanRegion: true,
+                  highlightCodeOutline: true,
+                  returnDetailedScanResult: true,
+                }
+              );
+            }
+
+            await scanner.start();
+            if (scanPlaceholder) scanPlaceholder.hidden = true;
+            if (scanStop) scanStop.hidden = false;
+            if (scanStart) scanStart.hidden = true;
+            if (scanStatus) {
+              scanStatus.textContent =
+                'Cámara activa. Apuntá al código QR del pase.';
+              scanStatus.className =
+                'mt-3 text-xs font-medium text-emerald-300';
+            }
+          } catch {
+            showScanFallback(
+              'No pudimos acceder a la cámara. Revisá los permisos o usá la búsqueda por nombre.'
+            );
+          } finally {
+            scannerStarting = false;
+            if (scanStart) scanStart.disabled = false;
+          }
+        });
+
+        scanStop?.addEventListener('click', stopScanner);
+
+        window.addEventListener('pagehide', () => {
+          scanner?.destroy();
+          scanner = null;
+        });
+      </script>
+    </>
+  )}
+</ReceptionLayout>

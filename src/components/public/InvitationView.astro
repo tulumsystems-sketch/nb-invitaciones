@@ -1,6 +1,7 @@
 ---
 import RsvpForm from './RsvpForm';
 import {
+  DEFAULT_MUSIC_TITLE,
   extractYouTubeId,
   formatEventDate,
   formatRsvpDeadline,
@@ -9,10 +10,21 @@ import {
   getSafeHttpUrl,
   type InvitationContent,
 } from '../../lib/invitation-data';
+import { getCountdownMessage, getCountdownState } from '../../lib/countdown';
 import {
+  passesRemainingText,
+  type GuestPassCard,
+} from '../../lib/guest-passes';
+import {
+  DEFAULT_WELCOME_MESSAGE,
   getTemplateTheme,
   type InvitationStyleConfig,
 } from '../../lib/templates';
+
+interface GuestInfo {
+  name: string;
+  seats?: number;
+}
 
 interface Props {
   content: InvitationContent;
@@ -20,9 +32,21 @@ interface Props {
   slug: string;
   preview?: boolean;
   demo?: boolean;
+  guest?: GuestInfo | null;
+  pass?: GuestPassCard | null;
+  courtesyVenueName?: string | null;
 }
 
-const { content, style, slug, preview = false, demo = false } = Astro.props;
+const {
+  content,
+  style,
+  slug,
+  preview = false,
+  demo = false,
+  guest = null,
+  pass = null,
+  courtesyVenueName = '',
+} = Astro.props;
 
 const eventLabel = getEventLabel(content);
 const displayTitle = content.title.trim() || 'Nuestra celebración';
@@ -30,7 +54,29 @@ const fontFamily = getFontFamily(style.font_preset);
 const theme = getTemplateTheme(style);
 const accentColor = theme.accent;
 const isColorful = theme.key === 'colorido-divertido';
-const styleVars = `--nb-page:${theme.pageTint};--nb-surface:${theme.surface};--nb-card:${theme.card};--nb-soft:${theme.soft};--nb-ink:${theme.ink};--nb-muted:${theme.muted};--nb-line:${theme.line};--nb-primary:${theme.primary};--nb-accent:${theme.accent};--nb-on-primary:${theme.onPrimary};--nb-on-accent:${theme.onAccent};`;
+const isClassic = theme.key === 'clasico-elegante';
+const isDark = theme.key === 'oscuro-dorado';
+const isEditorial = theme.key === 'editorial';
+const isCorporate = theme.key === 'corporativa';
+const layoutClass = `nb-layout-${theme.key}`;
+const styleVars = `--nb-page:${theme.pageTint};--nb-surface:${theme.surface};--nb-card:${theme.card};--nb-soft:${theme.soft};--nb-ink:${theme.ink};--nb-muted:${theme.muted};--nb-line:${theme.line};--nb-primary:${theme.primary};--nb-accent:${theme.accent};--nb-on-primary:${theme.onPrimary};--nb-on-accent:${theme.onAccent};--nb-radius:${theme.radius};`;
+
+const welcomeScreen = style.welcome_screen;
+const showWelcomeScreen = welcomeScreen.enabled;
+const welcomeMessage = welcomeScreen.message || DEFAULT_WELCOME_MESSAGE;
+const guestName = guest?.name.trim() || '';
+const guestSeats =
+  typeof guest?.seats === 'number' &&
+  Number.isFinite(guest.seats) &&
+  guest.seats > 0
+    ? Math.min(Math.trunc(guest.seats), 50)
+    : null;
+
+const passStatus = pass
+  ? passesRemainingText(pass.maxGuests, pass.checkedInCount)
+  : '';
+const passComplete = pass ? pass.checkedInCount >= pass.maxGuests : false;
+const passStarted = pass ? pass.checkedInCount > 0 : false;
 
 const isWedding = content.event_type === 'casamiento';
 const isQuince = content.event_type === 'quince';
@@ -44,16 +90,25 @@ const galleryUrls = content.photos.gallery
   .filter((url): url is string => Boolean(url));
 const closingUrl = getSafeHttpUrl(content.photos.closing || '');
 
+const titleWords = displayTitle.split(/\s+/).filter(Boolean);
+const monogram =
+  titleWords.length > 1
+    ? `${titleWords[0].charAt(0)} & ${titleWords[titleWords.length - 1].charAt(0)}`
+    : titleWords[0]?.charAt(0) || 'NB';
+const editorialStoryUrl = galleryUrls[0] || closingUrl || null;
+
 const music = content.music;
 const audioUrl = getSafeHttpUrl(content.music.trackUrl);
 const hasLibraryAudio = music.mode === 'library' && Boolean(audioUrl);
 const youtubeId =
   music.mode === 'youtube' ? extractYouTubeId(music.youtubeUrl) : null;
 const hasMusic = hasLibraryAudio || Boolean(youtubeId);
-const musicLabel =
-  music.mode === 'youtube'
-    ? 'Tema en YouTube'
-    : music.trackTitle || 'Música de la invitación';
+const musicTitle = music.trackTitle.trim() || DEFAULT_MUSIC_TITLE;
+
+const countdown = content.enable_countdown
+  ? getCountdownState(content.event_date)
+  : null;
+const showCountdown = Boolean(countdown);
 
 const heroKicker = isWedding
   ? 'Nos casamos'
@@ -387,23 +442,111 @@ const galleryTileClass = (index: number, total: number): string => {
     }}
   ></div>
 
+  {showWelcomeScreen && (
+    <div
+      data-welcome-screen
+      data-template={style.template_key}
+      class={`nb-welcome${preview ? ' nb-welcome--embedded' : ''}`}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="nb-welcome-title"
+      style={`font-family:${fontFamily};`}
+    >
+      <div class="nb-welcome-card">
+        <span aria-hidden="true" class="nb-welcome-ornament">
+          {theme.ornament}
+        </span>
+        <p class="nb-welcome-kicker">{eventLabel} · NB Invitaciones</p>
+        <p class="nb-welcome-message">{welcomeMessage}</p>
+        <h2 id="nb-welcome-title" class="nb-welcome-title">
+          {displayTitle}
+        </h2>
+        {content.parents_or_hosts && (
+          <p class="nb-welcome-hosts">{content.parents_or_hosts}</p>
+        )}
+
+        {guestName ? (
+          <div class="nb-welcome-guest">
+            <p class="nb-welcome-guest-label">Invitación para</p>
+            <p class="nb-welcome-guest-name">{guestName}</p>
+            {guestSeats && (
+              <div class="nb-welcome-seats">
+                <span class="nb-welcome-seats-badge">
+                  Válido para {guestSeats}{' '}
+                  {guestSeats === 1 ? 'persona' : 'personas'}
+                </span>
+                {guestSeats > 1 && (
+                  <p class="nb-welcome-seats-note">
+                    Invitado + {guestSeats - 1}{' '}
+                    {guestSeats - 1 === 1 ? 'acompañante' : 'acompañantes'}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div class="nb-welcome-general">
+            <p class="nb-welcome-general-text">
+              Te esperamos para compartir este momento.
+            </p>
+          </div>
+        )}
+
+        <button
+          type="button"
+          data-welcome-open
+          class="nb-welcome-open nb-button"
+        >
+          Abrir invitación
+        </button>
+        <p class="nb-welcome-foot">Una invitación de NB Invitaciones</p>
+      </div>
+    </div>
+  )}
+
+  {showWelcomeScreen && (
+    <noscript>
+      <style is:inline>
+        [data-welcome-screen] {
+          display: none !important;
+        }
+      </style>
+    </noscript>
+  )}
+
   <article
     data-invitation
     data-animation={style.animation}
     data-template={style.template_key}
-    class="nb-invitation relative mx-auto max-w-3xl overflow-hidden border border-[color:var(--nb-line)] text-[color:var(--nb-ink)] shadow-[0_30px_80px_-50px_rgba(28,25,23,0.45)]"
+    class={`nb-invitation ${layoutClass} relative mx-auto max-w-3xl overflow-hidden border border-[color:var(--nb-line)] text-[color:var(--nb-ink)] shadow-[0_30px_80px_-50px_rgba(28,25,23,0.45)]`}
     style={`font-family:${fontFamily};background-color:${theme.surface};background-image:${theme.pattern || 'none'};background-size:${theme.patternSize};border-top-width:${isColorful ? '4px' : '1px'};border-top-color:${isColorful ? theme.accent : theme.line};`}
   >
     {hasMusic && (
-      <div data-nb-animate class="nb-music">
-        <span class="min-w-0 truncate">♪ {musicLabel}</span>
+      <div data-nb-animate data-music-player class="nb-player">
+        <span class="nb-player-art" aria-hidden="true">
+          <span class="nb-player-eq" data-music-bars>
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+          </span>
+        </span>
+        <div class="nb-player-copy">
+          <p class="nb-player-kicker">Música</p>
+          <p class="nb-player-title" data-music-title>
+            {musicTitle}
+          </p>
+        </div>
         <button
           type="button"
           data-music-toggle
           data-music-type={youtubeId ? 'youtube' : 'audio'}
-          class="nb-button shrink-0 px-3 py-1 text-[0.65rem]"
+          data-music-playing="false"
+          aria-pressed="false"
+          aria-label={`Reproducir ${musicTitle}`}
+          class="nb-player-toggle"
         >
-          Reproducir
+          <span data-music-label>Reproducir</span>
         </button>
       </div>
     )}
@@ -419,22 +562,117 @@ const galleryTileClass = (index: number, total: number): string => {
     )}
 
     {youtubeId && (
-      <div
-        data-music-video
-        hidden
-        class="border-b border-[color:var(--nb-line)] bg-stone-950 p-3"
-      >
+      <div class="nb-player-sr" aria-hidden="true">
         <iframe
           data-music-iframe
           data-youtube-id={youtubeId}
-          title="Música de la invitación"
+          title="Audio de la invitación"
           allow="autoplay; encrypted-media"
-          class="h-52 w-full rounded-xl sm:h-64"
+          tabindex="-1"
         ></iframe>
       </div>
     )}
 
-    {coverUrl ? (
+    {isEditorial ? (
+      <div
+        data-nb-animate
+        class="nb-editorial-hero relative isolate overflow-hidden bg-stone-950 text-white"
+      >
+        {coverUrl ? (
+          <img
+            src={coverUrl}
+            alt={`Portada de ${displayTitle}`}
+            class="absolute inset-0 h-full w-full object-cover"
+          />
+        ) : (
+          <div class="nb-editorial-fallback" aria-hidden="true">
+            <span class="nb-editorial-fallback-word">{eventLabel}</span>
+          </div>
+        )}
+        <div class="nb-editorial-shade absolute inset-0"></div>
+        <div class="nb-editorial-rail">
+          <span>NB · {eventLabel}</span>
+          <span>Edición digital</span>
+        </div>
+        <div class="nb-editorial-hero-inner">
+          <div class="nb-editorial-hero-copy">
+            <p class="nb-cover-kicker">{heroKicker}</p>
+            <h1 class="nb-display nb-editorial-title">{displayTitle}</h1>
+            <p class="nb-editorial-date">
+              {formatEventDate(content.event_date)}
+            </p>
+            {mainVenueName && <p class="nb-editorial-venue">{mainVenueName}</p>}
+          </div>
+          <div class="nb-editorial-scroll">
+            <span>Deslizá para comenzar</span>
+            <span aria-hidden="true">↓</span>
+          </div>
+        </div>
+        <span aria-hidden="true" class="nb-editorial-issue">
+          {theme.number}
+        </span>
+      </div>
+    ) : isCorporate ? (
+      <header data-nb-animate class="nb-corporate-header">
+        <div class="nb-corporate-topline">
+          <span>{eventLabel}</span>
+          <span>NB Invitaciones</span>
+        </div>
+        <div class="nb-corporate-heading">
+          <p class="nb-corporate-kicker">{heroKicker}</p>
+          <h1 class="nb-display">{displayTitle}</h1>
+          {content.welcome_phrase && (
+            <p class="nb-corporate-intro">{content.welcome_phrase}</p>
+          )}
+        </div>
+        <div class="nb-corporate-key-grid">
+          <div>
+            <span>Fecha</span>
+            <strong>
+              {dateParts
+                ? `${dateParts.day} ${dateParts.month}`
+                : 'A confirmar'}
+            </strong>
+            <em>{dateParts?.year || '—'}</em>
+          </div>
+          <div>
+            <span>Horario</span>
+            <strong>{dateParts?.time || 'A confirmar'}</strong>
+            <em>{dateParts?.weekday || '—'}</em>
+          </div>
+          <div>
+            <span>Lugar</span>
+            <strong>{mainVenueName || 'A confirmar'}</strong>
+            <em>{mainVenueAddress || 'Ubicación por definir'}</em>
+          </div>
+          <div>
+            <span>Modalidad</span>
+            <strong>{content.dress_code || 'Presencial'}</strong>
+            <em>
+              {content.schedule_text ? 'Agenda confirmada' : 'Evento formal'}
+            </em>
+          </div>
+        </div>
+        {scheduleItems.length > 0 && (
+          <div class="nb-corporate-header-agenda">
+            <span>Agenda</span>
+            <ol>
+              {scheduleItems.map((item, index) => (
+                <li>
+                  <span>0{index + 1}</span>
+                  <p>{item}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+        {coverUrl && (
+          <div class="nb-corporate-photo">
+            <img src={coverUrl} alt={`Imagen de ${displayTitle}`} />
+          </div>
+        )}
+      </header>
+    ) : coverUrl ? (
       <div
         data-nb-animate
         class="nb-cover relative isolate min-h-[31rem] overflow-hidden bg-stone-950 sm:min-h-[43rem]"
@@ -453,6 +691,11 @@ const galleryTileClass = (index: number, total: number): string => {
           </div>
 
           <div class="max-w-2xl pb-2">
+            {isClassic && (
+              <div class="nb-classic-monogram" aria-hidden="true">
+                <span>{monogram}</span>
+              </div>
+            )}
             <p class="nb-cover-kicker">{heroKicker}</p>
             <div class="nb-ornament mx-auto mt-4 text-xs">
               <span>{ornament}</span>
@@ -480,6 +723,11 @@ const galleryTileClass = (index: number, total: number): string => {
         </span>
         <div class="nb-header-inner relative">
           <span class="nb-kicker">{eventLabel}</span>
+          {isClassic && (
+            <div class="nb-classic-monogram" aria-hidden="true">
+              <span>{monogram}</span>
+            </div>
+          )}
           <p class="nb-cover-kicker mt-5">{heroKicker}</p>
           <h1 class="nb-display mt-4 text-[color:var(--nb-ink)]">
             {displayTitle}
@@ -494,20 +742,93 @@ const galleryTileClass = (index: number, total: number): string => {
       </header>
     )}
 
-    <section data-nb-animate class="nb-intro">
-      <span aria-hidden="true" class="nb-watermark">
-        {watermark}
-      </span>
-      <div class="nb-intro-inner">
-        <p class="nb-kicker">{introKicker}</p>
-        {content.welcome_phrase && (
-          <p class="nb-lead mx-auto">{content.welcome_phrase}</p>
+    {!isCorporate && (
+      <section
+        data-nb-animate
+        class={`nb-intro ${isEditorial ? 'nb-editorial-story' : ''}`}
+      >
+        {isEditorial ? (
+          <div class="nb-editorial-story-grid">
+            {editorialStoryUrl && (
+              <figure class="nb-editorial-story-media">
+                <img
+                  src={editorialStoryUrl}
+                  alt={`Historia de ${displayTitle}`}
+                  loading="lazy"
+                />
+                <figcaption>Una historia para recordar</figcaption>
+              </figure>
+            )}
+            <div class="nb-editorial-story-copy">
+              <p class="nb-kicker">{introKicker}</p>
+              <p class="nb-editorial-quote">
+                {content.welcome_phrase ||
+                  'Nos encantaría compartir este momento tan especial con vos.'}
+              </p>
+              <div class="nb-editorial-story-rule"></div>
+              <p class="nb-editorial-signature">
+                {eventLabel} · {dateParts?.year || 'NB Invitaciones'}
+              </p>
+            </div>
+          </div>
+        ) : (
+          <>
+            <span aria-hidden="true" class="nb-watermark">
+              {watermark}
+            </span>
+            <div class="nb-intro-inner">
+              <p class="nb-kicker">{introKicker}</p>
+              {content.welcome_phrase && (
+                <p class="nb-lead mx-auto">{content.welcome_phrase}</p>
+              )}
+              {isColorful && (
+                <span class="nb-poster-sticker">{eventLabel}</span>
+              )}
+              {isDark && <span class="nb-gala-line"></span>}
+              <div class="nb-divider">
+                <span>{ornament}</span>
+              </div>
+            </div>
+          </>
         )}
-        <div class="nb-divider">
-          <span>{ornament}</span>
+      </section>
+    )}
+
+    {pass && (
+      <section
+        data-nb-animate
+        data-guest-pass
+        class="nb-pass"
+        aria-labelledby="nb-pass-title"
+      >
+        <div class="nb-pass-card">
+          <div class="nb-pass-copy">
+            <p class="nb-kicker">Tu Pase de Acceso</p>
+            <h2 id="nb-pass-title" class="nb-heading">
+              {pass.guestName}
+            </h2>
+            <p
+              class={`nb-pass-status ${passComplete ? 'is-complete' : passStarted ? 'is-partial' : ''}`}
+            >
+              {passStatus}
+            </p>
+            <p class="nb-pass-code">
+              Código <strong>{pass.inviteCode}</strong>
+            </p>
+            <p class="nb-pass-note">
+              Presentá este código QR en la recepción del evento. Si ya
+              ingresaste, el personal de recepción verá el registro.
+            </p>
+          </div>
+          <div
+            class="nb-pass-qr"
+            role="img"
+            aria-label={`Código QR del pase ${pass.inviteCode}`}
+            set:html={pass.qrSvg}
+          />
         </div>
-      </div>
-    </section>
+      </section>
+    )}
 
     {dateParts ? (
       <div data-nb-animate class="nb-date-strip">
@@ -548,10 +869,59 @@ const galleryTileClass = (index: number, total: number): string => {
       </div>
     )}
 
+    {showCountdown && countdown && (
+      <section
+        data-nb-animate
+        data-countdown
+        data-countdown-target={content.event_date}
+        class="nb-countdown nb-countdown--layout"
+        aria-label="Cuenta regresiva para el evento"
+      >
+        <p class="nb-countdown-kicker">Cuenta regresiva</p>
+        <div
+          class="nb-countdown-grid"
+          data-countdown-grid
+          hidden={countdown.status !== 'upcoming'}
+        >
+          <div class="nb-countdown-cell">
+            <span class="nb-countdown-value" data-countdown-value="days">
+              {countdown.parts.days}
+            </span>
+            <span class="nb-countdown-label">Días</span>
+          </div>
+          <div class="nb-countdown-cell">
+            <span class="nb-countdown-value" data-countdown-value="hours">
+              {String(countdown.parts.hours).padStart(2, '0')}
+            </span>
+            <span class="nb-countdown-label">Horas</span>
+          </div>
+          <div class="nb-countdown-cell">
+            <span class="nb-countdown-value" data-countdown-value="minutes">
+              {String(countdown.parts.minutes).padStart(2, '0')}
+            </span>
+            <span class="nb-countdown-label">Minutos</span>
+          </div>
+          <div class="nb-countdown-cell">
+            <span class="nb-countdown-value" data-countdown-value="seconds">
+              {String(countdown.parts.seconds).padStart(2, '0')}
+            </span>
+            <span class="nb-countdown-label">Segundos</span>
+          </div>
+        </div>
+        <p
+          class="nb-countdown-message"
+          data-countdown-message
+          hidden={countdown.status === 'upcoming'}
+        >
+          {getCountdownMessage(countdown.status)}
+        </p>
+      </section>
+    )}
+
     {showQuickActions && (
       <nav
         data-nb-animate
-        class="nb-quick-actions"
+        class="nb-quick-actions nb-quick-actions--layout"
         aria-label="Acciones rápidas de la invitación"
       >
         {quickMapsUrl && (
@@ -625,7 +995,7 @@ const galleryTileClass = (index: number, total: number): string => {
     )}
 
     {showDetails && (
-      <section data-nb-animate class="nb-section">
+      <section data-nb-animate class="nb-section nb-section--details">
         <div class="nb-section-head">
           <div class="nb-section-copy">
             <p class="nb-kicker">
@@ -664,7 +1034,7 @@ const galleryTileClass = (index: number, total: number): string => {
     )}
 
     {showLocation && (
-      <section data-nb-animate class="nb-section">
+      <section data-nb-animate class="nb-section nb-section--location">
         <div class="nb-section-head">
           <div class="nb-section-copy">
             <p class="nb-kicker">
@@ -701,7 +1071,7 @@ const galleryTileClass = (index: number, total: number): string => {
     )}
 
     {showGallery && (
-      <section data-nb-animate class="nb-section">
+      <section data-nb-animate class="nb-section nb-section--gallery">
         <div class="nb-section-head">
           <div class="nb-section-copy">
             <p class="nb-kicker">
@@ -735,7 +1105,7 @@ const galleryTileClass = (index: number, total: number): string => {
     )}
 
     {showExtras && (
-      <section data-nb-animate class="nb-section">
+      <section data-nb-animate class="nb-section nb-section--extras">
         <div class="nb-section-head">
           <div class="nb-section-copy">
             <p class="nb-kicker">
@@ -815,7 +1185,7 @@ const galleryTileClass = (index: number, total: number): string => {
     )}
 
     {style.sections.rsvp && (
-      <section data-nb-animate class="nb-rsvp">
+      <section data-nb-animate class="nb-rsvp nb-rsvp--layout">
         <div class="mx-auto max-w-xl">
           <div class="nb-rsvp-head">
             <p class="nb-kicker">Confirmación de asistencia</p>
@@ -919,15 +1289,79 @@ const galleryTileClass = (index: number, total: number): string => {
     )}
 
     <footer data-nb-animate class="nb-footer">
-      Invitación creada con <a href="/">NB Invitaciones</a>
+      {courtesyVenueName && (
+        <p class="nb-courtesy">
+          <span>Invitación cortesía de</span>
+          <strong>{courtesyVenueName}</strong>
+        </p>
+      )}
+      <span class="nb-footer-brand">
+        Invitación creada con <a href="/">NB Invitaciones</a>
+      </span>
     </footer>
   </article>
 </div>
 
 <script>
+  import { getCountdownMessage, getCountdownState } from '../../lib/countdown';
+
   const prefersReducedMotion = window.matchMedia(
     '(prefers-reduced-motion: reduce)'
   ).matches;
+
+  document.querySelectorAll('[data-countdown]').forEach((element) => {
+    if (!(element instanceof HTMLElement)) return;
+    const target = element.getAttribute('data-countdown-target') || '';
+    const grid = element.querySelector('[data-countdown-grid]');
+    const message = element.querySelector('[data-countdown-message]');
+    if (!(grid instanceof HTMLElement) || !(message instanceof HTMLElement)) {
+      return;
+    }
+
+    const values = {
+      days: element.querySelector('[data-countdown-value="days"]'),
+      hours: element.querySelector('[data-countdown-value="hours"]'),
+      minutes: element.querySelector('[data-countdown-value="minutes"]'),
+      seconds: element.querySelector('[data-countdown-value="seconds"]'),
+    };
+
+    let intervalId = 0;
+
+    const render = () => {
+      const state = getCountdownState(target);
+      if (!state) return;
+
+      const upcoming = state.status === 'upcoming';
+      grid.hidden = !upcoming;
+      message.hidden = upcoming;
+
+      if (!upcoming) {
+        message.textContent = getCountdownMessage(state.status);
+        if (intervalId) {
+          window.clearInterval(intervalId);
+          intervalId = 0;
+        }
+        return;
+      }
+
+      const write = (node: Element | null, value: number, pad = 2) => {
+        if (node instanceof HTMLElement) {
+          node.textContent =
+            pad > 0 ? String(value).padStart(pad, '0') : String(value);
+        }
+      };
+
+      write(values.days, state.parts.days, 0);
+      write(values.hours, state.parts.hours);
+      write(values.minutes, state.parts.minutes);
+      write(values.seconds, state.parts.seconds);
+    };
+
+    render();
+    if (grid.hidden === false) {
+      intervalId = window.setInterval(render, 1000);
+    }
+  });
 
   document.querySelectorAll('[data-invitation]').forEach((article) => {
     if (!(article instanceof HTMLElement)) return;
@@ -1043,45 +1477,161 @@ const galleryTileClass = (index: number, total: number): string => {
     });
   });
 
-  document.querySelectorAll('[data-music-toggle]').forEach((button) => {
-    button.addEventListener('click', () => {
-      const type = button.getAttribute('data-music-type');
+  document.querySelectorAll('[data-welcome-screen]').forEach((screen) => {
+    if (!(screen instanceof HTMLElement)) return;
+    const openButton = screen.querySelector('[data-welcome-open]');
+    if (!(openButton instanceof HTMLButtonElement)) return;
 
-      if (type === 'audio') {
-        const audio = document.querySelector('[data-music-audio]');
-        if (!(audio instanceof HTMLAudioElement)) return;
+    const article = document.querySelector('[data-invitation]');
+    const isEmbedded = screen.classList.contains('nb-welcome--embedded');
 
-        if (audio.paused) {
-          audio.play().catch(() => {});
-          button.textContent = 'Pausar';
-        } else {
-          audio.pause();
-          button.textContent = 'Reproducir';
+    const trapFocus = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab') return;
+      event.preventDefault();
+      openButton.focus();
+    };
+
+    if (!isEmbedded && article instanceof HTMLElement) {
+      article.setAttribute('inert', '');
+      article.setAttribute('aria-hidden', 'true');
+      document.documentElement.classList.add('nb-welcome-lock');
+      document.addEventListener('keydown', trapFocus);
+      window.setTimeout(() => {
+        if (!screen.hasAttribute('hidden')) {
+          openButton.focus({ preventScroll: true });
         }
+      }, 60);
+    }
+
+    const startMusic = () => {
+      if (article instanceof HTMLElement) article.removeAttribute('inert');
+      document.dispatchEvent(new CustomEvent('nb:music-play'));
+    };
+
+    const finish = () => {
+      screen.setAttribute('hidden', '');
+      if (!isEmbedded) {
+        document.removeEventListener('keydown', trapFocus);
+        document.documentElement.classList.remove('nb-welcome-lock');
+        if (article instanceof HTMLElement) {
+          article.removeAttribute('inert');
+          article.removeAttribute('aria-hidden');
+          const heading = article.querySelector('h1, h2');
+          if (heading instanceof HTMLElement) {
+            heading.setAttribute('tabindex', '-1');
+            heading.focus({ preventScroll: true });
+          }
+        }
+      }
+      window.dispatchEvent(new CustomEvent('nb:invitation-open'));
+    };
+
+    openButton.addEventListener('click', () => {
+      if (!isEmbedded) startMusic();
+      screen.classList.add('is-opening');
+
+      if (
+        isEmbedded ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ) {
+        finish();
         return;
       }
 
-      const wrapper = document.querySelector('[data-music-video]');
-      const iframe = document.querySelector('[data-music-iframe]');
-      if (
-        !(wrapper instanceof HTMLElement) ||
-        !(iframe instanceof HTMLIFrameElement)
-      )
-        return;
+      window.setTimeout(finish, 620);
+    });
+  });
 
+  document.querySelectorAll('[data-music-player]').forEach((player) => {
+    if (!(player instanceof HTMLElement)) return;
+    const button = player.querySelector('[data-music-toggle]');
+    if (!(button instanceof HTMLButtonElement)) return;
+
+    const label = button.querySelector('[data-music-label]');
+    const title =
+      player.querySelector('[data-music-title]')?.textContent?.trim() ||
+      'la música';
+    const type = button.getAttribute('data-music-type');
+    const article = player.closest('[data-invitation]') ?? document;
+    const audio = article.querySelector('[data-music-audio]');
+    const iframe = article.querySelector('[data-music-iframe]');
+
+    let playing = false;
+    let started = false;
+
+    const setUI = (next: boolean) => {
+      playing = next;
+      player.classList.toggle('is-playing', next);
+      button.setAttribute('data-music-playing', next ? 'true' : 'false');
+      button.setAttribute('aria-pressed', next ? 'true' : 'false');
+      button.setAttribute(
+        'aria-label',
+        `${next ? 'Pausar' : started ? 'Continuar' : 'Reproducir'} ${title}`
+      );
+      if (label instanceof HTMLElement) {
+        label.textContent = next
+          ? 'Pausar'
+          : started
+            ? 'Continuar'
+            : 'Reproducir';
+      }
+    };
+
+    const playAudio = () => {
+      if (!(audio instanceof HTMLAudioElement)) return;
+      started = true;
+      audio
+        .play()
+        .then(() => setUI(true))
+        .catch(() => setUI(false));
+    };
+
+    const playYouTube = () => {
+      if (!(iframe instanceof HTMLIFrameElement)) return;
       const youtubeId = iframe.getAttribute('data-youtube-id');
       if (!youtubeId) return;
 
-      const isHidden = wrapper.hasAttribute('hidden');
-      if (isHidden) {
-        iframe.src = `https://www.youtube.com/embed/${youtubeId}?autoplay=1`;
-        wrapper.removeAttribute('hidden');
-        button.textContent = 'Cerrar video';
-      } else {
-        iframe.src = '';
-        wrapper.setAttribute('hidden', '');
-        button.textContent = 'Reproducir';
+      if (!started) {
+        iframe.src = `https://www.youtube.com/embed/${youtubeId}?autoplay=1&enablejsapi=1&playsinline=1&controls=0&modestbranding=1&rel=0&loop=1&playlist=${youtubeId}`;
+        started = true;
+        setUI(true);
+        return;
       }
+
+      iframe.contentWindow?.postMessage(
+        JSON.stringify({ event: 'command', func: 'playVideo', args: [] }),
+        '*'
+      );
+      setUI(true);
+    };
+
+    const pauseMusic = () => {
+      if (audio instanceof HTMLAudioElement) audio.pause();
+      if (iframe instanceof HTMLIFrameElement && started) {
+        iframe.contentWindow?.postMessage(
+          JSON.stringify({
+            event: 'command',
+            func: 'pauseVideo',
+            args: [],
+          }),
+          '*'
+        );
+      }
+      setUI(false);
+    };
+
+    const toggle = () => {
+      if (playing) {
+        pauseMusic();
+        return;
+      }
+      if (type === 'audio') playAudio();
+      else playYouTube();
+    };
+
+    button.addEventListener('click', toggle);
+    document.addEventListener('nb:music-play', () => {
+      if (!playing) toggle();
     });
   });
 </script>

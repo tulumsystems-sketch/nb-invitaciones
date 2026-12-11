@@ -1,29 +1,25 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getSupabaseAdmin } from '../../lib/supabase-admin';
+import { buildVenueReports, type AdminCodeRow } from '../../lib/codes';
 import { formatPrice, loadPricePresets } from '../../lib/pricing';
 
 export const prerender = false;
 
-interface CodeRow {
-  id: string;
-  code: string;
-  pack_id: string | null;
-  status: string;
-  invitation_id: string | null;
-  used_at: string | null;
-  created_at: string;
-}
-
 interface PackRow {
   id: string;
   name: string | null;
+  quantity: number | null;
+  created_at: string;
 }
 
 interface InvitationRow {
   id: string;
   slug: string;
 }
+
+const PAGE_SIZE = 1000;
+const MAX_PAGES = 50;
 
 const { user, isAdmin } = Astro.locals;
 
@@ -33,7 +29,8 @@ if (!user) {
 
 if (!isAdmin) {
   return Astro.redirect(
-    '/mis-invitaciones?error=' + encodeURIComponent('No tenés permisos de administrador.')
+    '/mis-invitaciones?error=' +
+      encodeURIComponent('No tenés permisos de administrador.')
   );
 }
 
@@ -44,79 +41,110 @@ const packPresets = [
   priceSettings.presets.pack_50,
   priceSettings.presets.pack_100,
 ];
-const firstEnabledPack = packPresets.find((preset) => preset.enabled) ?? packPresets[0];
-const hasEnabledPack = !priceSettings.error && packPresets.some((preset) => preset.enabled);
+const firstEnabledPack =
+  packPresets.find((preset) => preset.enabled) ?? packPresets[0];
+const hasEnabledPack =
+  !priceSettings.error && packPresets.some((preset) => preset.enabled);
 const statusParam = Astro.url.searchParams.get('status');
 const statusFilter =
   statusParam === 'unused' || statusParam === 'used' || statusParam === 'void'
     ? statusParam
     : 'all';
 
-let codes: CodeRow[] = [];
+let allCodes: AdminCodeRow[] = [];
+let packs: PackRow[] = [];
 let loadError = '';
-const counts = { all: 0, unused: 0, used: 0, void: 0 };
+
+async function fetchAllCodes(
+  client: NonNullable<ReturnType<typeof getSupabaseAdmin>>
+): Promise<{ codes: AdminCodeRow[]; error: string }> {
+  const codes: AdminCodeRow[] = [];
+
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const from = page * PAGE_SIZE;
+    const { data, error } = await client
+      .from('codes')
+      .select(
+        'id, code, pack_id, status, invitation_id, used_at, created_at, venue_name, batch_label'
+      )
+      .order('created_at', { ascending: false })
+      .range(from, from + PAGE_SIZE - 1);
+
+    if (error) return { codes, error: error.message };
+
+    const pageRows = (data ?? []) as AdminCodeRow[];
+    codes.push(...pageRows);
+    if (pageRows.length < PAGE_SIZE) break;
+  }
+
+  return { codes, error: '' };
+}
 
 if (!admin) {
   loadError = 'No se pudo acceder a la base de datos.';
 } else {
-  let query = admin
-    .from('codes')
-    .select('id, code, pack_id, status, invitation_id, used_at, created_at')
-    .order('created_at', { ascending: false })
-    .limit(1000);
-
-  if (statusFilter !== 'all') {
-    query = query.eq('status', statusFilter);
-  }
-
-  const [codesResult, unusedResult, usedResult, voidResult] = await Promise.all([
-    query,
-    admin.from('codes').select('*', { count: 'exact', head: true }).eq('status', 'unused'),
-    admin.from('codes').select('*', { count: 'exact', head: true }).eq('status', 'used'),
-    admin.from('codes').select('*', { count: 'exact', head: true }).eq('status', 'void'),
+  const [codesResult, packsResult] = await Promise.all([
+    fetchAllCodes(admin),
+    admin
+      .from('packs')
+      .select('id, name, quantity, created_at')
+      .order('created_at', { ascending: false })
+      .limit(500),
   ]);
 
   if (codesResult.error) {
-    console.error('[GET /admin/codigos] Error:', codesResult.error.message);
+    console.error('[GET /admin/codigos] Error:', codesResult.error);
     loadError = 'No se pudieron cargar los códigos.';
   } else {
-    codes = (codesResult.data ?? []) as CodeRow[];
+    allCodes = codesResult.codes;
   }
 
-  counts.unused = unusedResult.count ?? 0;
-  counts.used = usedResult.count ?? 0;
-  counts.void = voidResult.count ?? 0;
-  counts.all = counts.unused + counts.used + counts.void;
+  if (packsResult.error) {
+    console.error(
+      '[GET /admin/codigos] Error cargando lotes:',
+      packsResult.error.message
+    );
+  } else {
+    packs = (packsResult.data ?? []) as PackRow[];
+  }
 }
+
+const counts = allCodes.reduce(
+  (acc, code) => {
+    acc.all += 1;
+    if (code.status === 'unused') acc.unused += 1;
+    if (code.status === 'used') acc.used += 1;
+    if (code.status === 'void') acc.void += 1;
+    return acc;
+  },
+  { all: 0, unused: 0, used: 0, void: 0 }
+);
+
+const filteredCodes =
+  statusFilter === 'all'
+    ? allCodes
+    : allCodes.filter((code) => code.status === statusFilter);
+const visibleCodes = filteredCodes.slice(0, PAGE_SIZE);
 
 const packMap = new Map<string, string>();
 const invitationMap = new Map<string, string>();
 
-if (admin) {
-  const packIds = [...new Set(codes.map((code) => code.pack_id).filter(Boolean))] as string[];
-  const invitationIds = [
-    ...new Set(codes.map((code) => code.invitation_id).filter(Boolean)),
-  ] as string[];
+packs.forEach((pack) => {
+  packMap.set(pack.id, pack.name || 'Lote sin nombre');
+});
 
-  if (packIds.length > 0) {
-    const { data: packsData } = await admin
-      .from('packs')
-      .select('id, name')
-      .in('id', packIds);
-    ((packsData ?? []) as PackRow[]).forEach((pack) => {
-      packMap.set(pack.id, pack.name || 'Lote sin nombre');
-    });
-  }
+const invitationIds = [
+  ...new Set(allCodes.map((code) => code.invitation_id).filter(Boolean)),
+] as string[];
 
-  if (invitationIds.length > 0) {
-    const { data: invitationsData } = await admin
-      .from('invitations')
-      .select('id, slug')
-      .in('id', invitationIds);
-    ((invitationsData ?? []) as InvitationRow[]).forEach((invitation) => {
-      invitationMap.set(invitation.id, invitation.slug);
-    });
-  }
+if (admin && invitationIds.length > 0) {
+  const { data: invitationsData } = await admin
+    .from('invitations')
+    .select('id, slug')
+    .in('id', invitationIds);
+  ((invitationsData ?? []) as InvitationRow[]).forEach((invitation) => {
+    invitationMap.set(invitation.id, invitation.slug);
+  });
 }
 
 const statusLabels: Record<string, string> = {
@@ -131,13 +159,79 @@ const statusClasses: Record<string, string> = {
   void: 'bg-stone-200 text-stone-700',
 };
 
-const rows = codes.map((code) => ({
-  ...code,
-  packName: code.pack_id ? packMap.get(code.pack_id) || 'Lote sin nombre' : 'Sin lote',
-  invitationSlug: code.invitation_id ? invitationMap.get(code.invitation_id) || '' : '',
-  createdAtLabel: formatDateTime(code.created_at),
-  usedAtLabel: formatDateTime(code.used_at),
-}));
+function formatDateTime(raw: string | null): string {
+  if (!raw) return '';
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return raw;
+  return parsed.toLocaleString('es-AR', {
+    dateStyle: 'short',
+    timeStyle: 'short',
+  });
+}
+
+const reportGroups = buildVenueReports(allCodes, {
+  invitationSlugs: invitationMap,
+  packNames: packMap,
+  formatDateTime,
+});
+
+const rows = visibleCodes.map((code) => {
+  const packName = code.pack_id
+    ? packMap.get(code.pack_id) || 'Lote sin nombre'
+    : 'Sin lote';
+  return {
+    ...code,
+    packName,
+    venueName: code.venue_name?.trim() || '',
+    batchLabel: code.batch_label?.trim() || packName,
+    invitationSlug: code.invitation_id
+      ? invitationMap.get(code.invitation_id) || ''
+      : '',
+    createdAtLabel: formatDateTime(code.created_at),
+    usedAtLabel: formatDateTime(code.used_at),
+  };
+});
+
+const packStats = new Map<
+  string,
+  { count: number; venueName: string; batchLabel: string }
+>();
+
+allCodes.forEach((code) => {
+  if (!code.pack_id) return;
+  const current = packStats.get(code.pack_id) ?? {
+    count: 0,
+    venueName: '',
+    batchLabel: '',
+  };
+  current.count += 1;
+  if (!current.venueName && code.venue_name?.trim()) {
+    current.venueName = code.venue_name.trim();
+  }
+  if (!current.batchLabel && code.batch_label?.trim()) {
+    current.batchLabel = code.batch_label.trim();
+  }
+  packStats.set(code.pack_id, current);
+});
+
+const packOptions = packs.map((pack) => {
+  const stats = packStats.get(pack.id);
+  const count = stats?.count ?? 0;
+  const venueName = stats?.venueName ?? '';
+  const batchLabel = stats?.batchLabel ?? '';
+  const packName = pack.name || 'Lote sin nombre';
+  return {
+    id: pack.id,
+    name: packName,
+    quantity: Number(pack.quantity) || count,
+    count,
+    venueName,
+    batchLabel,
+    label: `${packName}${venueName ? ` · ${venueName}` : ''} (${count} ${
+      count === 1 ? 'código' : 'códigos'
+    })`,
+  };
+});
 
 const tabs = [
   { key: 'all', label: 'Todos', count: counts.all },
@@ -145,13 +239,6 @@ const tabs = [
   { key: 'used', label: 'Usados', count: counts.used },
   { key: 'void', label: 'Anulados', count: counts.void },
 ];
-
-function formatDateTime(raw: string | null): string {
-  if (!raw) return '';
-  const parsed = new Date(raw);
-  if (Number.isNaN(parsed.getTime())) return raw;
-  return parsed.toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' });
-}
 ---
 
 <BaseLayout title="Códigos de acceso — NB Invitaciones">
@@ -165,7 +252,8 @@ function formatDateTime(raw: string | null): string {
           Códigos de acceso
         </h1>
         <p class="mt-1 text-xs text-stone-500">
-          Generá lotes mayoristas de 25, 50 o 100 invitaciones con los precios configurados.
+          Generá lotes mayoristas de 25, 50 o 100 invitaciones con los precios
+          configurados.
         </p>
       </div>
 
@@ -195,13 +283,20 @@ function formatDateTime(raw: string | null): string {
       id="generate-codes-form"
       class="animate-nb-fade-up mt-5 rounded-3xl border border-stone-200/90 bg-white p-6 shadow-2xs"
     >
-      <h2 class="text-lg font-bold tracking-tight text-stone-900">Generar lote</h2>
+      <h2 class="text-lg font-bold tracking-tight text-stone-900">
+        Generar lote
+      </h2>
       <p class="mt-1 text-xs text-stone-500">
-        Se crea un lote con códigos únicos en estado <code class="font-mono">unused</code>. El
-        precio se toma de{' '}
-        <a href="/admin/precios" class="font-semibold text-stone-800 underline underline-offset-4">
+        Se crea un lote con códigos únicos en estado{' '}
+        <code class="font-mono">unused</code>. El precio se toma de{' '}
+        <a
+          href="/admin/precios"
+          class="font-semibold text-stone-800 underline underline-offset-4"
+        >
           Presets de precios
-        </a>.
+        </a>
+        . Si asignás un salón, las invitaciones activadas con estos códigos
+        mostrarán “Invitación cortesía de …” en el pie.
       </p>
 
       {priceSettings.error && (
@@ -210,7 +305,7 @@ function formatDateTime(raw: string | null): string {
         </div>
       )}
 
-      <div class="mt-4 grid gap-3 sm:grid-cols-[190px_minmax(0,1fr)_auto] sm:items-end">
+      <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[170px_1fr_1fr_auto] lg:items-end">
         <div>
           <label
             for="codes-quantity"
@@ -232,7 +327,10 @@ function formatDateTime(raw: string | null): string {
                 disabled={!preset.enabled}
                 selected={preset.key === firstEnabledPack?.key}
               >
-                {preset.quantity} invitaciones — {preset.enabled ? formatPrice(preset.amount, preset.currency) : 'Desactivado'}
+                {preset.quantity} invitaciones —{' '}
+                {preset.enabled
+                  ? formatPrice(preset.amount, preset.currency)
+                  : 'Desactivado'}
               </option>
             ))}
           </select>
@@ -240,18 +338,34 @@ function formatDateTime(raw: string | null): string {
 
         <div>
           <label
-            for="codes-label"
+            for="codes-venue"
             class="block text-xs font-semibold uppercase tracking-wider text-stone-500"
           >
-            Etiqueta / referencia
+            Salón / Productora (opcional)
           </label>
           <input
-            id="codes-label"
-            name="label"
+            id="codes-venue"
+            name="venueName"
             type="text"
-            required
+            maxlength="120"
+            placeholder="Ej: Salón Jardín"
+            class="mt-2 w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 transition focus:border-stone-400 focus:outline-none focus:ring-4 focus:ring-stone-900/5"
+          />
+        </div>
+
+        <div>
+          <label
+            for="codes-batch"
+            class="block text-xs font-semibold uppercase tracking-wider text-stone-500"
+          >
+            Etiqueta de lote (opcional)
+          </label>
+          <input
+            id="codes-batch"
+            name="batchLabel"
+            type="text"
             maxlength="80"
-            placeholder="Ej: Salón Jardín — Octubre"
+            placeholder="Ej: Pack 50 - Dic 2026"
             class="mt-2 w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 transition focus:border-stone-400 focus:outline-none focus:ring-4 focus:ring-stone-900/5"
           />
         </div>
@@ -267,21 +381,256 @@ function formatDateTime(raw: string | null): string {
 
       {!hasEnabledPack && (
         <p class="mt-3 text-xs font-medium text-amber-800">
-          Todos los packs están desactivados. Activá uno desde Presets de precios para generar
-          códigos.
+          Todos los packs están desactivados. Activá uno desde Presets de
+          precios para generar códigos.
         </p>
       )}
 
-      <p id="generate-codes-feedback" class="mt-3 text-xs font-medium" role="status"></p>
+      <p
+        id="generate-codes-feedback"
+        class="mt-3 text-xs font-medium"
+        role="status"
+      ></p>
     </form>
+
+    <section
+      id="edit-batch"
+      class="animate-nb-fade-up mt-5 rounded-3xl border border-stone-200/90 bg-white p-6 shadow-2xs"
+    >
+      <h2 class="text-lg font-bold tracking-tight text-stone-900">
+        Asignar salón a un lote existente
+      </h2>
+      <p class="mt-1 text-xs text-stone-500">
+        Actualiza el salón y la etiqueta de todos los códigos del lote. También
+        se actualiza la leyenda de cortesía en las invitaciones ya activadas con
+        esos códigos.
+      </p>
+
+      {packOptions.length === 0 ? (
+        <p class="mt-4 rounded-2xl border border-stone-200 bg-stone-50 p-3 text-xs text-stone-500">
+          Todavía no hay lotes generados.
+        </p>
+      ) : (
+        <form
+          id="edit-batch-form"
+          class="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_1fr_1fr_auto] lg:items-end"
+        >
+          <div>
+            <label
+              for="edit-batch-pack"
+              class="block text-xs font-semibold uppercase tracking-wider text-stone-500"
+            >
+              Lote
+            </label>
+            <select
+              id="edit-batch-pack"
+              name="packId"
+              required
+              class="mt-2 w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm text-stone-900 transition focus:border-stone-400 focus:outline-none focus:ring-4 focus:ring-stone-900/5"
+            >
+              {packOptions.map((pack) => (
+                <option
+                  value={pack.id}
+                  data-venue={pack.venueName}
+                  data-batch={pack.batchLabel}
+                >
+                  {pack.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label
+              for="edit-batch-venue"
+              class="block text-xs font-semibold uppercase tracking-wider text-stone-500"
+            >
+              Salón / Productora
+            </label>
+            <input
+              id="edit-batch-venue"
+              name="venueName"
+              type="text"
+              maxlength="120"
+              placeholder="Ej: Salón Jardín"
+              class="mt-2 w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 transition focus:border-stone-400 focus:outline-none focus:ring-4 focus:ring-stone-900/5"
+            />
+          </div>
+          <div>
+            <label
+              for="edit-batch-label"
+              class="block text-xs font-semibold uppercase tracking-wider text-stone-500"
+            >
+              Etiqueta de lote
+            </label>
+            <input
+              id="edit-batch-label"
+              name="batchLabel"
+              type="text"
+              maxlength="80"
+              placeholder="Ej: Pack 50 - Dic 2026"
+              class="mt-2 w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 transition focus:border-stone-400 focus:outline-none focus:ring-4 focus:ring-stone-900/5"
+            />
+          </div>
+          <button
+            type="submit"
+            class="cursor-pointer rounded-xl bg-stone-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            Guardar en lote
+          </button>
+        </form>
+      )}
+
+      <p
+        id="edit-batch-feedback"
+        class="mt-3 text-xs font-medium"
+        role="status"
+      ></p>
+    </section>
 
     <section class="animate-nb-fade-up mt-5 rounded-3xl border border-stone-200/90 bg-white shadow-2xs">
       <div class="flex flex-col justify-between gap-3 border-b border-stone-100 px-5 py-4 sm:flex-row sm:items-center sm:px-6">
         <div>
-          <h2 class="text-sm font-bold tracking-tight text-stone-900">Códigos generados</h2>
+          <h2 class="text-sm font-bold tracking-tight text-stone-900">
+            Reporte de uso por salón
+          </h2>
           <p class="mt-0.5 text-xs text-stone-500">
-            {rows.length} {rows.length === 1 ? 'código visible' : 'códigos visibles'}
-            {counts.all > 1000 ? ' (máximo 1000 por vista)' : ''}.
+            Consumo, códigos disponibles y herramientas para enviar el resumen
+            al salón.
+          </p>
+        </div>
+        <span class="rounded-full bg-stone-100 px-3 py-1 text-[11px] font-semibold text-stone-600">
+          {reportGroups.length} {reportGroups.length === 1 ? 'grupo' : 'grupos'}
+        </span>
+      </div>
+
+      {reportGroups.length === 0 ? (
+        <div class="px-5 py-10 text-center sm:px-6">
+          <p class="text-sm font-semibold text-stone-800">
+            Todavía no hay códigos para reportar.
+          </p>
+          <p class="mt-1 text-xs text-stone-500">
+            Generá un lote con salón asignado para empezar el seguimiento.
+          </p>
+        </div>
+      ) : (
+        <div class="grid gap-3 p-5 sm:grid-cols-2 sm:p-6">
+          {reportGroups.map((group) => (
+            <article
+              data-venue-report
+              data-venue-key={group.key}
+              data-venue-name={group.displayName}
+              data-total={group.total}
+              data-used={group.used}
+              data-available={group.available}
+              data-available-percent={group.availablePercent}
+              data-consumption-percent={group.consumptionPercent}
+              class={`rounded-2xl border p-4 ${
+                group.lowStock && group.venueName
+                  ? 'border-amber-300 bg-amber-50/70'
+                  : 'border-stone-200 bg-stone-50/70'
+              }`}
+            >
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <h3 class="truncate text-sm font-bold text-stone-900">
+                    {group.venueName || 'Sin salón asignado'}
+                  </h3>
+                  <p class="mt-0.5 text-[11px] text-stone-500">
+                    {group.total}{' '}
+                    {group.total === 1 ? 'código total' : 'códigos totales'}
+                    {group.voided > 0 ? ` · ${group.voided} anulados` : ''}
+                  </p>
+                </div>
+                <span
+                  class={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${
+                    group.available === 0
+                      ? 'bg-red-100 text-red-700'
+                      : group.lowStock
+                        ? 'bg-amber-200 text-amber-900'
+                        : 'bg-emerald-100 text-emerald-800'
+                  }`}
+                >
+                  {group.availablePercent}% disponible
+                </span>
+              </div>
+
+              <div class="mt-3 grid grid-cols-3 gap-2 text-center">
+                <div class="rounded-xl bg-white/80 px-2 py-2 ring-1 ring-stone-200/80">
+                  <p class="text-[9px] font-bold uppercase tracking-wider text-stone-400">
+                    Usados
+                  </p>
+                  <p class="mt-0.5 text-lg font-bold tabular-nums text-stone-900">
+                    {group.used}
+                  </p>
+                </div>
+                <div class="rounded-xl bg-white/80 px-2 py-2 ring-1 ring-stone-200/80">
+                  <p class="text-[9px] font-bold uppercase tracking-wider text-stone-400">
+                    Disponibles
+                  </p>
+                  <p class="mt-0.5 text-lg font-bold tabular-nums text-stone-900">
+                    {group.available}
+                  </p>
+                </div>
+                <div class="rounded-xl bg-white/80 px-2 py-2 ring-1 ring-stone-200/80">
+                  <p class="text-[9px] font-bold uppercase tracking-wider text-stone-400">
+                    Consumo
+                  </p>
+                  <p class="mt-0.5 text-lg font-bold tabular-nums text-stone-900">
+                    {group.consumptionPercent}%
+                  </p>
+                </div>
+              </div>
+
+              {group.lowStock && group.venueName && (
+                <p class="mt-3 rounded-xl border border-amber-300/80 bg-amber-100/70 px-3 py-2 text-[11px] font-semibold text-amber-900">
+                  {group.available === 0
+                    ? 'Sin códigos disponibles: es un buen momento para ofrecer renovación.'
+                    : `Quedan pocos códigos (${group.available} disponibles). Ideal para ofrecer renovación.`}
+                </p>
+              )}
+
+              <div class="mt-3 grid gap-2 sm:grid-cols-2">
+                <button
+                  type="button"
+                  data-copy-venue-report
+                  class="cursor-pointer rounded-lg bg-stone-900 px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-stone-800"
+                >
+                  Copiar reporte para WhatsApp
+                </button>
+                <button
+                  type="button"
+                  data-export-venue-csv
+                  class="cursor-pointer rounded-lg border border-stone-300 bg-white px-3 py-2 text-[11px] font-semibold text-stone-700 transition hover:bg-stone-50"
+                >
+                  Exportar CSV
+                </button>
+              </div>
+
+              <textarea
+                hidden
+                data-venue-free
+                set:text={group.freeCodes.join('\n')}
+              ></textarea>
+              <textarea hidden data-venue-csv set:text={group.csv}></textarea>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+
+    <section class="animate-nb-fade-up mt-5 rounded-3xl border border-stone-200/90 bg-white shadow-2xs">
+      <div class="flex flex-col justify-between gap-3 border-b border-stone-100 px-5 py-4 sm:flex-row sm:items-center sm:px-6">
+        <div>
+          <h2 class="text-sm font-bold tracking-tight text-stone-900">
+            Códigos generados
+          </h2>
+          <p class="mt-0.5 text-xs text-stone-500">
+            {rows.length}{' '}
+            {rows.length === 1 ? 'código visible' : 'códigos visibles'}
+            {filteredCodes.length > rows.length
+              ? ' (máximo 1000 por vista)'
+              : ''}
+            .
           </p>
         </div>
 
@@ -306,7 +655,11 @@ function formatDateTime(raw: string | null): string {
       <div class="flex flex-wrap gap-2 border-b border-stone-100 px-5 py-3 sm:px-6">
         {tabs.map((tab) => (
           <a
-            href={tab.key === 'all' ? '/admin/codigos' : `/admin/codigos?status=${tab.key}`}
+            href={
+              tab.key === 'all'
+                ? '/admin/codigos'
+                : `/admin/codigos?status=${tab.key}`
+            }
             class={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
               statusFilter === tab.key
                 ? 'bg-stone-900 text-white'
@@ -327,19 +680,22 @@ function formatDateTime(raw: string | null): string {
 
       {!loadError && rows.length === 0 ? (
         <div class="px-5 py-12 text-center sm:px-6">
-          <p class="text-sm font-semibold text-stone-800">No hay códigos para este filtro.</p>
+          <p class="text-sm font-semibold text-stone-800">
+            No hay códigos para este filtro.
+          </p>
           <p class="mt-1 text-xs text-stone-500">
             Generá un lote nuevo o cambiá el estado seleccionado.
           </p>
         </div>
       ) : (
         <div class="overflow-x-auto">
-          <table class="min-w-[860px] w-full text-left text-sm">
+          <table class="min-w-[1080px] w-full text-left text-sm">
             <thead class="border-b border-stone-100 bg-stone-50/70 text-xs uppercase tracking-wider text-stone-500">
               <tr>
                 <th class="px-5 py-3 font-semibold sm:px-6">Código</th>
                 <th class="px-3 py-3 font-semibold">Estado</th>
-                <th class="px-3 py-3 font-semibold">Lote / referencia</th>
+                <th class="px-3 py-3 font-semibold">Salón / Productora</th>
+                <th class="px-3 py-3 font-semibold">Lote</th>
                 <th class="px-3 py-3 font-semibold">Creado</th>
                 <th class="px-3 py-3 font-semibold">Usado</th>
                 <th class="px-5 py-3 font-semibold sm:px-6">Invitación</th>
@@ -351,7 +707,8 @@ function formatDateTime(raw: string | null): string {
                   data-code-row
                   data-code={row.code}
                   data-status={row.status}
-                  data-label={row.packName}
+                  data-label={row.batchLabel}
+                  data-venue={row.venueName}
                   data-created={row.createdAtLabel}
                   data-used={row.usedAtLabel}
                   data-invitation={row.invitationSlug}
@@ -365,13 +722,25 @@ function formatDateTime(raw: string | null): string {
                   <td class="px-3 py-3.5">
                     <span
                       class={`inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                        statusClasses[row.status] || 'bg-stone-100 text-stone-700'
+                        statusClasses[row.status] ||
+                        'bg-stone-100 text-stone-700'
                       }`}
                     >
                       {statusLabels[row.status] || row.status}
                     </span>
                   </td>
-                  <td class="px-3 py-3.5 text-xs text-stone-600">{row.packName}</td>
+                  <td class="px-3 py-3.5 text-xs">
+                    {row.venueName ? (
+                      <span class="inline-block rounded-full bg-amber-100 px-2.5 py-0.5 font-semibold text-amber-900">
+                        {row.venueName}
+                      </span>
+                    ) : (
+                      <span class="text-stone-400">—</span>
+                    )}
+                  </td>
+                  <td class="px-3 py-3.5 text-xs text-stone-600">
+                    {row.batchLabel}
+                  </td>
                   <td class="whitespace-nowrap px-3 py-3.5 text-xs text-stone-500">
                     {row.createdAtLabel}
                   </td>
@@ -399,7 +768,11 @@ function formatDateTime(raw: string | null): string {
         </div>
       )}
 
-      <p id="codes-action-feedback" class="px-5 pb-4 text-xs font-medium sm:px-6" role="status"></p>
+      <p
+        id="codes-action-feedback"
+        class="px-5 pb-4 text-xs font-medium sm:px-6"
+        role="status"
+      ></p>
     </section>
   </section>
 
@@ -419,30 +792,111 @@ function formatDateTime(raw: string | null): string {
             : 'text-xs font-medium text-stone-500';
     }
 
+    async function copyText(value: string): Promise<boolean> {
+      if (navigator.clipboard?.writeText) {
+        try {
+          await navigator.clipboard.writeText(value);
+          return true;
+        } catch {
+          // Fallback below.
+        }
+      }
+
+      const helper = document.createElement('textarea');
+      helper.value = value;
+      helper.setAttribute('readonly', '');
+      helper.style.position = 'fixed';
+      helper.style.left = '-9999px';
+      helper.style.opacity = '0';
+      document.body.appendChild(helper);
+      helper.select();
+
+      let copied = false;
+      try {
+        copied = document.execCommand('copy');
+      } catch {
+        copied = false;
+      }
+
+      helper.remove();
+      return copied;
+    }
+
+    function downloadCsv(filename: string, csv: string) {
+      const blob = new Blob(['\uFEFF' + csv], {
+        type: 'text/csv;charset=utf-8;',
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function slugifyFilename(value: string): string {
+      return (
+        value
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '')
+          .slice(0, 60) || 'salon'
+      );
+    }
+
+    function flashButton(button: HTMLButtonElement, label: string) {
+      const original = button.dataset.originalLabel || button.textContent || '';
+      button.dataset.originalLabel = original;
+      button.textContent = label;
+      window.setTimeout(() => {
+        button.textContent = original;
+      }, 1800);
+    }
+
     const generateForm = document.getElementById('generate-codes-form');
     if (generateForm instanceof HTMLFormElement) {
       generateForm.addEventListener('submit', async (event) => {
         event.preventDefault();
 
         const quantityInput = document.getElementById('codes-quantity');
-        const labelInput = document.getElementById('codes-label');
+        const venueInput = document.getElementById('codes-venue');
+        const batchInput = document.getElementById('codes-batch');
         const feedback = document.getElementById('generate-codes-feedback');
-        const submitButton = generateForm.querySelector('button[type="submit"]');
+        const submitButton = generateForm.querySelector(
+          'button[type="submit"]'
+        );
 
-        if (!(quantityInput instanceof HTMLSelectElement) || !(labelInput instanceof HTMLInputElement)) {
+        if (
+          !(quantityInput instanceof HTMLSelectElement) ||
+          !(venueInput instanceof HTMLInputElement) ||
+          !(batchInput instanceof HTMLInputElement)
+        ) {
           return;
         }
 
         const quantity = Number(quantityInput.value);
-        const label = labelInput.value.trim();
+        const venueName = venueInput.value.trim();
+        const batchLabel = batchInput.value.trim();
 
         if (![25, 50, 100].includes(quantity)) {
-          setFeedback(feedback, 'Elegí un pack de 25, 50 o 100 invitaciones.', 'error');
+          setFeedback(
+            feedback,
+            'Elegí un pack de 25, 50 o 100 invitaciones.',
+            'error'
+          );
           return;
         }
 
-        if (label.length < 2) {
-          setFeedback(feedback, 'Ingresá una etiqueta o referencia.', 'error');
+        if (venueName.length > 120 || batchLabel.length > 80) {
+          setFeedback(
+            feedback,
+            'Revisá la longitud del salón o de la etiqueta del lote.',
+            'error'
+          );
           return;
         }
 
@@ -456,12 +910,16 @@ function formatDateTime(raw: string | null): string {
           const response = await fetch('/api/admin/codes/generate', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ quantity, label }),
+            body: JSON.stringify({ quantity, venueName, batchLabel }),
           });
           const result = await response.json().catch(() => ({}));
 
           if (!response.ok || !result.ok) {
-            setFeedback(feedback, result.error || 'No se pudo generar el lote.', 'error');
+            setFeedback(
+              feedback,
+              result.error || 'No se pudo generar el lote.',
+              'error'
+            );
             if (submitButton instanceof HTMLButtonElement) {
               submitButton.disabled = false;
               submitButton.textContent = 'Generar códigos';
@@ -469,19 +927,128 @@ function formatDateTime(raw: string | null): string {
             return;
           }
 
+          const detail = [batchLabel, venueName].filter(Boolean).join(' · ');
           setFeedback(
             feedback,
-            `Se generaron ${result.count} códigos para "${label}". Redirigiendo...`,
+            `Se generaron ${result.count} códigos${
+              detail ? ` para ${detail}` : ''
+            }. Redirigiendo...`,
             'success'
           );
           window.setTimeout(() => {
             window.location.href = '/admin/codigos?status=unused';
-          }, 800);
+          }, 900);
         } catch {
-          setFeedback(feedback, 'Error de conexión al generar los códigos.', 'error');
+          setFeedback(
+            feedback,
+            'Error de conexión al generar los códigos.',
+            'error'
+          );
           if (submitButton instanceof HTMLButtonElement) {
             submitButton.disabled = false;
             submitButton.textContent = 'Generar códigos';
+          }
+        }
+      });
+    }
+
+    const editBatchForm = document.getElementById('edit-batch-form');
+    if (editBatchForm instanceof HTMLFormElement) {
+      const packSelect = document.getElementById('edit-batch-pack');
+      const venueInput = document.getElementById('edit-batch-venue');
+      const batchInput = document.getElementById('edit-batch-label');
+      const feedback = document.getElementById('edit-batch-feedback');
+      const submitButton = editBatchForm.querySelector('button[type="submit"]');
+
+      const syncBatchFields = () => {
+        if (!(packSelect instanceof HTMLSelectElement)) return;
+        const option = packSelect.selectedOptions[0];
+        if (!option) return;
+        if (venueInput instanceof HTMLInputElement) {
+          venueInput.value = option.dataset.venue || '';
+        }
+        if (batchInput instanceof HTMLInputElement) {
+          batchInput.value = option.dataset.batch || '';
+        }
+      };
+
+      packSelect?.addEventListener('change', syncBatchFields);
+      syncBatchFields();
+
+      editBatchForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (
+          !(packSelect instanceof HTMLSelectElement) ||
+          !(venueInput instanceof HTMLInputElement) ||
+          !(batchInput instanceof HTMLInputElement)
+        ) {
+          return;
+        }
+
+        const packId = packSelect.value;
+        const venueName = venueInput.value.trim();
+        const batchLabel = batchInput.value.trim();
+
+        if (!packId) {
+          setFeedback(feedback, 'Elegí un lote para actualizar.', 'error');
+          return;
+        }
+
+        if (venueName.length > 120 || batchLabel.length > 80) {
+          setFeedback(
+            feedback,
+            'Revisá la longitud del salón o de la etiqueta del lote.',
+            'error'
+          );
+          return;
+        }
+
+        if (submitButton instanceof HTMLButtonElement) {
+          submitButton.disabled = true;
+          submitButton.textContent = 'Guardando...';
+        }
+        setFeedback(
+          feedback,
+          'Actualizando todos los códigos del lote...',
+          'neutral'
+        );
+
+        try {
+          const response = await fetch('/api/admin/codes/update-batch', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ packId, venueName, batchLabel }),
+          });
+          const result = await response.json().catch(() => ({}));
+
+          if (!response.ok || !result.ok) {
+            setFeedback(
+              feedback,
+              result.error || 'No se pudo actualizar el lote.',
+              'error'
+            );
+            if (submitButton instanceof HTMLButtonElement) {
+              submitButton.disabled = false;
+              submitButton.textContent = 'Guardar en lote';
+            }
+            return;
+          }
+
+          setFeedback(
+            feedback,
+            `Lote actualizado (${result.updatedCount || 0} códigos). Recargando...`,
+            'success'
+          );
+          window.setTimeout(() => window.location.reload(), 800);
+        } catch {
+          setFeedback(
+            feedback,
+            'Error de conexión al actualizar el lote.',
+            'error'
+          );
+          if (submitButton instanceof HTMLButtonElement) {
+            submitButton.disabled = false;
+            submitButton.textContent = 'Guardar en lote';
           }
         }
       });
@@ -500,22 +1067,22 @@ function formatDateTime(raw: string | null): string {
           .filter((value): value is string => Boolean(value));
 
         if (values.length === 0) {
-          setFeedback(feedback, 'No hay códigos visibles para copiar.', 'error');
+          setFeedback(
+            feedback,
+            'No hay códigos visibles para copiar.',
+            'error'
+          );
           return;
         }
 
-        const text = values.join('\n');
-
-        try {
-          await navigator.clipboard.writeText(text);
-          setFeedback(feedback, `${values.length} códigos copiados al portapapeles.`, 'success');
-        } catch {
-          setFeedback(
-            feedback,
-            'No se pudieron copiar los códigos. Verificá los permisos del navegador.',
-            'error'
-          );
-        }
+        const copied = await copyText(values.join('\n'));
+        setFeedback(
+          feedback,
+          copied
+            ? `${values.length} códigos copiados al portapapeles.`
+            : 'No se pudieron copiar los códigos. Verificá los permisos del navegador.',
+          copied ? 'success' : 'error'
+        );
       });
     }
 
@@ -530,17 +1097,30 @@ function formatDateTime(raw: string | null): string {
         const visibleRows = getVisibleRows();
 
         if (visibleRows.length === 0) {
-          setFeedback(feedback, 'No hay códigos visibles para exportar.', 'error');
+          setFeedback(
+            feedback,
+            'No hay códigos visibles para exportar.',
+            'error'
+          );
           return;
         }
 
-        const header = ['codigo', 'estado', 'lote', 'creado', 'usado', 'invitacion'];
+        const header = [
+          'codigo',
+          'estado',
+          'salon',
+          'lote',
+          'creado',
+          'usado',
+          'invitacion',
+        ];
         const lines = [
           header.map(csvEscape).join(','),
           ...visibleRows.map((row) =>
             [
               row.getAttribute('data-code'),
               row.getAttribute('data-status'),
+              row.getAttribute('data-venue'),
               row.getAttribute('data-label'),
               row.getAttribute('data-created'),
               row.getAttribute('data-used'),
@@ -551,20 +1131,80 @@ function formatDateTime(raw: string | null): string {
           ),
         ];
 
-        const blob = new Blob(['\uFEFF' + lines.join('\r\n')], {
-          type: 'text/csv;charset=utf-8;',
-        });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `codigos-${new Date().toISOString().slice(0, 10)}.csv`;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        URL.revokeObjectURL(url);
-
-        setFeedback(feedback, `${visibleRows.length} códigos exportados a CSV.`, 'success');
+        downloadCsv(
+          `codigos-${new Date().toISOString().slice(0, 10)}.csv`,
+          lines.join('\r\n')
+        );
+        setFeedback(
+          feedback,
+          `${visibleRows.length} códigos exportados a CSV.`,
+          'success'
+        );
       });
     }
+
+    document
+      .querySelectorAll<HTMLElement>('[data-venue-report]')
+      .forEach((card) => {
+        const venueName = card.dataset.venueName || 'Sin salón asignado';
+        const total = Number(card.dataset.total || 0);
+        const used = Number(card.dataset.used || 0);
+        const available = Number(card.dataset.available || 0);
+        const availablePercent = Number(card.dataset.availablePercent || 0);
+        const freeCodes = (
+          card.querySelector<HTMLTextAreaElement>('[data-venue-free]')?.value ||
+          ''
+        )
+          .split('\n')
+          .map((code) => code.trim())
+          .filter(Boolean);
+        const csv =
+          card.querySelector<HTMLTextAreaElement>('[data-venue-csv]')?.value ||
+          '';
+
+        const copyReportButton = card.querySelector<HTMLButtonElement>(
+          '[data-copy-venue-report]'
+        );
+        const exportVenueButton = card.querySelector<HTMLButtonElement>(
+          '[data-export-venue-csv]'
+        );
+
+        copyReportButton?.addEventListener('click', async () => {
+          const lines = [
+            `Hola, te comparto el resumen de códigos de ${venueName} para NB Invitaciones.`,
+            '',
+            `Total de códigos: ${total}`,
+            `Usados: ${used}`,
+            `Disponibles: ${available} (${availablePercent}%)`,
+            '',
+            available > 0
+              ? 'Códigos disponibles:'
+              : 'No quedan códigos disponibles.',
+            ...(available > 0 ? freeCodes : []),
+          ];
+
+          if (available > 0 && availablePercent <= 20) {
+            lines.push(
+              '',
+              'Quedan pocos códigos disponibles; si querés, coordinamos una renovación del pack.'
+            );
+          }
+
+          const copied = await copyText(lines.join('\n'));
+          flashButton(
+            copyReportButton,
+            copied ? 'Copiado' : 'No se pudo copiar'
+          );
+        });
+
+        exportVenueButton?.addEventListener('click', () => {
+          if (!csv) {
+            flashButton(exportVenueButton, 'Sin datos');
+            return;
+          }
+          downloadCsv(`codigos-${slugifyFilename(venueName)}.csv`, csv);
+          flashButton(exportVenueButton, 'CSV descargado');
+        });
+      });
   </script>
 </BaseLayout>

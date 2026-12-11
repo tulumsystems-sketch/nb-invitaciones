@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ANIMATION_OPTIONS,
+  DEFAULT_WELCOME_MESSAGE,
   FONT_OPTIONS,
   TEMPLATES,
   getTemplateMeta,
@@ -11,7 +12,7 @@ import {
   type TemplateKey,
 } from '../../lib/templates';
 import { validateAndCompressImage } from '../../lib/image-compression';
-import { getFontFamily } from '../../lib/invitation-data';
+import { DEFAULT_MUSIC_TITLE, getFontFamily } from '../../lib/invitation-data';
 import InvitationPreview, {
   extractYouTubeId,
   type InvitationMusicConfig,
@@ -251,8 +252,10 @@ const TEMPLATE_PERSONALITY: Record<TemplateKey, string> = {
   'clasico-elegante': 'Marco editorial',
   'minimalista-moderno': 'Grilla suiza',
   'floral-romantico': 'Botánico suave',
-  'colorido-divertido': 'Sticker festivo',
-  'oscuro-dorado': 'Art déco nocturno',
+  'colorido-divertido': 'Póster festivo',
+  'oscuro-dorado': 'Gala nocturna',
+  editorial: 'Revista full-bleed',
+  corporativa: 'Módulos sobrios',
 };
 
 function TemplateThumb({ templateKey }: { templateKey: TemplateKey }) {
@@ -271,6 +274,10 @@ function TemplateThumb({ templateKey }: { templateKey: TemplateKey }) {
       extras: true,
       rsvp: true,
     },
+    welcome_screen: {
+      enabled: false,
+      message: DEFAULT_WELCOME_MESSAGE,
+    },
   });
 
   return (
@@ -286,7 +293,11 @@ function TemplateThumb({ templateKey }: { templateKey: TemplateKey }) {
               ? 12
               : theme.key === 'floral-romantico'
                 ? 18
-                : 4,
+                : theme.key === 'editorial'
+                  ? 2
+                  : theme.key === 'corporativa'
+                    ? 1
+                    : 4,
         fontFamily: getFontFamily(meta.defaultFont),
       }}
     >
@@ -304,7 +315,11 @@ function TemplateThumb({ templateKey }: { templateKey: TemplateKey }) {
                 ? 9
                 : theme.key === 'floral-romantico'
                   ? 14
-                  : 3,
+                  : theme.key === 'editorial'
+                    ? 1
+                    : theme.key === 'corporativa'
+                      ? 0
+                      : 3,
         }}
       >
         <span
@@ -470,6 +485,10 @@ const DEFAULT_STYLE: InvitationStyleConfig = {
     extras: true,
     rsvp: true,
   },
+  welcome_screen: {
+    enabled: false,
+    message: DEFAULT_WELCOME_MESSAGE,
+  },
 };
 
 function hydrateFormFromDraft(draft?: InitialDraftPayload | null): WizardData {
@@ -581,6 +600,8 @@ function hydrateStyleFromDraft(
     'floral-romantico',
     'colorido-divertido',
     'oscuro-dorado',
+    'editorial',
+    'corporativa',
   ];
   const tplKey: TemplateKey =
     s.template_key && validTemplates.includes(s.template_key as TemplateKey)
@@ -612,6 +633,14 @@ function hydrateStyleFromDraft(
   )
     ? (s.animation as AnimationPreset)
     : meta.defaultAnimation;
+  const rawWelcome =
+    s.welcome_screen && typeof s.welcome_screen === 'object'
+      ? (s.welcome_screen as Partial<InvitationStyleConfig['welcome_screen']>)
+      : {};
+  const welcomeMessage =
+    typeof rawWelcome.message === 'string'
+      ? rawWelcome.message.trim().slice(0, 120)
+      : '';
 
   return {
     template_key: tplKey,
@@ -638,6 +667,11 @@ function hydrateStyleFromDraft(
       extras:
         typeof s.sections?.extras === 'boolean' ? s.sections.extras : true,
       rsvp: typeof s.sections?.rsvp === 'boolean' ? s.sections.rsvp : true,
+    },
+    welcome_screen: {
+      enabled:
+        typeof rawWelcome.enabled === 'boolean' ? rawWelcome.enabled : false,
+      message: welcomeMessage || DEFAULT_WELCOME_MESSAGE,
     },
   };
 }
@@ -803,6 +837,16 @@ export default function EventWizard({
       sections: {
         ...prev.sections,
         [sec]: !prev.sections[sec],
+      },
+    }));
+  };
+
+  const toggleWelcomeScreen = () => {
+    setStyleConfig((prev) => ({
+      ...prev,
+      welcome_screen: {
+        ...prev.welcome_screen,
+        enabled: !prev.welcome_screen.enabled,
       },
     }));
   };
@@ -1749,6 +1793,33 @@ export default function EventWizard({
                 })}
               </div>
 
+              {form.music.mode !== 'none' && (
+                <div>
+                  <label className={labelClass} htmlFor="music-track-title">
+                    Nombre de la canción
+                  </label>
+                  <input
+                    id="music-track-title"
+                    type="text"
+                    maxLength={80}
+                    value={form.music.trackTitle}
+                    onChange={(e) =>
+                      updateField('music', {
+                        ...form.music,
+                        trackTitle: e.target.value,
+                      })
+                    }
+                    placeholder="Ej.: Perfect — Ed Sheeran"
+                    className={inputClass}
+                  />
+                  <FieldHint>
+                    Es el nombre que se muestra en el reproductor compacto de la
+                    invitación. Si lo dejás vacío, usamos “{DEFAULT_MUSIC_TITLE}
+                    ”.
+                  </FieldHint>
+                </div>
+              )}
+
               {form.music.mode === 'library' && (
                 <div className={`space-y-2.5 ${panelClass}`}>
                   <div className="text-xs font-semibold text-stone-700">
@@ -1813,7 +1884,6 @@ export default function EventWizard({
                         ...form.music,
                         mode: 'youtube',
                         youtubeUrl: e.target.value,
-                        trackTitle: e.target.value ? 'Tema de YouTube' : '',
                       });
                     }}
                     placeholder="https://www.youtube.com/watch?v=... o https://youtu.be/..."
@@ -1836,8 +1906,9 @@ export default function EventWizard({
                   ) : null}
                   {ytPreviewId && (
                     <p className="text-xs font-medium text-emerald-700">
-                      Video detectado (ID: {ytPreviewId}). El invitado podrá
-                      reproducirlo desde el botón de música.
+                      Audio detectado (ID: {ytPreviewId}). Se reproduce en
+                      segundo plano desde el reproductor compacto, sin mostrar
+                      el video.
                     </p>
                   )}
                 </div>
@@ -2266,6 +2337,98 @@ export default function EventWizard({
                     })}
                   </div>
                 </div>
+              </div>
+
+              <div className="rounded-2xl border border-stone-200 bg-stone-50/60 p-4">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <div className="text-xs font-semibold text-stone-700">
+                      Pantalla de bienvenida
+                    </div>
+                    <p className="mt-0.5 text-xs text-stone-400">
+                      Un sobre inicial antes de abrir la invitación. Ideal para
+                      recibir a cada invitado por su nombre.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={styleConfig.welcome_screen.enabled}
+                    aria-label="Activar pantalla de bienvenida"
+                    onClick={toggleWelcomeScreen}
+                    className={`mt-0.5 flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full p-0.5 transition focus:outline-none focus-visible:ring-4 focus-visible:ring-stone-900/10 ${
+                      styleConfig.welcome_screen.enabled
+                        ? 'bg-emerald-600'
+                        : 'bg-stone-300'
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`h-5 w-5 rounded-full bg-white shadow-sm transition ${
+                        styleConfig.welcome_screen.enabled
+                          ? 'translate-x-5'
+                          : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {styleConfig.welcome_screen.enabled && (
+                  <div className="mt-4">
+                    <label
+                      className={labelClass}
+                      htmlFor="welcome-screen-message"
+                    >
+                      Mensaje de bienvenida
+                    </label>
+                    <input
+                      id="welcome-screen-message"
+                      type="text"
+                      maxLength={120}
+                      value={styleConfig.welcome_screen.message}
+                      onChange={(event) =>
+                        setStyleConfig((prev) => ({
+                          ...prev,
+                          welcome_screen: {
+                            ...prev.welcome_screen,
+                            message: event.target.value,
+                          },
+                        }))
+                      }
+                      placeholder={DEFAULT_WELCOME_MESSAGE}
+                      className={inputClass}
+                    />
+                    <FieldHint>
+                      Aparece antes de abrir la invitación, junto al título del
+                      evento y los anfitriones.
+                    </FieldHint>
+                    <p className="mt-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-[11px] leading-relaxed text-stone-500">
+                      Personalizá por invitado agregando{' '}
+                      <code className="rounded bg-stone-100 px-1 py-0.5 text-[10px] text-stone-700">
+                        {'?inv=Familia Gómez&pax=4'}
+                      </code>{' '}
+                      al final del link. Así se muestra su nombre y la cantidad
+                      de lugares reservados.
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <SectionToggle
+                  enabled={form.enable_countdown}
+                  onToggle={() =>
+                    updateField('enable_countdown', !form.enable_countdown)
+                  }
+                  title="Cuenta regresiva en vivo"
+                  description="Muestra días, horas, minutos y segundos hasta la fecha del evento. Se activa por defecto cuando hay fecha cargada."
+                />
+                {!form.event_date && (
+                  <p className="mt-2 text-xs font-medium text-amber-700">
+                    Cargá la fecha y hora en el paso 2 para que la cuenta
+                    regresiva aparezca en la invitación.
+                  </p>
+                )}
               </div>
 
               <div>

@@ -10,6 +10,10 @@ import {
 
 const { user, isAnonymous } = Astro.locals;
 
+if (user && !isAnonymous) {
+  return Astro.redirect('/inicio');
+}
+
 const admin = getSupabaseAdmin();
 const { presets } = await loadPricePresets(admin);
 const publicPresets = PRICE_PRESET_META.map((meta) => presets[meta.key]).filter(

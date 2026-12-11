@@ -1,5 +1,8 @@
 import type { InvitationContent } from './invitation-data';
-import type { InvitationStyleConfig } from './templates';
+import {
+  DEFAULT_WELCOME_MESSAGE,
+  type InvitationStyleConfig,
+} from './templates';
 
 interface DemoPhotos {
   cover: string;
@@ -30,6 +33,11 @@ const sections = {
   rsvp: true,
 };
 
+const welcome_screen = {
+  enabled: false,
+  message: DEFAULT_WELCOME_MESSAGE,
+};
+
 export const DEMOS: DemoDefinition[] = [
   {
     slug: 'camila-y-mateo',
@@ -47,6 +55,7 @@ export const DEMOS: DemoDefinition[] = [
       font_preset: 'serif',
       animation: 'editorial',
       sections,
+      welcome_screen,
     },
     content: {
       event_type: 'casamiento',
@@ -115,6 +124,7 @@ export const DEMOS: DemoDefinition[] = [
       font_preset: 'sans',
       animation: 'subtle',
       sections,
+      welcome_screen,
     },
     content: {
       event_type: 'quince',
@@ -177,6 +187,7 @@ export const DEMOS: DemoDefinition[] = [
       font_preset: 'humanist',
       animation: 'dynamic',
       sections,
+      welcome_screen,
     },
     content: {
       event_type: 'cumple',
@@ -243,6 +254,7 @@ export const DEMOS: DemoDefinition[] = [
       font_preset: 'serif',
       animation: 'editorial',
       sections,
+      welcome_screen,
     },
     content: {
       event_type: 'bautismo',
@@ -306,6 +318,7 @@ export const DEMOS: DemoDefinition[] = [
       font_preset: 'display',
       animation: 'editorial',
       sections,
+      welcome_screen,
     },
     content: {
       event_type: 'casamiento',
@@ -345,6 +358,144 @@ export const DEMOS: DemoDefinition[] = [
           '/demos/wedding-table.jpg',
         ],
         closing: '/demos/wedding-table.jpg',
+      },
+      music: {
+        mode: 'none',
+        trackId: null,
+        trackTitle: '',
+        trackUrl: '',
+        youtubeUrl: '',
+      },
+    },
+  },
+  {
+    slug: 'valentina-y-agustin',
+    eyebrow: 'Demo 06 · Casamiento editorial',
+    kind: 'Casamiento',
+    title: 'Valentina & Agustín',
+    subtitle: 'Estancia La Arbolada · Lobos',
+    description:
+      'Una invitación full-bleed con portada fotográfica, relato de revista y cierre cinematográfico.',
+    highlights: [
+      'Portada full-bleed',
+      'Relato editorial',
+      'Fotos protagonistas',
+    ],
+    style: {
+      template_key: 'editorial',
+      primary_color: '#30443a',
+      accent_color: '#c8cdb7',
+      font_preset: 'display',
+      animation: 'editorial',
+      sections,
+      welcome_screen,
+    },
+    content: {
+      event_type: 'casamiento',
+      event_type_other: '',
+      title: 'Valentina & Agustín',
+      event_date: '2027-11-13T22:00:00.000Z',
+      welcome_phrase:
+        'Nos conocimos en un invierno y elegimos el campo para celebrar todo lo que vino después.',
+      venue_name: 'Estancia La Arbolada',
+      venue_address: 'Ruta 41, km 8 · Lobos, Buenos Aires',
+      venue_maps_url: 'https://maps.google.com/?q=Estancia+La+Arbolada+Lobos',
+      ceremony_name: 'Capilla de los Álamos',
+      ceremony_address: 'Camino de los Álamos 150 · Lobos',
+      ceremony_maps_url:
+        'https://maps.google.com/?q=Capilla+de+los+Alamos+Lobos',
+      parents_or_hosts: 'Familias Rivas y Pereyra',
+      godparents: 'Julieta y Facundo',
+      age: '',
+      baby_name: '',
+      host_whatsapp: '',
+      sheet_email: '',
+      rsvp_deadline: '2027-10-28',
+      gift_alias: 'vale.agustin.2027',
+      dress_code: 'Campo formal · Tonos tierra',
+      enable_countdown: true,
+      schedule_text:
+        '18:30 Ceremonia · 19:30 Cóctel en el parque · 21:00 Cena · 00:00 Baile · 03:00 After',
+      lodging_text:
+        'Bloque de habitaciones en Hotel de Campo La Arbolada. Mencioná “Valentina & Agustín” al reservar.',
+      hashtag: '#ValeYAgus',
+      photos: {
+        cover: '/demos/wedding-cover.jpg',
+        gallery: [
+          '/demos/wedding-couple.jpg',
+          '/demos/wedding-table.jpg',
+          '/demos/wedding-party.jpg',
+          '/demos/wedding-rings.jpg',
+        ],
+        closing: '/demos/wedding-table.jpg',
+      },
+      music: {
+        mode: 'none',
+        trackId: null,
+        trackTitle: '',
+        trackUrl: '',
+        youtubeUrl: '',
+      },
+    },
+  },
+  {
+    slug: 'lucia-y-tomas-civil',
+    eyebrow: 'Demo 07 · Civil sobrio',
+    kind: 'Casamiento civil',
+    title: 'Lucía & Tomás',
+    subtitle: 'Terraza Puerto · Dársena Norte',
+    description:
+      'Diseño arquitectónico y neutro para un civil íntimo, con información modular y confirmación directa.',
+    highlights: [
+      'Estética arquitectónica',
+      'Grilla de datos',
+      'Sin ornamentos',
+    ],
+    style: {
+      template_key: 'corporativa',
+      primary_color: '#1f2a37',
+      accent_color: '#8b9aa8',
+      font_preset: 'sans',
+      animation: 'subtle',
+      sections,
+      welcome_screen,
+    },
+    content: {
+      event_type: 'casamiento',
+      event_type_other: '',
+      title: 'Lucía & Tomás',
+      event_date: '2027-09-04T21:30:00.000Z',
+      welcome_phrase:
+        'Elegimos celebrar nuestro civil con las personas que nos acompañan todos los días.',
+      venue_name: 'Terraza Puerto',
+      venue_address: 'Edificio Dársena Norte, piso 12 · CABA',
+      venue_maps_url: 'https://maps.google.com/?q=Darsena+Norte+Buenos+Aires',
+      ceremony_name: 'Registro Civil · Sede Central',
+      ceremony_address: 'Uruguay 750 · CABA',
+      ceremony_maps_url: 'https://maps.google.com/?q=Uruguay+750+CABA',
+      parents_or_hosts: 'Familias Ferrer y Iriarte',
+      godparents: '',
+      age: '',
+      baby_name: '',
+      host_whatsapp: '',
+      sheet_email: '',
+      rsvp_deadline: '2027-08-25',
+      gift_alias: '',
+      dress_code: 'Formal urbano · Paleta neutra',
+      enable_countdown: true,
+      schedule_text:
+        '19:00 Registro civil · 20:30 Recepción en Terraza Puerto · 21:30 Cena · 23:00 Brindis',
+      lodging_text:
+        'Estacionamiento con validación en Dársena Norte. Ingreso por acceso peatonal de la calle. Accesibilidad: ascensores y baños adaptados.',
+      hashtag: '#LuciaYTomasCivil',
+      photos: {
+        cover: '/demos/wedding-table.jpg',
+        gallery: [
+          '/demos/wedding-rings.jpg',
+          '/demos/wedding-couple.jpg',
+          '/demos/wedding-cover.jpg',
+        ],
+        closing: '/demos/wedding-cover.jpg',
       },
       music: {
         mode: 'none',
