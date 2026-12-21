@@ -1,7 +1,7 @@
 ---
 import PublicLayout from '../../layouts/PublicLayout.astro';
 import InvitationView from '../../components/public/InvitationView.astro';
-import { buildDemoContent, findDemo } from '../../lib/demos';
+import { buildDemoContent, DEMOS, findDemo } from '../../lib/demos';
 
 export const prerender = false;
 
@@ -19,72 +19,254 @@ const pageTitle = demo
 const pageDescription = demo
   ? `Ejemplo interactivo de invitación digital: ${demo.title}. ${demo.description}`
   : 'La demo solicitada no existe.';
+
+const otherDemos = DEMOS.filter((item) => item.slug !== demo?.slug).slice(0, 3);
 ---
 
-<PublicLayout title={pageTitle} description={pageDescription}>
+<PublicLayout title={pageTitle} description={pageDescription} bare>
   {demo && content ? (
     <>
-      <div class="mx-auto max-w-5xl px-4 pt-4 sm:px-6">
-        <div class="flex flex-col justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 sm:flex-row sm:items-center">
-          <div class="flex items-start gap-3">
-            <span class="mt-0.5 inline-flex shrink-0 rounded-full bg-amber-200/80 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-950">
-              Demo
+      <header
+        class="sticky top-0 z-40 border-b border-stone-900/8 bg-[#f7f5f0]/88 backdrop-blur-xl"
+      >
+        <div
+          class="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6"
+        >
+          <a
+            href="/"
+            class="group flex shrink-0 items-center gap-2.5 transition hover:opacity-90"
+            aria-label="NB Invitaciones — Inicio"
+          >
+            <span
+              class="grid h-9 w-9 place-items-center overflow-hidden rounded-full ring-1 ring-stone-300 transition group-hover:ring-stone-500"
+            >
+              <img
+                src="/logo-nb.jpg"
+                alt="Logo NB Invitaciones"
+                width="36"
+                height="36"
+                class="h-full w-full object-cover"
+              />
             </span>
-            <div>
-              <p class="text-xs font-semibold text-stone-900">
-                Estás recorriendo {demo.title} · {demo.kind}
-              </p>
-              <p class="mt-0.5 text-[11px] leading-relaxed text-stone-600">
-                Contenido e imágenes de ejemplo. La confirmación funciona en
-                modo demostración.
-              </p>
-            </div>
-          </div>
+            <span class="flex flex-col leading-none text-stone-900">
+              <span class="text-[13px] font-bold tracking-[0.18em]">NB</span>
+              <span
+                class="mt-1 text-[8px] font-semibold uppercase tracking-[0.3em] text-stone-500"
+              >
+                Invitaciones
+              </span>
+            </span>
+          </a>
 
-          <div class="flex shrink-0 flex-wrap items-center gap-2">
+          <div class="flex items-center gap-2">
             <a
               href="/ejemplos"
-              class="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-[11px] font-semibold text-stone-800 transition hover:bg-stone-50"
+              class="nb-btn nb-btn-outline nb-btn-sm hidden sm:inline-flex"
             >
-              Ver más demos
+              <span aria-hidden="true">←</span>
+              Todas las demos
             </a>
-            <a
-              href="/crear"
-              class="rounded-lg bg-stone-900 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-stone-800"
-            >
-              Crear mi invitación
+            <a href="/crear" class="nb-btn nb-btn-primary nb-btn-sm">
+              Crear la mía
+              <span class="nb-btn-arrow" aria-hidden="true">→</span>
             </a>
+          </div>
+        </div>
+      </header>
+
+      <div class="mx-auto max-w-5xl px-4 pt-6 sm:px-6 sm:pt-8">
+        <div
+          class="animate-nb-fade-up relative overflow-hidden rounded-[1.85rem] border border-white/10 bg-[#141210] text-white shadow-[0_26px_60px_-34px_rgba(28,25,23,0.55)]"
+        >
+          <img
+            src={demo.content.photos.cover}
+            alt=""
+            class="absolute inset-0 h-full w-full object-cover opacity-25"
+          />
+          <div
+            class="absolute inset-0 bg-linear-to-r from-stone-950/95 via-stone-950/80 to-stone-950/55"
+          >
+          </div>
+
+          <div
+            class="relative z-10 flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between lg:gap-8"
+          >
+            <div class="flex items-start gap-4">
+              <span
+                class="nb-mono mt-0.5 inline-flex shrink-0 items-center gap-1.5 rounded-full border border-amber-300/25 bg-amber-300/10 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.18em] text-amber-200"
+              >
+                <span
+                  class="nb-pulse-dot h-1.5 w-1.5 rounded-full bg-amber-300"
+                ></span>
+                Demo
+              </span>
+              <div>
+                <p
+                  class="nb-mono text-[9px] font-semibold uppercase tracking-[0.2em] text-stone-400"
+                >
+                  {demo.kind} · {demo.subtitle}
+                </p>
+                <h1
+                  class="nb-serif mt-1.5 text-2xl font-semibold italic leading-tight text-white sm:text-3xl"
+                >
+                  {demo.title}
+                </h1>
+                <p
+                  class="mt-2 max-w-xl text-[11px] leading-relaxed text-stone-300"
+                >
+                  Estás recorriendo una demo interactiva. El contenido y las
+                  fotos son de ejemplo y la confirmación funciona en modo
+                  demostración.
+                </p>
+              </div>
+            </div>
+
+            <div class="flex shrink-0 flex-wrap items-center gap-2">
+              <a
+                href="/ejemplos"
+                class="nb-btn nb-btn-ghost-light nb-btn-sm"
+              >
+                Ver más demos
+              </a>
+              <a href="/crear" class="nb-btn nb-btn-light nb-btn-sm">
+                Crear mi invitación
+                <span class="nb-btn-arrow" aria-hidden="true">→</span>
+              </a>
+            </div>
           </div>
         </div>
       </div>
 
-      <InvitationView
-        content={content}
-        style={demo.style}
-        slug={`demo-${demo.slug}`}
-        demo
-      />
+      <div class="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
+        <InvitationView
+          content={content}
+          style={demo.style}
+          slug={`demo-${demo.slug}`}
+          demo
+        />
+      </div>
+
+      <section class="mx-auto max-w-5xl px-4 pb-16 sm:px-6 sm:pb-20">
+        <div
+          class="flex flex-col gap-4 border-t border-stone-900/10 pt-10 sm:flex-row sm:items-end sm:justify-between"
+        >
+          <div>
+            <p class="nb-eyebrow text-amber-700">Seguí explorando</p>
+            <h2
+              class="nb-serif mt-3 text-3xl font-semibold italic leading-tight text-stone-900 sm:text-4xl"
+            >
+              Otras demos para recorrer
+            </h2>
+          </div>
+          <a
+            href="/ejemplos"
+            class="nb-btn nb-btn-outline nb-btn-sm shrink-0"
+          >
+            Ver todas las demos
+            <span class="nb-btn-arrow" aria-hidden="true">→</span>
+          </a>
+        </div>
+
+        <div class="mt-6 grid gap-4 sm:grid-cols-3">
+          {otherDemos.map((other, index) => (
+            <a
+              href={`/ejemplos/${other.slug}`}
+              class="nb-card-hover animate-nb-fade-up group relative aspect-[4/3] overflow-hidden rounded-[1.6rem] border border-stone-900/10 bg-stone-900"
+              style={`animation-delay: ${index * 80}ms`}
+            >
+              <img
+                src={other.content.photos.cover}
+                alt={`Demo de invitación: ${other.title}`}
+                loading="lazy"
+                class="absolute inset-0 h-full w-full object-cover transition duration-[1200ms] ease-out group-hover:scale-[1.06]"
+              />
+              <div
+                class="absolute inset-0 bg-linear-to-t from-stone-950/88 via-stone-950/20 to-transparent"
+              >
+              </div>
+              <span
+                aria-hidden="true"
+                class="absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-full border border-white/25 bg-stone-950/35 text-xs text-white backdrop-blur-sm transition duration-300 group-hover:bg-white group-hover:text-stone-900"
+              >
+                →
+              </span>
+              <div class="absolute inset-x-0 bottom-0 p-5 text-white">
+                <p
+                  class="nb-mono text-[9px] font-semibold uppercase tracking-[0.22em] text-amber-100/90"
+                >
+                  {other.kind}
+                </p>
+                <p
+                  class="nb-serif mt-1.5 text-2xl font-semibold italic leading-tight"
+                >
+                  {other.title}
+                </p>
+                <p class="mt-1 text-[11px] text-white/70">{other.subtitle}</p>
+              </div>
+            </a>
+          ))}
+        </div>
+
+        <div
+          class="nb-grain relative mt-8 flex flex-col gap-4 overflow-hidden rounded-[1.85rem] border border-white/10 bg-[#141210] p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-7"
+        >
+          <div
+            aria-hidden="true"
+            class="pointer-events-none absolute -right-16 -top-20 h-52 w-52 rounded-full bg-amber-500/15 blur-3xl"
+          >
+          </div>
+          <div class="relative z-10">
+            <p
+              class="nb-serif text-2xl font-semibold italic leading-tight sm:text-3xl"
+            >
+              ¿Te gustó esta demo?
+            </p>
+            <p class="mt-1.5 text-xs leading-relaxed text-stone-300">
+              Creá tu propia invitación con tus fotos y textos en minutos.
+            </p>
+          </div>
+          <a
+            href="/crear"
+            class="nb-btn nb-btn-light nb-btn-sm relative z-10 shrink-0"
+          >
+            Crear mi invitación
+            <span class="nb-btn-arrow" aria-hidden="true">→</span>
+          </a>
+        </div>
+      </section>
     </>
   ) : (
-    <section class="mx-auto flex min-h-[70vh] max-w-xl flex-col items-center justify-center px-4 py-16 text-center">
-      <span class="text-xs font-semibold uppercase tracking-[0.22em] text-stone-500">
-        NB Invitaciones
-      </span>
-      <h1
-        style="font-family: 'Cormorant Garamond', Georgia, serif;"
-        class="mt-3 text-4xl font-semibold italic leading-tight tracking-tight text-stone-900 sm:text-5xl"
+    <section
+      class="relative mx-auto flex min-h-[75vh] max-w-xl flex-col items-center justify-center px-4 py-16 text-center"
+    >
+      <div
+        aria-hidden="true"
+        class="pointer-events-none absolute left-1/2 top-1/2 h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-200/30 blur-3xl"
       >
-        No encontramos esa demo
-      </h1>
-      <p class="mt-4 max-w-md text-sm leading-relaxed text-stone-600">
-        Volvé al listado para recorrer los ejemplos disponibles.
-      </p>
-      <a
-        href="/ejemplos"
-        class="mt-7 inline-flex items-center gap-2 rounded-xl bg-stone-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-stone-800"
-      >
-        Ver demos
-      </a>
+      </div>
+      <div class="relative z-10">
+        <p class="nb-eyebrow nb-eyebrow-bare justify-center text-amber-700">
+          NB Invitaciones · Demos
+        </p>
+        <h1
+          class="nb-serif mt-4 text-4xl font-semibold italic leading-tight tracking-tight text-stone-900 sm:text-5xl"
+        >
+          No encontramos esa demo
+        </h1>
+        <p class="mt-4 max-w-md text-sm leading-relaxed text-stone-600">
+          Puede que el link haya cambiado. Volvé al listado para recorrer los
+          ejemplos disponibles.
+        </p>
+        <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <a href="/ejemplos" class="nb-btn nb-btn-primary">
+            Ver demos
+            <span class="nb-btn-arrow" aria-hidden="true">→</span>
+          </a>
+          <a href="/crear" class="nb-btn nb-btn-outline">
+            Crear mi invitación
+          </a>
+        </div>
+      </div>
     </section>
   )}
 </PublicLayout>

@@ -205,16 +205,17 @@ const guestCards = invitation
       : 'Invitados y pases — NB Invitaciones'
   }
 >
-  <section class="mx-auto max-w-5xl px-4 py-10 sm:px-6">
+  <div class="nb-wiz-shell min-h-[calc(100vh-4rem)]">
+  <section class="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
     <a
       href="/mis-invitaciones"
-      class="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-500 transition hover:text-stone-900"
+      class="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-stone-500 transition hover:text-stone-900"
     >
       ← Volver a mis invitaciones
     </a>
 
     {!invitation ? (
-      <div class="animate-nb-fade-up mt-5 rounded-3xl border border-stone-200 bg-white p-10 text-center shadow-2xs">
+      <div class="nb-wiz-card animate-nb-fade-up mt-5 p-10 text-center">
         <p class="text-sm font-semibold text-stone-800">
           {loadError || 'No encontramos esa invitación.'}
         </p>
@@ -223,118 +224,130 @@ const guestCards = invitation
         </p>
         <a
           href="/mis-invitaciones"
-          class="mt-5 inline-block rounded-xl bg-stone-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-stone-800"
+          class="nb-wiz-btn nb-wiz-btn-primary mt-5 inline-block px-5 py-2.5 text-xs"
         >
           Ir a mis invitaciones
         </a>
       </div>
     ) : (
       <>
-        <header class="animate-nb-fade-up mt-5 flex flex-col justify-between gap-4 rounded-3xl border border-stone-200/90 bg-white p-6 shadow-2xs sm:flex-row sm:items-center sm:p-7">
-          <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-2">
-              <span
-                class={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                  isPublished
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : 'bg-amber-100 text-amber-900'
-                }`}
+        <header class="animate-nb-fade-up relative mt-5 overflow-hidden rounded-[2rem] border border-[#e8dfd0] bg-[#fbf8f2] p-6 shadow-[0_30px_70px_-52px_rgba(28,25,23,0.5)] sm:p-8">
+          <div
+            aria-hidden="true"
+            class="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-[#d8b892]/30 blur-3xl"
+          />
+          <div class="relative flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span
+                  class={`rounded-full px-2.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.1em] ${
+                    isPublished
+                      ? 'bg-[#dfe8d5] text-[#3f5233]'
+                      : 'bg-[#f1e6d4] text-[#7a5a3f]'
+                  }`}
+                >
+                  {statusLabel}
+                </span>
+                <span class="font-mono text-[9px] font-medium uppercase tracking-[0.14em] text-stone-500">
+                  {eventLabel}
+                </span>
+              </div>
+
+              <h1
+                style="font-family: 'Cormorant Garamond', Georgia, serif;"
+                class="mt-3 text-[2.4rem] font-semibold italic leading-[1] tracking-tight text-stone-900 sm:text-[3rem]"
               >
-                {statusLabel}
-              </span>
-              <span class="rounded-md bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-600">
-                {eventLabel}
-              </span>
+                Invitados y pases
+              </h1>
+              <p class="mt-1.5 truncate text-sm font-medium text-stone-700">
+                {invitationTitle}
+              </p>
+              {formattedEventDate && (
+                <p class="mt-1 text-xs text-stone-500">{formattedEventDate}</p>
+              )}
             </div>
 
-            <h1
-              style="font-family: 'Cormorant Garamond', Georgia, serif;"
-              class="mt-2 text-4xl font-semibold italic leading-[1.05] tracking-tight text-stone-900 sm:text-5xl"
-            >
-              Invitados y pases
-            </h1>
-            <p class="mt-1.5 truncate text-sm font-medium text-stone-700">
-              {invitationTitle}
-            </p>
-            {formattedEventDate && (
-              <p class="mt-1 text-xs text-stone-500">{formattedEventDate}</p>
-            )}
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2">
-            <a
-              href={`/mis-invitaciones/${invitation.id}/rsvps`}
-              class="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-50"
-            >
-              Confirmaciones
-            </a>
-            {isPublished && (
+            <div class="flex flex-wrap items-center gap-2">
               <a
-                href={publicPath}
-                target="_blank"
-                rel="noreferrer"
-                class="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-xs font-semibold text-stone-900 transition hover:bg-stone-50"
+                href={`/mis-invitaciones/${invitation.id}/rsvps`}
+                class="nb-wiz-btn nb-wiz-btn-secondary px-4 py-2.5 text-xs"
               >
-                Abrir invitación
+                Confirmaciones
               </a>
-            )}
+              {isPublished && (
+                <a
+                  href={publicPath}
+                  target="_blank"
+                  rel="noreferrer"
+                  class="nb-wiz-btn nb-wiz-btn-primary px-4 py-2.5 text-xs"
+                >
+                  Abrir invitación
+                </a>
+              )}
+            </div>
           </div>
         </header>
 
-        <div class="animate-nb-fade-up mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div class="rounded-2xl border border-stone-900 bg-stone-900 p-4 shadow-2xs">
-            <p class="text-[10px] font-semibold uppercase tracking-[0.14em] text-stone-300">
+        <div class="animate-nb-fade-up mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div class="nb-wiz-card p-5">
+            <p class="font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-[#8a6547]">
               Pases emitidos
             </p>
-            <p class="mt-1 text-3xl font-bold tabular-nums text-white">
+            <p
+              style="font-family: 'Cormorant Garamond', Georgia, serif;"
+              class="mt-2 text-4xl font-semibold italic leading-none text-stone-900"
+            >
               {guestCards.length}
             </p>
-            <p class="mt-0.5 text-[11px] text-stone-400">
-              invitados o familias
-            </p>
+            <p class="mt-2 text-[11px] text-stone-400">invitados o familias</p>
           </div>
-          <div class="rounded-2xl border border-stone-200 bg-white p-4 shadow-2xs">
-            <p class="text-[10px] font-semibold uppercase tracking-[0.14em] text-stone-500">
+          <div class="nb-wiz-card p-5">
+            <p class="font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-stone-500">
               Cupos totales
             </p>
-            <p class="mt-1 text-3xl font-bold tabular-nums text-stone-900">
+            <p
+              style="font-family: 'Cormorant Garamond', Georgia, serif;"
+              class="mt-2 text-4xl font-semibold italic leading-none text-stone-900"
+            >
               {totalSeats}
             </p>
-            <p class="mt-0.5 text-[11px] text-stone-400">lugares asignados</p>
+            <p class="mt-2 text-[11px] text-stone-400">lugares asignados</p>
           </div>
-          <div class="rounded-2xl border border-emerald-200/90 bg-emerald-50/60 p-4 shadow-2xs">
-            <p class="text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-700">
+          <div class="nb-wiz-card p-5">
+            <p class="font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-[#526445]">
               Personas ingresadas
             </p>
-            <p class="mt-1 text-3xl font-bold tabular-nums text-emerald-900">
+            <p
+              style="font-family: 'Cormorant Garamond', Georgia, serif;"
+              class="mt-2 text-4xl font-semibold italic leading-none text-[#3f5233]"
+            >
               {totalCheckedIn}
             </p>
-            <p class="mt-0.5 text-[11px] text-emerald-700/70">
-              registradas en recepción
-            </p>
+            <p class="mt-2 text-[11px] text-stone-400">registradas en recepción</p>
           </div>
-          <div class="rounded-2xl border border-amber-200/90 bg-amber-50/60 p-4 shadow-2xs">
-            <p class="text-[10px] font-semibold uppercase tracking-[0.14em] text-amber-700">
+          <div class="nb-wiz-card p-5">
+            <p class="font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-[#8a6547]">
               Lugares restantes
             </p>
-            <p class="mt-1 text-3xl font-bold tabular-nums text-amber-900">
+            <p
+              style="font-family: 'Cormorant Garamond', Georgia, serif;"
+              class="mt-2 text-4xl font-semibold italic leading-none text-stone-900"
+            >
               {totalRemaining}
             </p>
-            <p class="mt-0.5 text-[11px] text-amber-700/70">
-              todavía sin ingresar
-            </p>
+            <p class="mt-2 text-[11px] text-stone-400">todavía sin ingresar</p>
           </div>
         </div>
 
-        <section class="animate-nb-fade-up mt-5 overflow-hidden rounded-3xl border border-stone-800 bg-stone-950 text-white shadow-2xs">
+        <section class="nb-grain animate-nb-fade-up mt-5 overflow-hidden rounded-[2rem] border border-white/10 bg-[#1c1917] text-[#fbf8f2] shadow-[0_30px_70px_-50px_rgba(28,25,23,0.7)]">
           <div class="relative p-5 sm:p-6">
             <div
               aria-hidden="true"
-              class="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-emerald-400/15 blur-3xl"
+              class="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[#b08968]/25 blur-3xl"
             ></div>
             <div class="relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div class="max-w-xl">
-                <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-300">
+                <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#d8b892]">
                   Recepción
                 </p>
                 <h2 class="mt-1 text-lg font-bold tracking-tight">
@@ -355,14 +368,14 @@ const guestCards = invitation
                       readonly
                       value={receptionUrl}
                       aria-label="Link de recepción para el portero"
-                      class="w-full rounded-xl border border-stone-700 bg-stone-900 px-3 py-2.5 font-mono text-[11px] text-stone-200"
+                      class="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 font-mono text-[11px] text-[#fbf8f2]"
                     />
                     <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                       <button
                         type="button"
                         data-copy-value={receptionUrl}
                         data-copy-label="Copiar link de recepción"
-                        class="cursor-pointer rounded-lg bg-emerald-600 px-3 py-2.5 text-[11px] font-semibold text-white transition hover:bg-emerald-500"
+                        class="nb-wiz-btn cursor-pointer rounded-full bg-[#d8b892] px-3 py-2.5 text-[11px] font-semibold text-stone-950 transition hover:bg-[#e5c9a6]"
                       >
                         Copiar link de recepción
                       </button>
@@ -370,7 +383,7 @@ const guestCards = invitation
                         href={receptionWhatsAppUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="flex items-center justify-center rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2.5 text-center text-[11px] font-semibold text-emerald-200 transition hover:bg-emerald-500/20"
+                        class="flex items-center justify-center rounded-full border border-white/20 bg-white/5 px-3 py-2.5 text-center text-[11px] font-semibold text-[#fbf8f2] transition hover:border-white/40 hover:bg-white/10"
                       >
                         Enviar al portero por WhatsApp
                       </a>
@@ -388,7 +401,7 @@ const guestCards = invitation
                         type="button"
                         data-regenerate-token
                         data-invitation-id={invitation.id}
-                        class="cursor-pointer rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] font-semibold text-amber-300 transition hover:bg-amber-500/20"
+                        class="cursor-pointer rounded-full border border-[#b08968]/50 bg-[#b08968]/15 px-3 py-2 text-[11px] font-semibold text-[#e8d9c3] transition hover:bg-[#b08968]/25"
                       >
                         Regenerar link
                       </button>
@@ -410,8 +423,8 @@ const guestCards = invitation
           </div>
         </section>
 
-        <section class="animate-nb-fade-up mt-5 rounded-3xl border border-stone-200/90 bg-white shadow-2xs">
-          <div class="border-b border-stone-100 px-5 py-4 sm:px-6">
+        <section class="nb-wiz-card animate-nb-fade-up mt-5 overflow-hidden">
+          <div class="border-b border-[#efe6d8] px-5 py-4 sm:px-6">
             <h2 class="text-sm font-bold tracking-tight text-stone-900">
               Cargar invitado o familia
             </h2>
@@ -425,7 +438,7 @@ const guestCards = invitation
               <div>
                 <label
                   for="guest-name"
-                  class="text-[11px] font-semibold text-stone-700"
+                  class="nb-wiz-label"
                 >
                   Nombre o familia
                 </label>
@@ -437,20 +450,20 @@ const guestCards = invitation
                   maxlength="120"
                   autocomplete="off"
                   placeholder="Ej: Familia Gómez"
-                  class="mt-1.5 w-full rounded-xl border border-stone-200 bg-stone-50/60 px-3 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 transition focus:border-stone-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-stone-900/5"
+                  class="nb-wiz-input mt-1.5"
                 />
               </div>
               <div>
                 <label
                   for="guest-seats"
-                  class="text-[11px] font-semibold text-stone-700"
+                  class="nb-wiz-label"
                 >
                   Cupos asignados
                 </label>
                 <select
                   id="guest-seats"
                   name="maxGuests"
-                  class="mt-1.5 w-full rounded-xl border border-stone-200 bg-stone-50/60 px-3 py-2.5 text-sm text-stone-900 transition focus:border-stone-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-stone-900/5"
+                  class="nb-wiz-input mt-1.5"
                 >
                   {Array.from({ length: 50 }, (_, index) => index + 1).map(
                     (count) => (
@@ -466,7 +479,7 @@ const guestCards = invitation
             <div>
               <label
                 for="guest-notes"
-                class="text-[11px] font-semibold text-stone-700"
+                class="nb-wiz-label"
               >
                 Nota opcional
               </label>
@@ -477,14 +490,14 @@ const guestCards = invitation
                 maxlength="200"
                 autocomplete="off"
                 placeholder="Ej: Mesa 5, menú celíaco, ingreso por puerta lateral..."
-                class="mt-1.5 w-full rounded-xl border border-stone-200 bg-stone-50/60 px-3 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 transition focus:border-stone-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-stone-900/5"
+                class="nb-wiz-input mt-1.5"
               />
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
               <button
                 type="submit"
-                class="cursor-pointer rounded-xl bg-stone-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-stone-800 disabled:cursor-wait disabled:opacity-70"
+                class="nb-wiz-btn nb-wiz-btn-primary px-5 py-2.5 text-xs disabled:cursor-wait disabled:opacity-70"
               >
                 <span data-form-submit-label>Crear pase</span>
               </button>
@@ -492,7 +505,7 @@ const guestCards = invitation
                 type="button"
                 data-cancel-edit
                 hidden
-                class="cursor-pointer rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-50"
+                class="nb-wiz-btn nb-wiz-btn-secondary px-4 py-2.5 text-xs"
               >
                 Cancelar edición
               </button>
@@ -511,7 +524,7 @@ const guestCards = invitation
             {guestsError}
           </div>
         ) : guestCards.length === 0 ? (
-          <div class="animate-nb-fade-up mt-5 rounded-3xl border border-stone-200 bg-white px-6 py-12 text-center shadow-2xs">
+          <div class="nb-wiz-card animate-nb-fade-up mt-5 px-6 py-12 text-center">
             <p class="text-sm font-semibold text-stone-800">
               Todavía no cargaste invitados.
             </p>
@@ -520,8 +533,8 @@ const guestCards = invitation
             </p>
           </div>
         ) : (
-          <section class="animate-nb-fade-up mt-5 rounded-3xl border border-stone-200/90 bg-white shadow-2xs">
-            <div class="flex flex-col gap-2 border-b border-stone-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <section class="nb-wiz-card animate-nb-fade-up mt-5 overflow-hidden">
+            <div class="flex flex-col gap-2 border-b border-[#efe6d8] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <div class="flex flex-wrap items-center gap-2.5">
                 <h2 class="text-sm font-bold tracking-tight text-stone-900">
                   Lista de pases
@@ -537,14 +550,14 @@ const guestCards = invitation
               </p>
             </div>
 
-            <ul class="divide-y divide-stone-100">
+            <ul class="divide-y divide-[#f0e8db]">
               {guestCards.map((guest) => (
                 <li
                   data-guest-card={guest.id}
                   data-guest-name={guest.guest_name}
                   data-guest-seats={guest.max_guests}
                   data-guest-notes={guest.notes || ''}
-                  class="px-5 py-4 sm:px-6"
+                  class="px-5 py-4 transition hover:bg-[#fbf8f2] sm:px-6"
                 >
                   <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div class="min-w-0 flex-1">
@@ -590,7 +603,7 @@ const guestCards = invitation
                         type="button"
                         data-copy-value={guest.passUrl}
                         data-copy-label="Copiar link"
-                        class="cursor-pointer rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-stone-700 transition hover:bg-stone-50"
+                        class="cursor-pointer rounded-full border border-[#ddd0bd] bg-white px-3 py-1.5 text-[10px] font-semibold text-stone-700 transition hover:border-[#b08968] hover:text-stone-900"
                       >
                         Copiar link
                       </button>
@@ -598,7 +611,7 @@ const guestCards = invitation
                         type="button"
                         data-copy-value={`Hola ${guest.guest_name}, te compartimos el pase para ${invitationTitle}. Presentá este link en la recepción del evento: ${guest.passUrl}`}
                         data-copy-label="Copiar WhatsApp"
-                        class="cursor-pointer rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800 transition hover:bg-emerald-100"
+                        class="cursor-pointer rounded-full border border-[#cdd6c4] bg-[#f4f7ef] px-3 py-1.5 text-[10px] font-semibold text-[#3f5233] transition hover:bg-[#e9efe2]"
                       >
                         Copiar WhatsApp
                       </button>
@@ -606,7 +619,7 @@ const guestCards = invitation
                         href={guest.passUrl}
                         target="_blank"
                         rel="noreferrer"
-                        class="rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-stone-700 transition hover:bg-stone-50"
+                        class="rounded-full border border-[#ddd0bd] bg-white px-3 py-1.5 text-[10px] font-semibold text-stone-700 transition hover:border-[#b08968] hover:text-stone-900"
                       >
                         Abrir pase
                       </a>
@@ -617,7 +630,7 @@ const guestCards = invitation
                         data-guest-name={guest.guest_name}
                         data-guest-seats={guest.max_guests}
                         data-guest-notes={guest.notes || ''}
-                        class="cursor-pointer rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-stone-700 transition hover:bg-stone-50"
+                        class="cursor-pointer rounded-full border border-[#ddd0bd] bg-white px-3 py-1.5 text-[10px] font-semibold text-stone-700 transition hover:border-[#b08968] hover:text-stone-900"
                       >
                         Editar
                       </button>
@@ -626,7 +639,7 @@ const guestCards = invitation
                         data-delete-guest
                         data-guest-id={guest.id}
                         data-guest-name={guest.guest_name}
-                        class="cursor-pointer rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] font-semibold text-red-700 transition hover:bg-red-100"
+                        class="cursor-pointer rounded-full border border-red-200 bg-red-50 px-3 py-1.5 text-[10px] font-semibold text-red-700 transition hover:bg-red-100"
                       >
                         Borrar
                       </button>
@@ -640,6 +653,7 @@ const guestCards = invitation
       </>
     )}
   </section>
+  </div>
 
   <script>
     const form = document.querySelector<HTMLFormElement>('[data-guest-form]');

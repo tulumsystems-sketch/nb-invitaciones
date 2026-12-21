@@ -13,93 +13,183 @@ if (user && !isAnonymous) {
 
 const isConvertingGuest = Boolean(user && isAnonymous);
 const formAction = isConvertingGuest ? '/api/auth/convert' : '/api/auth/signup';
+
+const panelTitle = isConvertingGuest
+  ? 'Conservá lo que ya armaste.'
+  : 'Tu próxima celebración empieza acá.';
+
+const panelCopy = isConvertingGuest
+  ? 'Creá tu cuenta para que tu borrador, tus fotos y tus cambios queden guardados.'
+  : 'Creá tu cuenta y tené todas tus invitaciones, borradores y confirmaciones en un solo lugar.';
+
+const panelItems = isConvertingGuest
+  ? [
+      'Tu borrador actual se conserva',
+      'Seguís editando cuando quieras',
+      'Publicás cuando estés listo',
+    ]
+  : [
+      'Creá y previsualizá gratis',
+      'Publicá cuando quieras',
+      'Seguí cada confirmación',
+    ];
 ---
 
 <BaseLayout
   title={isConvertingGuest ? 'Guardar cuenta — NB Invitaciones' : 'Crear cuenta — NB Invitaciones'}
 >
-  <section
-    class="relative mx-auto max-w-5xl px-4 py-14 sm:px-6 sm:py-20"
-    style="font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;"
-  >
+  <section class="relative overflow-hidden py-8 sm:py-10 lg:py-12">
     <div
       aria-hidden="true"
-      class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-72 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(214,197,168,0.28),transparent)]"
+      class="pointer-events-none absolute -left-32 bottom-0 h-96 w-96 rounded-full bg-stone-300/30 blur-3xl"
+    >
+    </div>
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute -right-32 top-10 h-96 w-96 rounded-full bg-amber-200/30 blur-3xl"
     >
     </div>
 
-    <div class="animate-nb-fade-up mx-auto w-full max-w-md">
-      <div class="mb-6 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-stone-500">
-          <span class="h-px w-8 bg-stone-300"></span>
-          NB Invitaciones
-        </div>
-
-        {isConvertingGuest && (
-          <span
-            class="inline-flex items-center gap-1.5 rounded-full border border-amber-300/60 bg-amber-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-amber-800"
+    <div class="relative z-10 mx-auto max-w-6xl px-4 sm:px-6">
+      <div class="grid gap-5 lg:grid-cols-[1.02fr_0.98fr] lg:items-stretch">
+        <aside
+          class="nb-grain relative hidden overflow-hidden rounded-[2.25rem] border border-white/10 bg-[#141210] text-white lg:flex lg:min-h-[44rem] lg:flex-col lg:justify-between lg:p-9"
+        >
+          <img
+            src="/demos/wedding-party.jpg"
+            alt=""
+            class="absolute inset-0 h-full w-full object-cover opacity-55"
+          />
+          <div
+            class="absolute inset-0 bg-linear-to-t from-stone-950/95 via-stone-950/65 to-stone-950/40"
           >
-            <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
-            Invitado
-          </span>
-        )}
-      </div>
-
-      <div
-        class="nb-card-hover overflow-hidden rounded-[1.75rem] border border-stone-200/90 bg-white shadow-[0_24px_60px_-40px_rgba(28,25,23,0.35)]"
-      >
-        <header class="border-b border-stone-100 bg-linear-to-b from-stone-50/70 to-white px-6 py-8 sm:px-9">
-          <span
-            class="inline-flex items-center gap-2 rounded-full border border-stone-200 bg-white px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-stone-500"
+          </div>
+          <div
+            aria-hidden="true"
+            class="pointer-events-none absolute -left-20 top-10 h-64 w-64 rounded-full bg-amber-500/20 blur-3xl"
           >
-            <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
-            {isConvertingGuest ? 'Guardar borrador' : 'Registro'}
-          </span>
+          </div>
 
-          <h1
-            style="font-family: 'Cormorant Garamond', Georgia, serif;"
-            class="mt-4 text-4xl font-semibold italic leading-[1.05] tracking-tight text-stone-900 sm:text-[2.75rem]"
-          >
-            {isConvertingGuest ? 'Conservá tu invitación' : 'Creá tu cuenta'}
-          </h1>
-
-          <p class="mt-3 text-sm leading-relaxed text-stone-600">
-            {isConvertingGuest
-              ? 'Tu invitación y tus cambios actuales se conservan en tu cuenta.'
-              : 'Ingresá tu correo y contraseña para gestionar tus invitaciones.'}
-          </p>
-
-          {isConvertingGuest && (
-            <p class="mt-3 flex items-center gap-2 text-[11px] font-medium text-amber-800">
+          <div class="relative z-10 flex items-center justify-between gap-3">
+            <span
+              class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-stone-950/40 px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-amber-100 backdrop-blur-md"
+            >
               <span
-                aria-hidden="true"
-                class="flex h-4 w-4 items-center justify-center rounded-full border border-amber-300/70 bg-amber-100 text-[9px] font-bold"
-              >
-                ✓
-              </span>
-              Confirmación de email desactivada en el piloto.
-            </p>
-          )}
-        </header>
+                class="nb-pulse-dot h-1.5 w-1.5 rounded-full bg-amber-300"
+              ></span>
+              {isConvertingGuest ? 'Guardar borrador' : 'Registro'}
+            </span>
+            <span
+              class="nb-mono text-[9px] font-semibold uppercase tracking-[0.22em] text-white/55"
+            >
+              NB · Cuenta
+            </span>
+          </div>
 
-        <div class="px-6 py-7 sm:px-9 sm:py-8">
+          <div class="relative z-10 mt-auto pt-24">
+            <div class="flex items-center gap-3 text-amber-200/80">
+              <span class="h-px w-8 bg-amber-200/40"></span>
+              <span class="text-sm" aria-hidden="true">✦</span>
+            </div>
+            <h2
+              class="nb-serif mt-5 max-w-md text-4xl font-semibold italic leading-[1.02] tracking-tight sm:text-5xl"
+            >
+              {panelTitle}
+            </h2>
+            <p class="mt-4 max-w-md text-sm leading-relaxed text-stone-300">
+              {panelCopy}
+            </p>
+            <ul class="mt-7 space-y-3 text-sm text-stone-200">
+              {panelItems.map((item) => (
+                <li class="flex items-start gap-3">
+                  <span
+                    aria-hidden="true"
+                    class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border border-amber-200/30 bg-amber-300/10 text-[10px] font-bold text-amber-200"
+                    >✓</span
+                  >
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+            <p
+              class="mt-8 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-white/50"
+            >
+              <span class="h-1 w-1 rounded-full bg-amber-300/80"></span>
+              NB Invitaciones
+            </p>
+          </div>
+        </aside>
+
+        <div
+          class="animate-nb-fade-up flex w-full flex-col rounded-[2.25rem] border border-stone-900/10 bg-white/90 p-6 shadow-[0_30px_70px_-45px_rgba(28,25,23,0.4)] backdrop-blur-sm sm:p-9 lg:min-h-[44rem]"
+        >
+          <div class="flex items-center justify-between gap-3">
+            <p class="nb-eyebrow text-amber-700">
+              {isConvertingGuest ? 'Guardar borrador' : 'Registro'}
+            </p>
+            {isConvertingGuest ? (
+              <span
+                class="inline-flex items-center gap-1.5 rounded-full border border-amber-300/60 bg-amber-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-amber-800"
+              >
+                <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
+                Invitado
+              </span>
+            ) : (
+              <span
+                class="nb-mono hidden text-[9px] font-semibold uppercase tracking-[0.18em] text-stone-400 sm:inline"
+              >
+                NB · Cuenta
+              </span>
+            )}
+          </div>
+
+          <div class="mt-7 lg:mt-9">
+            <h1
+              class="nb-serif text-4xl font-semibold italic leading-[1.02] tracking-tight text-stone-900 sm:text-5xl"
+            >
+              {isConvertingGuest ? 'Conservá tu invitación' : 'Creá tu cuenta'}
+            </h1>
+            <p class="mt-3 max-w-md text-sm leading-relaxed text-stone-600">
+              {isConvertingGuest
+                ? 'Tu invitación y tus cambios actuales se conservan en tu cuenta.'
+                : 'Ingresá tu correo y contraseña para gestionar tus invitaciones.'}
+            </p>
+
+            {isConvertingGuest && (
+              <p
+                class="mt-4 inline-flex items-center gap-2 rounded-full border border-amber-200/80 bg-amber-50/70 px-3 py-1.5 text-[11px] font-medium text-amber-800"
+              >
+                <span
+                  aria-hidden="true"
+                  class="flex h-4 w-4 items-center justify-center rounded-full border border-amber-300/70 bg-amber-100 text-[9px] font-bold"
+                  >✓</span
+                >
+                Confirmación de email desactivada en el piloto.
+              </p>
+            )}
+          </div>
+
           {errorMessage && (
             <div
               role="alert"
-              class="animate-nb-fade-up mb-5 rounded-xl border border-red-200/90 bg-red-50/80 px-4 py-3 text-xs font-medium leading-relaxed text-red-700"
+              class="animate-nb-fade-up mt-6 rounded-2xl border border-red-200/90 bg-red-50/80 px-4 py-3 text-xs font-medium leading-relaxed text-red-700"
             >
               {errorMessage}
             </div>
           )}
 
-          <form method="POST" action={formAction} class="space-y-5" data-register-form>
-            {isConvertingGuest && <input type="hidden" name="return_to" value={safeNext} />}
+          <form
+            method="POST"
+            action={formAction}
+            class={`space-y-5 ${errorMessage ? 'mt-5' : 'mt-7'}`}
+            data-register-form
+          >
+            {isConvertingGuest && (
+              <input type="hidden" name="return_to" value={safeNext} />
+            )}
 
             <div>
-              <label
-                for="full_name"
-                class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500"
-              >
+              <label for="full_name" class="nb-label">
                 Nombre y apellido
               </label>
               <input
@@ -108,17 +198,12 @@ const formAction = isConvertingGuest ? '/api/auth/convert' : '/api/auth/signup';
                 type="text"
                 required
                 placeholder="Ej: Juanjo Faella"
-                class="mt-2 w-full rounded-xl border border-stone-200 bg-stone-50/60 px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 transition focus:border-stone-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-stone-900/5"
+                class="nb-input"
               />
             </div>
 
             <div>
-              <label
-                for="email"
-                class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500"
-              >
-                Correo electrónico
-              </label>
+              <label for="email" class="nb-label">Correo electrónico</label>
               <input
                 id="email"
                 name="email"
@@ -126,18 +211,13 @@ const formAction = isConvertingGuest ? '/api/auth/convert' : '/api/auth/signup';
                 required
                 autocomplete="email"
                 placeholder="tu@correo.com"
-                class="mt-2 w-full rounded-xl border border-stone-200 bg-stone-50/60 px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 transition focus:border-stone-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-stone-900/5"
+                class="nb-input"
               />
             </div>
 
             <div>
-              <label
-                for="password"
-                class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500"
-              >
-                Contraseña
-              </label>
-              <div class="relative mt-2">
+              <label for="password" class="nb-label">Contraseña</label>
+              <div class="relative">
                 <input
                   id="password"
                   name="password"
@@ -147,14 +227,14 @@ const formAction = isConvertingGuest ? '/api/auth/convert' : '/api/auth/signup';
                   autocomplete="new-password"
                   placeholder="Mínimo 8 caracteres"
                   aria-describedby="password-requirements"
-                  class="w-full rounded-xl border border-stone-200 bg-stone-50/60 px-3.5 py-2.5 pr-11 text-sm text-stone-900 placeholder:text-stone-400 transition focus:border-stone-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-stone-900/5"
+                  class="nb-input pr-11"
                 />
                 <button
                   type="button"
                   data-toggle-password="password"
                   aria-label="Mostrar contraseña"
                   aria-pressed="false"
-                  class="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-stone-400 transition hover:bg-stone-900/5 hover:text-stone-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20"
+                  class="nb-password-toggle cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20"
                 >
                   <svg
                     data-icon-show
@@ -195,7 +275,11 @@ const formAction = isConvertingGuest ? '/api/auth/convert' : '/api/auth/signup';
                 </button>
               </div>
 
-              <div id="password-requirements" class="mt-3 space-y-2" aria-live="polite">
+              <div
+                id="password-requirements"
+                class="mt-3 space-y-2"
+                aria-live="polite"
+              >
                 <div class="flex items-center gap-2.5">
                   <div class="flex flex-1 gap-1" aria-hidden="true">
                     <span
@@ -258,13 +342,10 @@ const formAction = isConvertingGuest ? '/api/auth/convert' : '/api/auth/signup';
             </div>
 
             <div>
-              <label
-                for="confirm_password"
-                class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500"
-              >
+              <label for="confirm_password" class="nb-label">
                 Confirmar contraseña
               </label>
-              <div class="relative mt-2">
+              <div class="relative">
                 <input
                   id="confirm_password"
                   name="confirm_password"
@@ -274,14 +355,14 @@ const formAction = isConvertingGuest ? '/api/auth/convert' : '/api/auth/signup';
                   autocomplete="new-password"
                   placeholder="Repetí tu contraseña"
                   aria-describedby="confirm-password-error"
-                  class="w-full rounded-xl border border-stone-200 bg-stone-50/60 px-3.5 py-2.5 pr-11 text-sm text-stone-900 placeholder:text-stone-400 transition focus:border-stone-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-stone-900/5"
+                  class="nb-input pr-11"
                 />
                 <button
                   type="button"
                   data-toggle-password="confirm_password"
                   aria-label="Mostrar contraseña"
                   aria-pressed="false"
-                  class="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-stone-400 transition hover:bg-stone-900/5 hover:text-stone-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20"
+                  class="nb-password-toggle cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20"
                 >
                   <svg
                     data-icon-show
@@ -332,43 +413,44 @@ const formAction = isConvertingGuest ? '/api/auth/convert' : '/api/auth/signup';
 
             <button
               type="submit"
-              class="group flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-stone-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-stone-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-stone-900/15 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-stone-900"
+              class="nb-btn nb-btn-primary mt-1 w-full disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
             >
-              <span>{isConvertingGuest ? 'Guardar borrador y crear cuenta' : 'Crear cuenta'}</span>
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 16 16"
-                fill="none"
-                aria-hidden="true"
-                class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
+              <span
+                >{isConvertingGuest
+                  ? 'Guardar borrador y crear cuenta'
+                  : 'Crear cuenta'}</span
               >
-                <path
-                  d="M3 8h9M8.5 4.5 12 8l-3.5 3.5"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"></path>
-              </svg>
+              <span class="nb-btn-arrow" aria-hidden="true">→</span>
             </button>
           </form>
+
+          <div class="mt-auto pt-8">
+            <div
+              class="flex flex-col gap-3 border-t border-stone-900/8 pt-5 text-xs sm:flex-row sm:items-center sm:justify-between"
+            >
+              <span class="text-stone-500">¿Ya tenés una cuenta?</span>
+              <a
+                href="/login"
+                class="font-semibold text-stone-900 underline decoration-amber-500/60 underline-offset-4 transition hover:decoration-stone-900"
+              >
+                Iniciá sesión
+              </a>
+            </div>
+            <p
+              class="mt-4 flex items-start gap-2 text-[11px] leading-relaxed text-stone-500"
+            >
+              <span
+                aria-hidden="true"
+                class="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full border border-emerald-300/70 bg-emerald-50 text-[9px] font-bold text-emerald-700"
+                >✓</span
+              >
+              {isConvertingGuest
+                ? 'No vas a perder nada de lo que armaste: tu borrador sigue asociado a esta sesión.'
+                : 'Tus borradores quedan asociados a tu cuenta de forma segura.'}
+            </p>
+          </div>
         </div>
-
-        <footer class="border-t border-stone-100 bg-stone-50/50 px-6 py-5 text-center text-xs text-stone-600 sm:px-9">
-          ¿Ya tenés una cuenta?{' '}
-          <a
-            href="/login"
-            class="font-semibold text-stone-900 underline decoration-amber-500/60 underline-offset-4 transition hover:decoration-stone-900"
-          >
-            Iniciá sesión
-          </a>
-        </footer>
       </div>
-
-      <p class="mt-6 text-center text-[11px] leading-relaxed text-stone-500">
-        {isConvertingGuest
-          ? 'No vas a perder nada de lo que armaste: tu borrador sigue asociado a esta sesión.'
-          : 'Tus borradores quedan asociados a tu cuenta de forma segura.'}
-      </p>
     </div>
   </section>
 </BaseLayout>

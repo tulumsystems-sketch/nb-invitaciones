@@ -1,108 +1,453 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import Footer from '../../components/Footer.astro';
 import { DEMOS } from '../../lib/demos';
+
+const kinds = Array.from(new Set(DEMOS.map((demo) => demo.kind)));
+const kindCounts = Object.fromEntries(
+  kinds.map((kind) => [
+    kind,
+    DEMOS.filter((demo) => demo.kind === kind).length,
+  ])
+);
+const styleCount = new Set(DEMOS.map((demo) => demo.style.template_key)).size;
+
+const stats = [
+  { value: DEMOS.length, label: 'demos navegables' },
+  { value: kinds.length, label: 'tipos de evento' },
+  { value: styleCount, label: 'estilos editoriales' },
+];
 ---
 
 <BaseLayout
   title="Ejemplos de invitaciones — NB Invitaciones"
   description="Recorré invitaciones digitales reales de casamiento, 15 años y cumpleaños. Sin crear cuenta."
 >
-  <section class="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-    <div class="animate-nb-fade-up max-w-3xl">
+  <!-- HERO -->
+  <section class="relative overflow-hidden bg-[#fbf9f4]">
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute -right-32 -top-32 h-[26rem] w-[26rem] rounded-full bg-amber-200/30 blur-3xl"
+    >
+    </div>
+    <div
+      aria-hidden="true"
+      class="nb-serif pointer-events-none absolute -right-6 top-10 hidden select-none text-[16rem] font-semibold italic leading-none text-stone-900/[0.035] lg:block"
+    >
+      demos
+    </div>
+
+    <div
+      class="relative z-10 mx-auto max-w-6xl px-4 pb-14 pt-10 sm:px-6 sm:pb-18 sm:pt-14"
+    >
       <a
         href="/"
-        class="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-500 transition hover:text-stone-900"
+        class="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-stone-500 transition hover:text-stone-900"
       >
-        ← Volver al inicio
+        <span aria-hidden="true">←</span>
+        Volver al inicio
       </a>
-      <p class="mt-6 text-[11px] font-semibold uppercase tracking-[0.22em] text-amber-700">
-        Demos abiertas · Sin registro
-      </p>
-      <h1
-        style="font-family: 'Cormorant Garamond', Georgia, serif;"
-        class="mt-3 text-4xl font-semibold italic leading-[1.05] tracking-tight text-stone-900 sm:text-6xl"
-      >
-        Invitaciones que se pueden recorrer
-      </h1>
-      <p class="mt-4 max-w-2xl text-sm leading-relaxed text-stone-600 sm:text-base">
-        Siete ejemplos con contenido, fotos y arquitecturas reales: del clásico
-        ceremonial al editorial full-bleed y la sobriedad corporativa. Entrá,
-        recorré cada sección y probá la confirmación en modo demo.
-      </p>
-    </div>
 
-    <div class="mt-10 grid gap-5 lg:grid-cols-3">
-      {DEMOS.map((demo, index) => (
-        <a
-          href={`/ejemplos/${demo.slug}`}
-          class={`nb-card-hover animate-nb-fade-up group flex flex-col overflow-hidden rounded-3xl border border-stone-200/90 bg-white shadow-2xs nb-delay-${Math.min(index + 1, 3)}`}
+      <div class="mt-8 max-w-3xl">
+        <p class="nb-eyebrow animate-nb-fade-up text-amber-700">
+          Demos abiertas · Sin registro
+        </p>
+        <h1
+          class="nb-serif animate-nb-fade-up mt-5 text-5xl font-semibold italic leading-[0.96] tracking-[-0.02em] text-stone-900 sm:text-6xl lg:text-7xl"
+          style="animation-delay: 80ms"
         >
-          <div class="relative aspect-[4/5] overflow-hidden bg-stone-100">
-            <img
-              src={demo.content.photos.cover}
-              alt={`Ejemplo de invitación: ${demo.title}`}
-              loading="lazy"
-              class="h-full w-full object-cover transition duration-700 group-hover:scale-[1.04]"
-            />
-            <div class="absolute inset-0 bg-linear-to-t from-stone-950/80 via-stone-950/10 to-transparent"></div>
-            <div class="absolute inset-x-0 bottom-0 p-5 text-white">
-              <span class="text-[10px] font-semibold uppercase tracking-[0.2em] text-amber-100">
-                {demo.eyebrow}
-              </span>
-              <h2
-                style="font-family: 'Cormorant Garamond', Georgia, serif;"
-                class="mt-1.5 text-3xl font-semibold italic leading-tight"
-              >
-                {demo.title}
-              </h2>
-              <p class="mt-1 text-xs text-white/80">{demo.subtitle}</p>
-            </div>
-          </div>
-
-          <div class="flex flex-1 flex-col justify-between p-5">
-            <div>
-              <p class="text-xs leading-relaxed text-stone-600">
-                {demo.description}
-              </p>
-              <div class="mt-3 flex flex-wrap gap-1.5">
-                {demo.highlights.map((highlight) => (
-                  <span class="rounded-full bg-stone-100 px-2.5 py-1 text-[10px] font-semibold text-stone-600">
-                    {highlight}
-                  </span>
-                ))}
-              </div>
-            </div>
-            <span class="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-stone-900">
-              Abrir demo
-              <span class="transition group-hover:translate-x-1">→</span>
-            </span>
-          </div>
-        </a>
-      ))}
-    </div>
-
-    <div class="animate-nb-fade-up mt-8 flex flex-col justify-between gap-4 rounded-3xl border border-stone-200/90 bg-stone-900 p-6 text-white sm:flex-row sm:items-center sm:p-7">
-      <div>
-        <p class="text-sm font-semibold">¿Ya te imaginás la tuya?</p>
-        <p class="mt-1 text-xs text-stone-300">
-          Probá el asistente sin registrarte y guardá tu borrador cuando
-          quieras.
+          Invitaciones que
+          <span class="block text-amber-700/90">se pueden recorrer</span>
+        </h1>
+        <p
+          class="animate-nb-fade-up mt-6 max-w-2xl text-sm leading-relaxed text-stone-600 sm:text-base"
+          style="animation-delay: 160ms"
+        >
+          {DEMOS.length} ejemplos con contenido, fotos y arquitecturas reales:
+          del clásico ceremonial al editorial full-bleed y la sobriedad
+          corporativa. Entrá, recorré cada sección y probá la confirmación en
+          modo demo.
         </p>
       </div>
-      <div class="flex flex-wrap gap-2">
-        <a
-          href="/ejemplos/camila-y-mateo"
-          class="rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-white/20"
-        >
-          Ver una demo
-        </a>
-        <a
-          href="/crear"
-          class="rounded-xl bg-white px-5 py-2.5 text-xs font-semibold text-stone-900 transition hover:bg-amber-50"
-        >
-          Crear mi invitación
-        </a>
+
+      <div
+        class="animate-nb-fade-up mt-10 grid max-w-2xl grid-cols-3 gap-4 border-t border-stone-900/10 pt-6 sm:gap-8"
+        style="animation-delay: 240ms"
+      >
+        {stats.map((stat) => (
+          <div>
+            <p
+              class="nb-serif text-4xl font-semibold italic leading-none text-stone-900 sm:text-5xl"
+            >
+              {stat.value}
+            </p>
+            <p
+              class="nb-mono mt-2 text-[9px] font-semibold uppercase tracking-[0.18em] text-stone-500 sm:text-[10px]"
+            >
+              {stat.label}
+            </p>
+          </div>
+        ))}
       </div>
     </div>
   </section>
+
+  <!-- CATALOG -->
+  <section
+    class="relative overflow-hidden border-t border-stone-900/8 bg-[#f7f5f0] py-12 sm:py-16"
+  >
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute -left-24 top-1/3 h-80 w-80 rounded-full bg-amber-200/25 blur-3xl"
+    >
+    </div>
+
+    <div class="relative z-10 mx-auto max-w-6xl px-4 sm:px-6">
+      <div
+        class="flex flex-col gap-4 border-b border-stone-900/8 pb-8 sm:flex-row sm:items-end sm:justify-between"
+      >
+        <div>
+          <p class="nb-eyebrow text-stone-500">Explorá por tipo de evento</p>
+          <div
+            class="mt-4 flex flex-wrap gap-2"
+            role="group"
+            aria-label="Filtrar demos por tipo de evento"
+          >
+            <button
+              type="button"
+              class="nb-chip"
+              data-filter-button
+              data-filter="all"
+              aria-pressed="true"
+            >
+              Todas
+              <span class="nb-chip-count">{DEMOS.length}</span>
+            </button>
+            {kinds.map((kind) => (
+              <button
+                type="button"
+                class="nb-chip"
+                data-filter-button
+                data-filter={kind}
+                aria-pressed="false"
+              >
+                {kind}
+                <span class="nb-chip-count">{kindCounts[kind]}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <p class="shrink-0 text-xs text-stone-500">
+          Mostrando
+          <span class="font-semibold text-stone-900" data-demo-count
+            >{DEMOS.length}</span
+          >
+          demos
+        </p>
+      </div>
+
+      <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {DEMOS.map((demo, index) => (
+          <div
+            class="nb-reveal"
+            data-demo-item
+            data-kind={demo.kind}
+            style={`--reveal-delay: ${Math.min(index, 5) * 70}ms`}
+          >
+            <a
+              href={`/ejemplos/${demo.slug}`}
+              class="nb-demo-card group flex h-full flex-col overflow-hidden rounded-[2rem] border border-stone-900/10 bg-white"
+            >
+              <div class="relative aspect-[4/5] overflow-hidden bg-stone-100">
+                <img
+                  src={demo.content.photos.cover}
+                  alt={`Ejemplo de invitación: ${demo.title}`}
+                  loading="lazy"
+                  class="h-full w-full object-cover transition duration-[1200ms] ease-out group-hover:scale-[1.06]"
+                />
+                <div
+                  class="absolute inset-0 bg-linear-to-t from-stone-950/88 via-stone-950/12 to-stone-950/20"
+                >
+                </div>
+
+                <div
+                  class="absolute inset-x-0 top-0 flex items-center justify-between gap-3 p-5 text-white"
+                >
+                  <span
+                    class="nb-mono text-[9px] font-semibold uppercase tracking-[0.22em] text-amber-100"
+                  >
+                    {demo.eyebrow}
+                  </span>
+                  <span
+                    class="nb-serif text-2xl font-semibold italic leading-none text-white/60"
+                  >
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+                </div>
+
+                <span
+                  class="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/30 bg-white/95 px-5 py-2.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-stone-900 opacity-0 shadow-lg transition duration-500 ease-out group-hover:opacity-100"
+                >
+                  Ver demo →
+                </span>
+
+                <div class="absolute inset-x-0 bottom-0 p-5 text-white">
+                  <h2
+                    class="nb-serif text-3xl font-semibold italic leading-[1.02] sm:text-[2.15rem]"
+                  >
+                    {demo.title}
+                  </h2>
+                  <p class="mt-1.5 text-xs text-white/75">{demo.subtitle}</p>
+                </div>
+              </div>
+
+              <div class="flex flex-1 flex-col justify-between p-6">
+                <div>
+                  <p class="text-sm leading-relaxed text-stone-600">
+                    {demo.description}
+                  </p>
+                  <div class="mt-4 flex flex-wrap gap-1.5">
+                    {demo.highlights.map((highlight) => (
+                      <span
+                        class="rounded-full bg-[#f7f5f0] px-2.5 py-1 text-[10px] font-semibold text-stone-600"
+                      >
+                        {highlight}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <div
+                  class="mt-6 flex items-center justify-between border-t border-stone-100 pt-4"
+                >
+                  <span
+                    class="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-900"
+                  >
+                    Abrir demo
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    class="grid h-9 w-9 place-items-center rounded-full border border-stone-300 text-sm text-stone-800 transition duration-300 group-hover:border-stone-900 group-hover:bg-stone-900 group-hover:text-white"
+                  >
+                    →
+                  </span>
+                </div>
+              </div>
+            </a>
+          </div>
+        ))}
+      </div>
+
+      <div
+        data-demo-empty
+        class="hidden rounded-[2rem] border border-dashed border-stone-300 bg-white/60 px-6 py-14 text-center"
+      >
+        <p class="nb-serif text-2xl font-semibold italic text-stone-900">
+          Todavía no hay demos de este tipo.
+        </p>
+        <p class="mt-2 text-xs text-stone-500">
+          Probá con otro filtro o creá tu propia invitación.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="bg-[#f7f5f0] pb-16 sm:pb-20">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6">
+      <div
+        class="nb-grain nb-reveal relative overflow-hidden rounded-[2.25rem] border border-white/10 bg-[#141210] p-7 text-white sm:p-10 lg:flex lg:items-center lg:justify-between lg:gap-8"
+      >
+        <div
+          aria-hidden="true"
+          class="pointer-events-none absolute -left-20 -top-24 h-64 w-64 rounded-full bg-amber-500/15 blur-3xl"
+        >
+        </div>
+        <div class="relative z-10">
+          <p
+            class="nb-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-amber-300"
+          >
+            Tu invitación, a tu manera
+          </p>
+          <h2
+            class="nb-serif mt-3 text-3xl font-semibold italic leading-tight sm:text-4xl"
+          >
+            ¿Ya te imaginás la tuya?
+          </h2>
+          <p class="mt-2 max-w-lg text-sm leading-relaxed text-stone-300">
+            Probá el asistente sin registrarte y guardá tu borrador cuando
+            quieras.
+          </p>
+        </div>
+        <div class="relative z-10 mt-6 flex flex-wrap gap-3 lg:mt-0 lg:shrink-0">
+          <a
+            href="/ejemplos/camila-y-mateo"
+            class="nb-btn nb-btn-ghost-light"
+          >
+            Ver una demo
+          </a>
+          <a href="/crear" class="nb-btn nb-btn-light">
+            Crear mi invitación
+            <span class="nb-btn-arrow" aria-hidden="true">→</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <Footer />
 </BaseLayout>
+
+<script>
+  const filterButtons = document.querySelectorAll<HTMLButtonElement>(
+    '[data-filter-button]'
+  );
+  const items = document.querySelectorAll<HTMLElement>('[data-demo-item]');
+  const countEl = document.querySelector<HTMLElement>('[data-demo-count]');
+  const emptyEl = document.querySelector<HTMLElement>('[data-demo-empty]');
+
+  const applyFilter = (filter: string) => {
+    let visible = 0;
+
+    items.forEach((item) => {
+      const matches = filter === 'all' || item.dataset.kind === filter;
+      item.classList.toggle('is-hidden', !matches);
+      if (matches) {
+        visible += 1;
+        item.classList.add('is-visible');
+      }
+    });
+
+    filterButtons.forEach((button) => {
+      button.setAttribute(
+        'aria-pressed',
+        String((button.dataset.filter || 'all') === filter)
+      );
+    });
+
+    if (countEl) countEl.textContent = String(visible);
+    if (emptyEl) emptyEl.classList.toggle('hidden', visible > 0);
+  };
+
+  filterButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      applyFilter(button.dataset.filter || 'all');
+    });
+  });
+
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+  const prefersReduced = window.matchMedia(
+    '(prefers-reduced-motion: reduce)'
+  ).matches;
+
+  if (finePointer.matches && !prefersReduced) {
+    document.querySelectorAll<HTMLElement>('.nb-demo-card').forEach((card) => {
+      let frame = 0;
+      let nextX = 0;
+      let nextY = 0;
+
+      const paint = () => {
+        card.style.setProperty('--tilt-x', `${nextY}deg`);
+        card.style.setProperty('--tilt-y', `${nextX}deg`);
+        frame = 0;
+      };
+
+      card.addEventListener('pointermove', (event) => {
+        const rect = card.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const px = (event.clientX - rect.left) / rect.width - 0.5;
+        const py = (event.clientY - rect.top) / rect.height - 0.5;
+        nextX = px * 4.5;
+        nextY = -py * 4.5;
+        if (!frame) frame = requestAnimationFrame(paint);
+      });
+
+      card.addEventListener('pointerleave', () => {
+        card.style.setProperty('--tilt-x', '0deg');
+        card.style.setProperty('--tilt-y', '0deg');
+      });
+    });
+  }
+</script>
+
+<style>
+  .nb-chip {
+    display: inline-flex;
+    cursor: pointer;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: 9999px;
+    border: 1px solid rgba(28, 25, 23, 0.14);
+    background: rgba(255, 255, 255, 0.7);
+    padding: 0.5rem 0.9rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--nb-ink-soft);
+    transition:
+      background-color 0.3s ease,
+      border-color 0.3s ease,
+      color 0.3s ease,
+      transform 0.3s var(--ease-out),
+      box-shadow 0.3s ease;
+  }
+
+  .nb-chip:hover {
+    border-color: rgba(28, 25, 23, 0.35);
+    color: var(--nb-ink);
+    transform: translateY(-1px);
+  }
+
+  .nb-chip[aria-pressed='true'] {
+    border-color: var(--nb-ink);
+    background: var(--nb-ink);
+    color: #fff;
+    box-shadow: 0 12px 26px -14px rgba(28, 25, 23, 0.6);
+  }
+
+  .nb-chip-count {
+    display: inline-flex;
+    min-width: 1.15rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    background: rgba(28, 25, 23, 0.07);
+    padding: 0.05rem 0.3rem;
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .nb-chip[aria-pressed='true'] .nb-chip-count {
+    background: rgba(255, 255, 255, 0.18);
+    color: #fff;
+  }
+
+  .nb-demo-card {
+    transform: perspective(1100px) rotateX(var(--tilt-x, 0deg))
+      rotateY(var(--tilt-y, 0deg)) translateY(var(--lift, 0px));
+    transition:
+      transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 0.35s ease;
+    will-change: transform;
+  }
+
+  .nb-demo-card:hover {
+    --lift: -6px;
+    border-color: rgba(28, 25, 23, 0.22);
+    box-shadow: var(--shadow-lift);
+  }
+
+  [data-demo-item].is-hidden {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nb-demo-card {
+      transform: none !important;
+      transition: none !important;
+    }
+  }
+</style>

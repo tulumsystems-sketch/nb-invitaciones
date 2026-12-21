@@ -1,0 +1,232 @@
+---
+import PublicLayout from '../../layouts/PublicLayout.astro';
+import InvitationView from '../../components/public/InvitationView.astro';
+import { getSupabaseAdmin } from '../../lib/supabase-admin';
+import {
+  normalizeInvitationData,
+  normalizeInvitationStyle,
+} from '../../lib/invitation-data';
+
+export const prerender = false;
+
+interface PreviewInvitationRow {
+  id: string;
+  slug: string;
+  status: string;
+  event_type: string | null;
+  event_date: string | null;
+  data: unknown;
+  style: unknown;
+  courtesy_venue_name: string | null;
+}
+
+const rawToken = Astro.params.token?.trim() || '';
+const token = /^[a-zA-Z0-9]{16,64}$/.test(rawToken) ? rawToken : '';
+const embed = Astro.url.searchParams.get('embed') === '1';
+const admin = getSupabaseAdmin();
+
+let invitation: PreviewInvitationRow | null = null;
+let loadError = '';
+let notFound = false;
+
+if (!token) {
+  loadError = 'El link de preview no es válido.';
+  notFound = true;
+} else if (!admin) {
+  loadError = 'La vista previa no está disponible en este momento.';
+} else {
+  const { data, error } = await admin
+    .from('invitations')
+    .select(
+      'id, slug, status, event_type, event_date, data, style, courtesy_venue_name'
+    )
+    .eq('preview_token', token)
+    .maybeSingle();
+
+  if (error) {
+    console.error('[GET /preview/[token]] Error:', error.message);
+    loadError = 'No pudimos cargar la vista previa.';
+  } else {
+    invitation = (data as PreviewInvitationRow | null) ?? null;
+    if (!invitation) {
+      loadError = 'Este link de preview no existe o fue revocado.';
+      notFound = true;
+    }
+  }
+}
+
+if (loadError) {
+  Astro.response.status = notFound ? 404 : 500;
+}
+
+Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('Referrer-Policy', 'no-referrer');
+
+const content = invitation
+  ? normalizeInvitationData(invitation.data, invitation.event_type)
+  : null;
+const style = normalizeInvitationStyle(invitation?.style);
+
+if (content && !content.event_date && invitation?.event_date) {
+  content.event_date = invitation.event_date;
+}
+
+const title = content?.title.trim() || 'Invitación sin título';
+const statusLabels: Record<string, string> = {
+  draft: 'Borrador',
+  pending_payment: 'Pago pendiente',
+  published: 'Publicada',
+  expired: 'Expirada',
+  disabled: 'Deshabilitada',
+};
+const statusLabel = invitation
+  ? statusLabels[invitation.status] || invitation.status
+  : '';
+const courtesyVenueName = (invitation?.courtesy_venue_name || '')
+  .replace(/\s+/g, ' ')
+  .trim()
+  .slice(0, 120);
+
+const guestName = (Astro.url.searchParams.get('inv') || '')
+  .replace(/[\u0000-\u001f\u007f]/g, ' ')
+  .replace(/\s+/g, ' ')
+  .trim()
+  .slice(0, 80);
+const guestSeatsRaw = Number(Astro.url.searchParams.get('pax') || '');
+const guestSeats =
+  Number.isFinite(guestSeatsRaw) && guestSeatsRaw > 0
+    ? Math.min(Math.trunc(guestSeatsRaw), 50)
+    : undefined;
+const guest = guestName ? { name: guestName, seats: guestSeats } : null;
+---
+
+<PublicLayout
+  title={`Vista previa — ${title}`}
+  description={`Vista previa privada de ${title}.`}
+  bare
+>
+  <Fragment slot="head">
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+  </Fragment>
+
+  {!embed && (
+    <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 pb-2 pt-4 sm:px-6">
+      <div class="flex min-w-0 items-center gap-3">
+        <a
+          href="/"
+          class="inline-flex items-center gap-2 text-xs font-semibold text-stone-500 transition hover:text-stone-900"
+        >
+          <img
+            src="/logo-nb.jpg"
+            alt="NB Invitaciones"
+            width="28"
+            height="28"
+            style="width: 28px; height: 28px; min-width: 28px; max-width: 28px; object-fit: cover;"
+            class="rounded-full ring-1 ring-stone-300"
+          />
+          NB Invitaciones
+        </a>
+        <span class="hidden rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-amber-950 sm:inline-flex">
+          Vista previa privada
+        </span>
+        {statusLabel && (
+          <span class="hidden rounded-full bg-stone-100 px-2.5 py-1 text-[10px] font-semibold text-stone-600 sm:inline-flex">
+            {statusLabel}
+          </span>
+        )}
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          data-preview-copy
+          data-preview-copy-label="Copiar link"
+          class="cursor-pointer rounded-xl border border-stone-300 bg-white px-3 py-2 text-[11px] font-semibold text-stone-700 transition hover:border-stone-400 hover:bg-stone-50"
+        >
+          Copiar link
+        </button>
+        <button
+          type="button"
+          data-preview-close
+          class="cursor-pointer rounded-xl bg-stone-900 px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-stone-800"
+        >
+          Cerrar
+        </button>
+      </div>
+    </div>
+  )}
+
+  {invitation && content && !loadError ? (
+    <InvitationView
+      content={content}
+      style={style}
+      slug={invitation.slug}
+      preview
+      guest={guest}
+      courtesyVenueName={courtesyVenueName}
+    />
+  ) : (
+    <section class="mx-auto flex min-h-[70vh] max-w-xl items-center px-4 py-12 sm:px-6">
+      <div class="w-full rounded-3xl border border-stone-200 bg-white p-8 text-center shadow-sm">
+        <p class="text-[10px] font-semibold uppercase tracking-[0.22em] text-amber-700">
+          Vista previa privada
+        </p>
+        <h1
+          style="font-family: 'Cormorant Garamond', Georgia, serif;"
+          class="mt-3 text-3xl font-semibold italic text-stone-900"
+        >
+          No pudimos abrir esta preview
+        </h1>
+        <p class="mt-3 text-sm leading-relaxed text-stone-600">
+          {loadError}
+        </p>
+        <a
+          href="/"
+          class="mt-6 inline-flex rounded-xl bg-stone-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-stone-800"
+        >
+          Volver a NB Invitaciones
+        </a>
+      </div>
+    </section>
+  )}
+
+  {!embed && (
+    <script>
+      const copyButton = document.querySelector('[data-preview-copy]');
+      if (copyButton instanceof HTMLButtonElement) {
+        const originalLabel =
+          copyButton.getAttribute('data-preview-copy-label') || 'Copiar link';
+        copyButton.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(window.location.href);
+            copyButton.textContent = 'Link copiado';
+            window.setTimeout(() => {
+              copyButton.textContent = originalLabel;
+            }, 1800);
+          } catch {
+            copyButton.textContent = 'No se pudo copiar';
+            window.setTimeout(() => {
+              copyButton.textContent = originalLabel;
+            }, 1800);
+          }
+        });
+      }
+
+      const closeButton = document.querySelector('[data-preview-close]');
+      if (closeButton instanceof HTMLButtonElement) {
+        closeButton.addEventListener('click', () => {
+          if (window.history.length > 1) {
+            window.close();
+            window.setTimeout(() => {
+              if (!window.closed) window.location.href = '/';
+            }, 120);
+          } else {
+            window.location.href = '/';
+          }
+        });
+      }
+    </script>
+  )}
+</PublicLayout>

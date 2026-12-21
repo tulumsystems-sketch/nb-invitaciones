@@ -177,16 +177,17 @@ const exportPayload = rsvpRecords.map((rsvp) => ({
       : 'Confirmaciones — NB Invitaciones'
   }
 >
-  <section class="mx-auto max-w-5xl px-4 py-10 sm:px-6">
+  <div class="nb-wiz-shell min-h-[calc(100vh-4rem)]">
+  <section class="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
     <a
       href="/mis-invitaciones"
-      class="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-500 transition hover:text-stone-900"
+      class="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-stone-500 transition hover:text-stone-900"
     >
       ← Volver a mis invitaciones
     </a>
 
     {!invitation ? (
-      <div class="animate-nb-fade-up mt-5 rounded-3xl border border-stone-200 bg-white p-10 text-center shadow-2xs">
+      <div class="nb-wiz-card animate-nb-fade-up mt-5 p-10 text-center">
         <p class="text-sm font-semibold text-stone-800">
           {loadError || 'No encontramos esa invitación.'}
         </p>
@@ -195,67 +196,73 @@ const exportPayload = rsvpRecords.map((rsvp) => ({
         </p>
         <a
           href="/mis-invitaciones"
-          class="mt-5 inline-block rounded-xl bg-stone-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-stone-800"
+          class="nb-wiz-btn nb-wiz-btn-primary mt-5 inline-block px-5 py-2.5 text-xs"
         >
           Ir a mis invitaciones
         </a>
       </div>
     ) : (
       <>
-        <header class="animate-nb-fade-up mt-5 flex flex-col justify-between gap-4 rounded-3xl border border-stone-200/90 bg-white p-6 shadow-2xs sm:flex-row sm:items-center sm:p-7">
-          <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-2">
-              <span
-                class={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                  isPublished
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : 'bg-amber-100 text-amber-900'
-                }`}
+        <header class="animate-nb-fade-up relative mt-5 overflow-hidden rounded-[2rem] border border-[#e8dfd0] bg-[#fbf8f2] p-6 shadow-[0_30px_70px_-52px_rgba(28,25,23,0.5)] sm:p-8">
+          <div
+            aria-hidden="true"
+            class="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-[#d8b892]/30 blur-3xl"
+          />
+          <div class="relative flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span
+                  class={`rounded-full px-2.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.1em] ${
+                    isPublished
+                      ? 'bg-[#dfe8d5] text-[#3f5233]'
+                      : 'bg-[#f1e6d4] text-[#7a5a3f]'
+                  }`}
+                >
+                  {statusLabel}
+                </span>
+                <span class="font-mono text-[9px] font-medium uppercase tracking-[0.14em] text-stone-500">
+                  {eventLabel}
+                </span>
+              </div>
+
+              <h1
+                style="font-family: 'Cormorant Garamond', Georgia, serif;"
+                class="mt-3 text-[2.4rem] font-semibold italic leading-[1] tracking-tight text-stone-900 sm:text-[3rem]"
               >
-                {statusLabel}
-              </span>
-              <span class="rounded-md bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-600">
-                {eventLabel}
-              </span>
+                Confirmaciones
+              </h1>
+              <p class="mt-1.5 truncate text-sm font-medium text-stone-700">
+                {invitationTitle}
+              </p>
+              {formattedEventDate && (
+                <p class="mt-1 text-xs text-stone-500">{formattedEventDate}</p>
+              )}
             </div>
 
-            <h1
-              style="font-family: 'Cormorant Garamond', Georgia, serif;"
-              class="mt-2 text-4xl font-semibold italic leading-[1.05] tracking-tight text-stone-900 sm:text-5xl"
-            >
-              Confirmaciones
-            </h1>
-            <p class="mt-1.5 truncate text-sm font-medium text-stone-700">
-              {invitationTitle}
-            </p>
-            {formattedEventDate && (
-              <p class="mt-1 text-xs text-stone-500">{formattedEventDate}</p>
-            )}
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2">
-            {isPublished && (
+            <div class="flex flex-wrap items-center gap-2">
+              {isPublished && (
+                <a
+                  href={publicPath}
+                  target="_blank"
+                  rel="noreferrer"
+                  class="nb-wiz-btn nb-wiz-btn-secondary px-4 py-2.5 text-xs"
+                >
+                  Abrir invitación
+                </a>
+              )}
               <a
-                href={publicPath}
-                target="_blank"
-                rel="noreferrer"
-                class="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-xs font-semibold text-stone-900 transition hover:bg-stone-50"
+                href={`/mis-invitaciones/${invitation.id}/invitados`}
+                class="nb-wiz-btn nb-wiz-btn-secondary px-4 py-2.5 text-xs"
               >
-                Abrir invitación
+                Invitados y pases
               </a>
-            )}
-            <a
-              href={`/mis-invitaciones/${invitation.id}/invitados`}
-              class="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-50"
-            >
-              Invitados y pases
-            </a>
-            <a
-              href={`/crear?draft=${invitation.id}`}
-              class="rounded-xl bg-stone-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-stone-800"
-            >
-              Editar invitación
-            </a>
+              <a
+                href={`/crear?draft=${invitation.id}`}
+                class="nb-wiz-btn nb-wiz-btn-primary px-4 py-2.5 text-xs"
+              >
+                Editar invitación
+              </a>
+            </div>
           </div>
         </header>
 
@@ -265,55 +272,59 @@ const exportPayload = rsvpRecords.map((rsvp) => ({
           </div>
         ) : (
           <>
-            <div class="animate-nb-fade-up mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <div class="rounded-2xl border border-stone-900 bg-stone-900 p-4 shadow-2xs">
-                <p class="text-[10px] font-semibold uppercase tracking-[0.14em] text-stone-300">
+            <div class="animate-nb-fade-up mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <div class="nb-wiz-card p-5">
+                <p class="font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-[#8a6547]">
                   Personas confirmadas
                 </p>
-                <p class="mt-1 text-3xl font-bold tabular-nums text-white">
+                <p
+                  style="font-family: 'Cormorant Garamond', Georgia, serif;"
+                  class="mt-2 text-4xl font-semibold italic leading-none text-stone-900"
+                >
                   {summary.guests}
                 </p>
-                <p class="mt-0.5 text-[11px] text-stone-400">
-                  titular + acompañantes
-                </p>
+                <p class="mt-2 text-[11px] text-stone-400">titular + acompañantes</p>
               </div>
-              <div class="rounded-2xl border border-emerald-200/90 bg-emerald-50/60 p-4 shadow-2xs">
-                <p class="text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-700">
+              <div class="nb-wiz-card p-5">
+                <p class="font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-[#526445]">
                   Respuestas que asisten
                 </p>
-                <p class="mt-1 text-3xl font-bold tabular-nums text-emerald-900">
+                <p
+                  style="font-family: 'Cormorant Garamond', Georgia, serif;"
+                  class="mt-2 text-4xl font-semibold italic leading-none text-[#3f5233]"
+                >
                   {summary.attending}
                 </p>
-                <p class="mt-0.5 text-[11px] text-emerald-700/70">
-                  grupos confirmados
-                </p>
+                <p class="mt-2 text-[11px] text-stone-400">grupos confirmados</p>
               </div>
-              <div class="rounded-2xl border border-amber-200/90 bg-amber-50/60 p-4 shadow-2xs">
-                <p class="text-[10px] font-semibold uppercase tracking-[0.14em] text-amber-700">
+              <div class="nb-wiz-card p-5">
+                <p class="font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-stone-500">
                   Respuestas que no asisten
                 </p>
-                <p class="mt-1 text-3xl font-bold tabular-nums text-amber-900">
+                <p
+                  style="font-family: 'Cormorant Garamond', Georgia, serif;"
+                  class="mt-2 text-4xl font-semibold italic leading-none text-stone-900"
+                >
                   {summary.declined}
                 </p>
-                <p class="mt-0.5 text-[11px] text-amber-700/70">
-                  grupos que avisaron
-                </p>
+                <p class="mt-2 text-[11px] text-stone-400">grupos que avisaron</p>
               </div>
-              <div class="rounded-2xl border border-amber-300/80 bg-amber-100/50 p-4 shadow-2xs">
-                <p class="text-[10px] font-semibold uppercase tracking-[0.14em] text-amber-800">
+              <div class="nb-wiz-card p-5">
+                <p class="font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-[#8a6547]">
                   Con notas o restricciones
                 </p>
-                <p class="mt-1 text-3xl font-bold tabular-nums text-amber-950">
+                <p
+                  style="font-family: 'Cormorant Garamond', Georgia, serif;"
+                  class="mt-2 text-4xl font-semibold italic leading-none text-[#7a5a3f]"
+                >
                   {summary.withNotes}
                 </p>
-                <p class="mt-0.5 text-[11px] text-amber-800/70">
-                  requieren atención
-                </p>
+                <p class="mt-2 text-[11px] text-stone-400">requieren atención</p>
               </div>
             </div>
 
-            <section class="animate-nb-fade-up mt-5 rounded-3xl border border-stone-200/90 bg-white shadow-2xs">
-              <div class="flex flex-col gap-3 border-b border-stone-100 px-5 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+            <section class="nb-wiz-card animate-nb-fade-up mt-5 overflow-hidden">
+              <div class="flex flex-col gap-3 border-b border-[#efe6d8] px-5 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
                 <div class="flex flex-wrap items-center gap-2.5">
                   <h2 class="text-sm font-bold tracking-tight text-stone-900">
                     Listado de confirmaciones
@@ -331,7 +342,7 @@ const exportPayload = rsvpRecords.map((rsvp) => ({
                     <button
                       type="button"
                       data-copy-list
-                      class="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-2 text-[11px] font-semibold text-stone-700 transition hover:border-stone-400 hover:bg-stone-50"
+                      class="nb-wiz-btn nb-wiz-btn-secondary inline-flex cursor-pointer items-center justify-center gap-1.5 px-3 py-2 text-[11px]"
                     >
                       <svg
                         xmlns="http://www.w3.org/2000/svg"
@@ -364,7 +375,7 @@ const exportPayload = rsvpRecords.map((rsvp) => ({
                     <button
                       type="button"
                       data-export-csv
-                      class="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-2 text-[11px] font-semibold text-stone-700 transition hover:border-stone-400 hover:bg-stone-50"
+                      class="nb-wiz-btn nb-wiz-btn-secondary inline-flex cursor-pointer items-center justify-center gap-1.5 px-3 py-2 text-[11px]"
                     >
                       <svg
                         xmlns="http://www.w3.org/2000/svg"
@@ -418,7 +429,7 @@ const exportPayload = rsvpRecords.map((rsvp) => ({
                       href={publicPath}
                       target="_blank"
                       rel="noreferrer"
-                      class="mt-4 inline-block rounded-xl border border-stone-300 bg-white px-4 py-2 text-xs font-semibold text-stone-900 transition hover:bg-stone-50"
+                      class="nb-wiz-btn nb-wiz-btn-secondary mt-4 inline-block px-4 py-2 text-xs"
                     >
                       Abrir invitación pública
                     </a>
@@ -426,7 +437,7 @@ const exportPayload = rsvpRecords.map((rsvp) => ({
                 </div>
               ) : (
                 <>
-                  <div class="border-b border-stone-100 px-5 py-4 sm:px-6">
+                  <div class="border-b border-[#efe6d8] px-5 py-4 sm:px-6">
                     <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                       <div class="relative w-full lg:max-w-sm">
                         <svg
@@ -456,7 +467,7 @@ const exportPayload = rsvpRecords.map((rsvp) => ({
                           autocomplete="off"
                           aria-label="Buscar confirmaciones por nombre o nota"
                           placeholder="Buscar por nombre o nota..."
-                          class="w-full rounded-xl border border-stone-200 bg-stone-50/60 py-2.5 pl-9 pr-9 text-sm text-stone-900 placeholder:text-stone-400 transition focus:border-stone-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-stone-900/5"
+                          class="nb-wiz-input py-2.5 pl-9 pr-9"
                         />
                         <button
                           type="button"
@@ -526,14 +537,14 @@ const exportPayload = rsvpRecords.map((rsvp) => ({
                     </div>
                   </div>
 
-                  <ul class="divide-y divide-stone-100">
+                  <ul class="divide-y divide-[#f0e8db]">
                     {rsvpRecords.map((rsvp) => (
                       <li
                         data-rsvp-row
                         data-attending={rsvp.attending ? '1' : '0'}
                         data-has-notes={rsvp.hasNotes ? '1' : '0'}
                         data-search={rsvp.search}
-                        class="px-5 py-4 transition hover:bg-stone-50/60 sm:px-6"
+                        class="px-5 py-4 transition hover:bg-[#fbf8f2] sm:px-6"
                       >
                         <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                           <div class="min-w-0 flex-1">
@@ -574,7 +585,7 @@ const exportPayload = rsvpRecords.map((rsvp) => ({
                                 class={`mt-2.5 rounded-xl border px-3 py-2 text-xs leading-relaxed ${
                                   rsvp.isDietary
                                     ? 'border-amber-300/80 bg-amber-50 text-amber-950'
-                                    : 'border-stone-200 bg-stone-50 text-stone-700'
+                                    : 'border-[#e8dfd0] bg-[#fbf8f2] text-stone-700'
                                 }`}
                               >
                                 <p
@@ -596,7 +607,7 @@ const exportPayload = rsvpRecords.map((rsvp) => ({
                           </div>
 
                           <div class="flex shrink-0 items-center gap-3 sm:flex-col sm:items-end sm:text-right">
-                            <div class="min-w-[4.5rem] rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5 text-center">
+                            <div class="min-w-[4.5rem] rounded-2xl border border-[#e8dfd0] bg-[#fbf8f2] px-3 py-2 text-center">
                               <p class="text-lg font-bold tabular-nums text-stone-900">
                                 {rsvp.attending ? rsvp.confirmed_count : '—'}
                               </p>
@@ -629,7 +640,7 @@ const exportPayload = rsvpRecords.map((rsvp) => ({
                     <button
                       type="button"
                       data-clear-filters
-                      class="mt-4 cursor-pointer rounded-xl border border-stone-300 bg-white px-4 py-2 text-xs font-semibold text-stone-800 transition hover:bg-stone-50"
+                      class="nb-wiz-btn nb-wiz-btn-secondary mt-4 cursor-pointer px-4 py-2 text-xs"
                     >
                       Limpiar filtros
                     </button>
@@ -651,6 +662,7 @@ const exportPayload = rsvpRecords.map((rsvp) => ({
       </>
     )}
   </section>
+  </div>
 
   <script>
     interface RsvpExport {
@@ -676,8 +688,8 @@ const exportPayload = rsvpRecords.map((rsvp) => ({
 
     const FILTER_BASE =
       'cursor-pointer rounded-full border px-3 py-1.5 text-[11px] font-semibold transition';
-    const FILTER_IDLE = `${FILTER_BASE} border-stone-300 bg-white text-stone-600 hover:border-stone-400 hover:text-stone-900`;
-    const FILTER_IDLE_NOTES = `${FILTER_BASE} border-amber-300 bg-amber-50 text-amber-800 hover:border-amber-400`;
+    const FILTER_IDLE = `${FILTER_BASE} border-[#ddd0bd] bg-white text-stone-600 hover:border-[#b08968] hover:text-stone-900`;
+    const FILTER_IDLE_NOTES = `${FILTER_BASE} border-[#e4d6c2] bg-[#fbf8f2] text-[#8a6547] hover:border-[#b08968]`;
     const FILTER_ACTIVE = `${FILTER_BASE} border-stone-900 bg-stone-900 text-white`;
     const EXPORT_SUCCESS =
       'inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-[11px] font-semibold text-emerald-800 transition';

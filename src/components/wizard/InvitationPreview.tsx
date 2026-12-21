@@ -54,6 +54,9 @@ export interface PreviewData {
 interface Props {
   data: PreviewData;
   style: InvitationStyleConfig;
+  onOpenFullPreview?: () => void;
+  previewLoading?: boolean;
+  previewError?: string | null;
 }
 
 function formatEventDate(raw: string): string {
@@ -96,7 +99,13 @@ export function extractYouTubeId(url: string): string | null {
   return match ? match[1] : null;
 }
 
-export default function InvitationPreview({ data, style }: Props) {
+export default function InvitationPreview({
+  data,
+  style,
+  onOpenFullPreview,
+  previewLoading = false,
+  previewError = null,
+}: Props) {
   const [musicPlaying, setMusicPlaying] = useState(false);
   const [musicStarted, setMusicStarted] = useState(false);
   const [welcomePreviewOpen, setWelcomePreviewOpen] = useState(false);
@@ -252,22 +261,48 @@ export default function InvitationPreview({ data, style }: Props) {
   };
 
   return (
-    <div className="sticky top-20 overflow-hidden rounded-3xl border border-stone-300/80 bg-gradient-to-b from-stone-200/75 to-stone-200/45 p-3.5 shadow-sm sm:p-4">
-      <div className="mb-3 flex items-center justify-between gap-2 rounded-2xl border border-amber-300/70 bg-amber-100/95 px-3.5 py-2 text-[11px] font-semibold text-amber-950">
-        <span className="flex items-center gap-2">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-amber-600" />
-          VISTA PREVIA · BORRADOR
-        </span>
-        <span className="rounded-lg bg-white/90 px-2.5 py-0.5 text-[10px] uppercase tracking-wider text-stone-800 shadow-2xs">
+    <div className="nb-preview-shell sticky top-20 overflow-hidden rounded-[1.75rem] border border-[#e0d4c2] bg-[#fbf8f2] p-3.5 shadow-[0_28px_60px_-42px_rgba(28,25,23,0.5)] sm:p-4">
+      <div className="mb-3 flex items-start justify-between gap-2 px-1">
+        <div>
+          <p className="flex items-center gap-2 font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-[#8a6547]">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#b08968]" />
+            Vista previa en vivo
+          </p>
+          <p className="mt-1 truncate text-sm font-semibold text-stone-900">
+            {displayTitle}
+          </p>
+        </div>
+        <span className="shrink-0 rounded-full border border-[#e4d6c2] bg-[#fffdf9] px-2.5 py-1 font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-stone-500">
           {theme.number} · {theme.name}
         </span>
       </div>
+
+      {onOpenFullPreview && (
+        <button
+          type="button"
+          onClick={onOpenFullPreview}
+          disabled={previewLoading}
+          className="nb-wiz-btn nb-wiz-btn-primary mb-2.5 flex w-full items-center justify-center gap-2 px-3 py-2.5 text-[11px] disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <span aria-hidden="true">↗</span>
+          {previewLoading ? 'Preparando vista previa...' : 'Ver invitación completa'}
+        </button>
+      )}
+
+      {previewError && (
+        <p
+          role="alert"
+          className="mb-2.5 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[10px] font-medium leading-relaxed text-red-700"
+        >
+          {previewError}
+        </p>
+      )}
 
       {style.welcome_screen?.enabled && (
         <button
           type="button"
           onClick={() => setWelcomePreviewOpen(true)}
-          className="mb-2.5 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-stone-300 bg-white/85 px-3 py-2 text-[11px] font-semibold text-stone-700 shadow-2xs transition hover:border-stone-400 hover:bg-white focus:outline-none focus-visible:ring-4 focus-visible:ring-stone-900/10"
+          className="nb-wiz-btn nb-wiz-btn-secondary mb-2.5 flex w-full items-center justify-center gap-2 px-3 py-2 text-[11px]"
         >
           <span aria-hidden="true" className="text-sm">
             ✉

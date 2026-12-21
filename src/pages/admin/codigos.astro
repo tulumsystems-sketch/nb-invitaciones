@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import AdminHeader from '../../components/admin/AdminHeader.astro';
 import { getSupabaseAdmin } from '../../lib/supabase-admin';
 import { buildVenueReports, type AdminCodeRow } from '../../lib/codes';
 import { formatPrice, loadPricePresets } from '../../lib/pricing';
@@ -154,9 +155,9 @@ const statusLabels: Record<string, string> = {
 };
 
 const statusClasses: Record<string, string> = {
-  unused: 'bg-emerald-100 text-emerald-800',
-  used: 'bg-sky-100 text-sky-800',
-  void: 'bg-stone-200 text-stone-700',
+  unused: 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-700/15',
+  used: 'bg-sky-50 text-sky-800 ring-1 ring-sky-700/15',
+  void: 'bg-stone-100 text-stone-600 ring-1 ring-stone-900/10',
 };
 
 function formatDateTime(raw: string | null): string {
@@ -243,47 +244,41 @@ const tabs = [
 
 <BaseLayout title="Códigos de acceso — NB Invitaciones">
   <section class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-    <div class="animate-nb-fade-up flex flex-col justify-between gap-4 rounded-3xl border border-stone-200/90 bg-white p-6 shadow-2xs sm:flex-row sm:items-center sm:p-7">
-      <div>
-        <span class="inline-block rounded-full bg-amber-100 px-3 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-amber-900">
-          Panel admin
-        </span>
-        <h1 class="mt-2 text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl">
-          Códigos de acceso
-        </h1>
-        <p class="mt-1 text-xs text-stone-500">
-          Generá lotes mayoristas de 25, 50 o 100 invitaciones con los precios
-          configurados.
-        </p>
-      </div>
+    <AdminHeader
+      title="Códigos de acceso"
+      subtitle="Generá lotes mayoristas de 25, 50 o 100 invitaciones con los precios configurados."
+      active="codigos"
+    />
 
-      <div class="flex flex-wrap items-center gap-2">
-        <a
-          href="/admin/pagos"
-          class="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-xs font-semibold text-stone-900 transition hover:bg-stone-50"
-        >
-          Pagos pendientes
-        </a>
-        <a
-          href="/admin/precios"
-          class="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-xs font-semibold text-stone-900 transition hover:bg-stone-50"
-        >
-          Precios
-        </a>
-        <a
-          href="/mis-invitaciones"
-          class="rounded-xl border bg-stone-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-stone-800"
-        >
-          Ir a mis invitaciones
-        </a>
+    <div class="animate-nb-fade-up mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div class="rounded-2xl border border-stone-900/10 bg-[#fbf9f4] px-4 py-3.5 shadow-[0_18px_40px_-34px_rgba(28,25,23,0.4)]">
+        <p class="nb-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-stone-400">Total</p>
+        <p class="nb-serif mt-1.5 text-3xl font-semibold italic leading-none text-stone-900">{counts.all}</p>
+        <p class="mt-1 text-[11px] text-stone-500">códigos generados</p>
+      </div>
+      <div class="rounded-2xl border border-emerald-700/15 bg-emerald-50/60 px-4 py-3.5">
+        <p class="nb-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-emerald-800/70">Sin usar</p>
+        <p class="nb-serif mt-1.5 text-3xl font-semibold italic leading-none text-emerald-900">{counts.unused}</p>
+        <p class="mt-1 text-[11px] text-emerald-800/70">disponibles</p>
+      </div>
+      <div class="rounded-2xl border border-sky-700/15 bg-sky-50/60 px-4 py-3.5">
+        <p class="nb-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-sky-800/70">Usados</p>
+        <p class="nb-serif mt-1.5 text-3xl font-semibold italic leading-none text-sky-900">{counts.used}</p>
+        <p class="mt-1 text-[11px] text-sky-800/70">ya activados</p>
+      </div>
+      <div class="rounded-2xl border border-stone-900/10 bg-stone-100/70 px-4 py-3.5">
+        <p class="nb-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-stone-500">Anulados</p>
+        <p class="nb-serif mt-1.5 text-3xl font-semibold italic leading-none text-stone-700">{counts.void}</p>
+        <p class="mt-1 text-[11px] text-stone-500">fuera de circulación</p>
       </div>
     </div>
 
     <form
       id="generate-codes-form"
-      class="animate-nb-fade-up mt-5 rounded-3xl border border-stone-200/90 bg-white p-6 shadow-2xs"
+      class="nb-grain animate-nb-fade-up relative mt-5 overflow-hidden rounded-[1.75rem] border border-stone-900/10 bg-[#fbf9f4] p-6 shadow-[0_24px_60px_-44px_rgba(28,25,23,0.35)] sm:p-8"
     >
-      <h2 class="text-lg font-bold tracking-tight text-stone-900">
+      <p class="nb-eyebrow text-amber-800/90">Lotes mayoristas</p>
+      <h2 class="nb-serif mt-2 text-3xl font-semibold italic leading-tight text-stone-900">
         Generar lote
       </h2>
       <p class="mt-1 text-xs text-stone-500">
@@ -305,11 +300,11 @@ const tabs = [
         </div>
       )}
 
-      <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[170px_1fr_1fr_auto] lg:items-end">
+      <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[210px_1fr_1fr_auto] lg:items-end">
         <div>
           <label
             for="codes-quantity"
-            class="block text-xs font-semibold uppercase tracking-wider text-stone-500"
+            class="nb-mono block text-[9px] font-semibold uppercase tracking-[0.16em] text-stone-500"
           >
             Pack
           </label>
@@ -317,7 +312,7 @@ const tabs = [
             id="codes-quantity"
             name="quantity"
             required
-            class="mt-2 w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm text-stone-900 transition focus:border-stone-400 focus:outline-none focus:ring-4 focus:ring-stone-900/5"
+            class="mt-2 w-full rounded-xl border border-stone-900/12 bg-white px-3.5 py-2.5 text-sm text-stone-900 transition focus:border-amber-700/60 focus:outline-none focus:ring-4 focus:ring-amber-700/8"
           >
             {packPresets.map((preset) => (
               <option
@@ -339,7 +334,7 @@ const tabs = [
         <div>
           <label
             for="codes-venue"
-            class="block text-xs font-semibold uppercase tracking-wider text-stone-500"
+            class="nb-mono block text-[9px] font-semibold uppercase tracking-[0.16em] text-stone-500"
           >
             Salón / Productora (opcional)
           </label>
@@ -349,14 +344,14 @@ const tabs = [
             type="text"
             maxlength="120"
             placeholder="Ej: Salón Jardín"
-            class="mt-2 w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 transition focus:border-stone-400 focus:outline-none focus:ring-4 focus:ring-stone-900/5"
+            class="mt-2 w-full rounded-xl border border-stone-900/12 bg-white px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 transition focus:border-amber-700/60 focus:outline-none focus:ring-4 focus:ring-amber-700/8"
           />
         </div>
 
         <div>
           <label
             for="codes-batch"
-            class="block text-xs font-semibold uppercase tracking-wider text-stone-500"
+            class="nb-mono block text-[9px] font-semibold uppercase tracking-[0.16em] text-stone-500"
           >
             Etiqueta de lote (opcional)
           </label>
@@ -366,14 +361,14 @@ const tabs = [
             type="text"
             maxlength="80"
             placeholder="Ej: Pack 50 - Dic 2026"
-            class="mt-2 w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 transition focus:border-stone-400 focus:outline-none focus:ring-4 focus:ring-stone-900/5"
+            class="mt-2 w-full rounded-xl border border-stone-900/12 bg-white px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 transition focus:border-amber-700/60 focus:outline-none focus:ring-4 focus:ring-amber-700/8"
           />
         </div>
 
         <button
           type="submit"
           disabled={!hasEnabledPack}
-          class="cursor-pointer rounded-xl bg-stone-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-60"
+          class="nb-btn nb-btn-primary nb-btn-sm cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
         >
           Generar códigos
         </button>
@@ -395,9 +390,10 @@ const tabs = [
 
     <section
       id="edit-batch"
-      class="animate-nb-fade-up mt-5 rounded-3xl border border-stone-200/90 bg-white p-6 shadow-2xs"
+      class="nb-grain animate-nb-fade-up relative mt-5 overflow-hidden rounded-[1.75rem] border border-stone-900/10 bg-[#fbf9f4] p-6 shadow-[0_24px_60px_-44px_rgba(28,25,23,0.35)] sm:p-8"
     >
-      <h2 class="text-lg font-bold tracking-tight text-stone-900">
+      <p class="nb-eyebrow text-amber-800/90">Edición</p>
+      <h2 class="nb-serif mt-2 text-3xl font-semibold italic leading-tight text-stone-900">
         Asignar salón a un lote existente
       </h2>
       <p class="mt-1 text-xs text-stone-500">
@@ -407,7 +403,7 @@ const tabs = [
       </p>
 
       {packOptions.length === 0 ? (
-        <p class="mt-4 rounded-2xl border border-stone-200 bg-stone-50 p-3 text-xs text-stone-500">
+        <p class="mt-4 rounded-2xl border border-stone-900/10 bg-white/70 p-4 text-xs text-stone-500">
           Todavía no hay lotes generados.
         </p>
       ) : (
@@ -418,7 +414,7 @@ const tabs = [
           <div>
             <label
               for="edit-batch-pack"
-              class="block text-xs font-semibold uppercase tracking-wider text-stone-500"
+              class="nb-mono block text-[9px] font-semibold uppercase tracking-[0.16em] text-stone-500"
             >
               Lote
             </label>
@@ -426,7 +422,7 @@ const tabs = [
               id="edit-batch-pack"
               name="packId"
               required
-              class="mt-2 w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm text-stone-900 transition focus:border-stone-400 focus:outline-none focus:ring-4 focus:ring-stone-900/5"
+              class="mt-2 w-full rounded-xl border border-stone-900/12 bg-white px-3.5 py-2.5 text-sm text-stone-900 transition focus:border-amber-700/60 focus:outline-none focus:ring-4 focus:ring-amber-700/8"
             >
               {packOptions.map((pack) => (
                 <option
@@ -442,7 +438,7 @@ const tabs = [
           <div>
             <label
               for="edit-batch-venue"
-              class="block text-xs font-semibold uppercase tracking-wider text-stone-500"
+              class="nb-mono block text-[9px] font-semibold uppercase tracking-[0.16em] text-stone-500"
             >
               Salón / Productora
             </label>
@@ -452,13 +448,13 @@ const tabs = [
               type="text"
               maxlength="120"
               placeholder="Ej: Salón Jardín"
-              class="mt-2 w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 transition focus:border-stone-400 focus:outline-none focus:ring-4 focus:ring-stone-900/5"
+              class="mt-2 w-full rounded-xl border border-stone-900/12 bg-white px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 transition focus:border-amber-700/60 focus:outline-none focus:ring-4 focus:ring-amber-700/8"
             />
           </div>
           <div>
             <label
               for="edit-batch-label"
-              class="block text-xs font-semibold uppercase tracking-wider text-stone-500"
+              class="nb-mono block text-[9px] font-semibold uppercase tracking-[0.16em] text-stone-500"
             >
               Etiqueta de lote
             </label>
@@ -468,12 +464,12 @@ const tabs = [
               type="text"
               maxlength="80"
               placeholder="Ej: Pack 50 - Dic 2026"
-              class="mt-2 w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 transition focus:border-stone-400 focus:outline-none focus:ring-4 focus:ring-stone-900/5"
+              class="mt-2 w-full rounded-xl border border-stone-900/12 bg-white px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 transition focus:border-amber-700/60 focus:outline-none focus:ring-4 focus:ring-amber-700/8"
             />
           </div>
           <button
             type="submit"
-            class="cursor-pointer rounded-xl bg-stone-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-60"
+            class="nb-btn nb-btn-primary nb-btn-sm cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
           >
             Guardar en lote
           </button>
@@ -487,10 +483,10 @@ const tabs = [
       ></p>
     </section>
 
-    <section class="animate-nb-fade-up mt-5 rounded-3xl border border-stone-200/90 bg-white shadow-2xs">
-      <div class="flex flex-col justify-between gap-3 border-b border-stone-100 px-5 py-4 sm:flex-row sm:items-center sm:px-6">
+    <section class="animate-nb-fade-up mt-5 overflow-hidden rounded-[1.75rem] border border-stone-900/10 bg-[#fbf9f4] shadow-[0_24px_60px_-44px_rgba(28,25,23,0.35)]">
+      <div class="flex flex-col justify-between gap-3 border-b border-stone-900/10 px-5 py-4 sm:flex-row sm:items-center sm:px-6">
         <div>
-          <h2 class="text-sm font-bold tracking-tight text-stone-900">
+          <h2 class="nb-serif text-2xl font-semibold italic leading-tight text-stone-900">
             Reporte de uso por salón
           </h2>
           <p class="mt-0.5 text-xs text-stone-500">
@@ -498,7 +494,7 @@ const tabs = [
             al salón.
           </p>
         </div>
-        <span class="rounded-full bg-stone-100 px-3 py-1 text-[11px] font-semibold text-stone-600">
+        <span class="nb-mono rounded-full border border-stone-900/10 bg-white/70 px-3 py-1 text-[10px] font-semibold text-stone-500">
           {reportGroups.length} {reportGroups.length === 1 ? 'grupo' : 'grupos'}
         </span>
       </div>
@@ -524,15 +520,15 @@ const tabs = [
               data-available={group.available}
               data-available-percent={group.availablePercent}
               data-consumption-percent={group.consumptionPercent}
-              class={`rounded-2xl border p-4 ${
+              class={`rounded-2xl border p-4 shadow-[0_16px_36px_-34px_rgba(28,25,23,0.4)] ${
                 group.lowStock && group.venueName
-                  ? 'border-amber-300 bg-amber-50/70'
-                  : 'border-stone-200 bg-stone-50/70'
+                  ? 'border-amber-400/50 bg-amber-50/70'
+                  : 'border-stone-900/10 bg-white'
               }`}
             >
               <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
-                  <h3 class="truncate text-sm font-bold text-stone-900">
+                  <h3 class="nb-serif truncate text-xl font-semibold italic leading-tight text-stone-900">
                     {group.venueName || 'Sin salón asignado'}
                   </h3>
                   <p class="mt-0.5 text-[11px] text-stone-500">
@@ -555,7 +551,7 @@ const tabs = [
               </div>
 
               <div class="mt-3 grid grid-cols-3 gap-2 text-center">
-                <div class="rounded-xl bg-white/80 px-2 py-2 ring-1 ring-stone-200/80">
+                <div class="rounded-xl bg-[#fbf9f4] px-2 py-2 ring-1 ring-stone-900/8">
                   <p class="text-[9px] font-bold uppercase tracking-wider text-stone-400">
                     Usados
                   </p>
@@ -563,7 +559,7 @@ const tabs = [
                     {group.used}
                   </p>
                 </div>
-                <div class="rounded-xl bg-white/80 px-2 py-2 ring-1 ring-stone-200/80">
+                <div class="rounded-xl bg-[#fbf9f4] px-2 py-2 ring-1 ring-stone-900/8">
                   <p class="text-[9px] font-bold uppercase tracking-wider text-stone-400">
                     Disponibles
                   </p>
@@ -571,7 +567,7 @@ const tabs = [
                     {group.available}
                   </p>
                 </div>
-                <div class="rounded-xl bg-white/80 px-2 py-2 ring-1 ring-stone-200/80">
+                <div class="rounded-xl bg-[#fbf9f4] px-2 py-2 ring-1 ring-stone-900/8">
                   <p class="text-[9px] font-bold uppercase tracking-wider text-stone-400">
                     Consumo
                   </p>
@@ -582,7 +578,7 @@ const tabs = [
               </div>
 
               {group.lowStock && group.venueName && (
-                <p class="mt-3 rounded-xl border border-amber-300/80 bg-amber-100/70 px-3 py-2 text-[11px] font-semibold text-amber-900">
+                <p class="mt-3 rounded-xl border border-amber-400/50 bg-amber-100/80 px-3 py-2 text-[11px] font-semibold text-amber-950">
                   {group.available === 0
                     ? 'Sin códigos disponibles: es un buen momento para ofrecer renovación.'
                     : `Quedan pocos códigos (${group.available} disponibles). Ideal para ofrecer renovación.`}
@@ -593,14 +589,14 @@ const tabs = [
                 <button
                   type="button"
                   data-copy-venue-report
-                  class="cursor-pointer rounded-lg bg-stone-900 px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-stone-800"
+                  class="cursor-pointer rounded-full bg-stone-900 px-3.5 py-2 text-[11px] font-semibold text-white transition hover:bg-stone-800"
                 >
                   Copiar reporte para WhatsApp
                 </button>
                 <button
                   type="button"
                   data-export-venue-csv
-                  class="cursor-pointer rounded-lg border border-stone-300 bg-white px-3 py-2 text-[11px] font-semibold text-stone-700 transition hover:bg-stone-50"
+                  class="cursor-pointer rounded-full border border-stone-900/15 bg-white px-3.5 py-2 text-[11px] font-semibold text-stone-700 transition hover:border-stone-900/30 hover:text-stone-900"
                 >
                   Exportar CSV
                 </button>
@@ -618,10 +614,10 @@ const tabs = [
       )}
     </section>
 
-    <section class="animate-nb-fade-up mt-5 rounded-3xl border border-stone-200/90 bg-white shadow-2xs">
-      <div class="flex flex-col justify-between gap-3 border-b border-stone-100 px-5 py-4 sm:flex-row sm:items-center sm:px-6">
+    <section class="animate-nb-fade-up mt-5 overflow-hidden rounded-[1.75rem] border border-stone-900/10 bg-[#fbf9f4] shadow-[0_24px_60px_-44px_rgba(28,25,23,0.35)]">
+      <div class="flex flex-col justify-between gap-3 border-b border-stone-900/10 px-5 py-4 sm:flex-row sm:items-center sm:px-6">
         <div>
-          <h2 class="text-sm font-bold tracking-tight text-stone-900">
+          <h2 class="nb-serif text-2xl font-semibold italic leading-tight text-stone-900">
             Códigos generados
           </h2>
           <p class="mt-0.5 text-xs text-stone-500">
@@ -638,21 +634,21 @@ const tabs = [
           <button
             type="button"
             id="copy-codes"
-            class="cursor-pointer rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs font-semibold text-stone-900 transition hover:bg-stone-50"
+            class="cursor-pointer rounded-full border border-stone-900/15 bg-white px-3.5 py-2 text-xs font-semibold text-stone-900 transition hover:border-stone-900/30"
           >
             Copiar visibles
           </button>
           <button
             type="button"
             id="export-codes"
-            class="cursor-pointer rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs font-semibold text-stone-900 transition hover:bg-stone-50"
+            class="cursor-pointer rounded-full border border-stone-900/15 bg-white px-3.5 py-2 text-xs font-semibold text-stone-900 transition hover:border-stone-900/30"
           >
             Exportar CSV
           </button>
         </div>
       </div>
 
-      <div class="flex flex-wrap gap-2 border-b border-stone-100 px-5 py-3 sm:px-6">
+      <div class="flex flex-wrap gap-2 border-b border-stone-900/10 px-5 py-3 sm:px-6">
         {tabs.map((tab) => (
           <a
             href={
@@ -660,10 +656,10 @@ const tabs = [
                 ? '/admin/codigos'
                 : `/admin/codigos?status=${tab.key}`
             }
-            class={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+            class={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
               statusFilter === tab.key
-                ? 'bg-stone-900 text-white'
-                : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                ? 'border-stone-900 bg-stone-900 text-white'
+                : 'border-stone-900/10 bg-white text-stone-600 hover:border-stone-900/25 hover:text-stone-900'
             }`}
           >
             {tab.label}
@@ -690,7 +686,7 @@ const tabs = [
       ) : (
         <div class="overflow-x-auto">
           <table class="min-w-[1080px] w-full text-left text-sm">
-            <thead class="border-b border-stone-100 bg-stone-50/70 text-xs uppercase tracking-wider text-stone-500">
+            <thead class="border-b border-stone-900/10 bg-stone-100/70 font-mono text-[10px] uppercase tracking-wider text-stone-500">
               <tr>
                 <th class="px-5 py-3 font-semibold sm:px-6">Código</th>
                 <th class="px-3 py-3 font-semibold">Estado</th>
@@ -701,7 +697,7 @@ const tabs = [
                 <th class="px-5 py-3 font-semibold sm:px-6">Invitación</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-stone-100">
+            <tbody class="divide-y divide-stone-900/8">
               {rows.map((row) => (
                 <tr
                   data-code-row
@@ -712,10 +708,10 @@ const tabs = [
                   data-created={row.createdAtLabel}
                   data-used={row.usedAtLabel}
                   data-invitation={row.invitationSlug}
-                  class="align-middle"
+                  class="align-middle transition hover:bg-white/60"
                 >
                   <td class="px-5 py-3.5 sm:px-6">
-                    <span class="font-mono text-sm font-semibold tracking-wide text-stone-900">
+                    <span class="font-mono text-[13px] font-semibold tracking-wide text-stone-900">
                       {row.code}
                     </span>
                   </td>
@@ -731,7 +727,7 @@ const tabs = [
                   </td>
                   <td class="px-3 py-3.5 text-xs">
                     {row.venueName ? (
-                      <span class="inline-block rounded-full bg-amber-100 px-2.5 py-0.5 font-semibold text-amber-900">
+                      <span class="inline-block rounded-full bg-amber-100/80 px-2.5 py-0.5 font-semibold text-amber-900 ring-1 ring-amber-700/15">
                         {row.venueName}
                       </span>
                     ) : (

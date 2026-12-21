@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import AdminHeader from '../../components/admin/AdminHeader.astro';
 import { getSupabaseAdmin } from '../../lib/supabase-admin';
 import { formatPrice, loadPricePresets, PRICE_PRESET_META } from '../../lib/pricing';
 
@@ -30,54 +31,33 @@ const updatedAtLabel = settings.updatedAt
 ---
 
 <BaseLayout title="Precios — NB Invitaciones">
-  <section class="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-    <div class="animate-nb-fade-up flex flex-col justify-between gap-4 rounded-3xl border border-stone-200/90 bg-white p-6 shadow-2xs sm:flex-row sm:items-center sm:p-7">
-      <div>
-        <span class="inline-block rounded-full bg-amber-100 px-3 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-amber-900">
-          Panel admin
-        </span>
-        <h1 class="mt-2 text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl">
-          Presets de precios
-        </h1>
-        <p class="mt-1 text-xs text-stone-500">
-          Solo se usan estos cuatro precios fijos. No existe precio libre.
-        </p>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2">
-        <a
-          href="/admin/pagos"
-          class="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-xs font-semibold text-stone-900 transition hover:bg-stone-50"
-        >
-          Pagos pendientes
-        </a>
-        <a
-          href="/admin/codigos"
-          class="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-xs font-semibold text-stone-900 transition hover:bg-stone-50"
-        >
-          Códigos de acceso
-        </a>
-      </div>
-    </div>
+  <section class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+    <AdminHeader
+      title="Presets de precios"
+      subtitle="Solo se usan estos cuatro precios fijos. No existe precio libre."
+      active="precios"
+    />
 
     {settings.error && (
-      <div class="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-xs font-medium text-red-700">
+      <div class="mt-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-xs font-medium text-red-700">
         {settings.error}
       </div>
     )}
 
     <form
       id="price-presets-form"
-      class="animate-nb-fade-up mt-5 rounded-3xl border border-stone-200/90 bg-white p-6 shadow-2xs"
+      class="nb-grain animate-nb-fade-up relative mt-5 overflow-hidden rounded-[1.75rem] border border-stone-900/10 bg-[#fbf9f4] p-6 shadow-[0_24px_60px_-44px_rgba(28,25,23,0.35)] sm:p-8"
     >
-      <div class="flex flex-col justify-between gap-2 border-b border-stone-100 pb-4 sm:flex-row sm:items-center">
+      <div class="flex flex-col justify-between gap-3 border-b border-stone-900/10 pb-5 sm:flex-row sm:items-end">
         <div>
-          <h2 class="text-lg font-bold tracking-tight text-stone-900">Precios vigentes</h2>
-          <p class="mt-1 text-xs text-stone-500">
+          <p class="nb-eyebrow text-amber-800/90">Tarifario</p>
+          <h2 class="nb-serif mt-2 text-3xl font-semibold italic leading-tight text-stone-900">Precios vigentes</h2>
+          <p class="mt-1.5 max-w-lg text-xs leading-relaxed text-stone-500">
             Desactivá un preset para dejar de ofrecerlo. Los importes se expresan en ARS.
           </p>
         </div>
-        <span class="rounded-full bg-stone-100 px-3 py-1 text-[11px] font-medium text-stone-600">
+        <span class="nb-mono inline-flex w-fit items-center gap-2 rounded-full border border-stone-900/10 bg-white/70 px-3 py-1 text-[10px] font-medium text-stone-500">
+          <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
           Última actualización: {updatedAtLabel}
         </span>
       </div>
@@ -88,15 +68,15 @@ const updatedAtLabel = settings.updatedAt
           return (
             <div
               data-price-preset={meta.key}
-              class={`grid gap-4 rounded-2xl border p-4 transition sm:grid-cols-[minmax(0,1fr)_150px_130px] sm:items-center ${
+              class={`grid gap-4 rounded-2xl border p-4 transition sm:grid-cols-[minmax(0,1fr)_170px_140px] sm:items-center sm:p-5 ${
                 preset.enabled
-                  ? 'border-stone-200 bg-white'
-                  : 'border-stone-200 bg-stone-50/70'
+                  ? 'border-stone-900/10 bg-white shadow-[0_16px_36px_-32px_rgba(28,25,23,0.4)]'
+                  : 'border-stone-900/8 bg-stone-100/60 opacity-80'
               }`}
             >
               <div class="min-w-0">
-                <p class="text-sm font-semibold text-stone-900">{meta.label}</p>
-                <p class="mt-0.5 text-xs text-stone-500">{meta.description}</p>
+                <p class="nb-serif text-xl font-semibold italic leading-tight text-stone-900">{meta.label}</p>
+                <p class="mt-1 text-xs leading-relaxed text-stone-500">{meta.description}</p>
                 {meta.quantity > 1 && (
                   <p class="mt-1 text-[11px] text-stone-400">
                     Equivale a {formatPrice(preset.amount / meta.quantity, preset.currency)} por
@@ -108,11 +88,11 @@ const updatedAtLabel = settings.updatedAt
               <div>
                 <label
                   for={`price-${meta.key}`}
-                  class="block text-[11px] font-semibold uppercase tracking-wider text-stone-500"
+                  class="nb-mono block text-[9px] font-semibold uppercase tracking-[0.16em] text-stone-500"
                 >
                   Precio
                 </label>
-                <div class="mt-1.5 flex items-center rounded-xl border border-stone-200 bg-white focus-within:border-stone-400 focus-within:ring-4 focus-within:ring-stone-900/5">
+                <div class="mt-1.5 flex items-center rounded-xl border border-stone-900/12 bg-[#fbf9f4] transition focus-within:border-amber-700/60 focus-within:bg-white focus-within:ring-4 focus-within:ring-amber-700/8">
                   <span class="pl-3 text-xs font-semibold text-stone-400">$</span>
                   <input
                     id={`price-${meta.key}`}
@@ -131,7 +111,7 @@ const updatedAtLabel = settings.updatedAt
                 </div>
               </div>
 
-              <label class="flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2.5 sm:justify-start">
+              <label class="flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-stone-900/10 bg-white px-3.5 py-3 sm:justify-start">
                 <span class="text-xs font-semibold text-stone-600">
                   {preset.enabled ? 'Activo' : 'Inactivo'}
                 </span>
@@ -139,7 +119,7 @@ const updatedAtLabel = settings.updatedAt
                   data-price-enabled
                   type="checkbox"
                   checked={preset.enabled}
-                  class="h-4 w-4 cursor-pointer accent-stone-900"
+                  class="h-4 w-4 cursor-pointer accent-amber-700"
                 />
               </label>
             </div>
@@ -147,14 +127,14 @@ const updatedAtLabel = settings.updatedAt
         })}
       </div>
 
-      <div class="mt-5 flex flex-col gap-3 border-t border-stone-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
+      <div class="mt-6 flex flex-col gap-3 border-t border-stone-900/10 pt-5 sm:flex-row sm:items-center sm:justify-between">
         <p class="text-[11px] leading-relaxed text-stone-500">
           El individual se usa al registrar comprobantes de pago. Los packs se usan al generar
           lotes de 25, 50 y 100 códigos.
         </p>
         <button
           type="submit"
-          class="cursor-pointer rounded-xl bg-stone-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-60"
+          class="nb-btn nb-btn-primary nb-btn-sm cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
         >
           Guardar precios
         </button>

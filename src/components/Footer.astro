@@ -1,0 +1,137 @@
+---
+const year = new Date().getFullYear();
+---
+
+<footer class="relative overflow-hidden bg-[#141210] text-stone-300">
+  <div
+    class="h-px w-full bg-linear-to-r from-transparent via-amber-500/40 to-transparent"
+  >
+  </div>
+  <div
+    aria-hidden="true"
+    class="pointer-events-none absolute -bottom-32 left-1/2 h-64 w-2xl -translate-x-1/2 rounded-full bg-amber-500/10 blur-3xl"
+  >
+  </div>
+
+  <div class="relative z-10 mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+    <div class="grid gap-10 lg:grid-cols-[1.5fr_1fr_1fr]">
+      <div class="max-w-sm">
+        <a
+          href="/"
+          class="group inline-flex items-center gap-3 transition hover:opacity-90"
+          aria-label="NB Invitaciones — Inicio"
+        >
+          <span
+            class="grid h-11 w-11 place-items-center overflow-hidden rounded-full ring-2 ring-white/20 transition group-hover:ring-white/40"
+          >
+            <img
+              src="/logo-nb.jpg"
+              alt="Logo NB Invitaciones"
+              width="44"
+              height="44"
+              class="h-full w-full object-cover"
+            />
+          </span>
+          <span class="flex flex-col leading-none text-white">
+            <span class="text-sm font-bold tracking-[0.18em]">NB</span>
+            <span
+              class="mt-1 text-[8px] font-semibold uppercase tracking-[0.3em] text-stone-400"
+            >
+              Invitaciones
+            </span>
+          </span>
+        </a>
+        <p class="mt-5 text-sm leading-relaxed text-stone-400">
+          Invitaciones digitales con identidad: fotos, música, ubicación y
+          confirmación de invitados en un solo link.
+        </p>
+        <p
+          class="mt-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-100/90"
+        >
+          <span class="nb-pulse-dot h-1.5 w-1.5 rounded-full bg-amber-300"></span>
+          Hecho para celebraciones memorables
+        </p>
+      </div>
+
+      <div>
+        <p class="nb-mono text-[10px] font-semibold uppercase tracking-[0.24em] text-stone-500">
+          Explorar
+        </p>
+        <ul class="mt-4 space-y-2.5 text-sm">
+          <li>
+            <a
+              href="/ejemplos"
+              class="inline-flex items-center gap-2 text-stone-300 transition hover:text-white"
+            >
+              <span class="h-1 w-1 rounded-full bg-amber-400/70"></span>
+              Demos reales
+            </a>
+          </li>
+          <li>
+            <a
+              href="/crear"
+              class="inline-flex items-center gap-2 text-stone-300 transition hover:text-white"
+            >
+              <span class="h-1 w-1 rounded-full bg-amber-400/70"></span>
+              Crear mi invitación
+            </a>
+          </li>
+          <li>
+            <a
+              href="/mis-invitaciones"
+              class="inline-flex items-center gap-2 text-stone-300 transition hover:text-white"
+            >
+              <span class="h-1 w-1 rounded-full bg-amber-400/70"></span>
+              Mis invitaciones
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <div>
+        <p class="nb-mono text-[10px] font-semibold uppercase tracking-[0.24em] text-stone-500">
+          Salones y productoras
+        </p>
+        <ul class="mt-4 space-y-2.5 text-sm">
+          <li>
+            <a
+              href="/#precios"
+              class="inline-flex items-center gap-2 text-stone-300 transition hover:text-white"
+            >
+              <span class="h-1 w-1 rounded-full bg-amber-400/70"></span>
+              Packs y precios
+            </a>
+          </li>
+          <li>
+            <a
+              href="/registro"
+              class="inline-flex items-center gap-2 text-stone-300 transition hover:text-white"
+            >
+              <span class="h-1 w-1 rounded-full bg-amber-400/70"></span>
+              Crear cuenta
+            </a>
+          </li>
+          <li>
+            <a
+              href="/login"
+              class="inline-flex items-center gap-2 text-stone-300 transition hover:text-white"
+            >
+              <span class="h-1 w-1 rounded-full bg-amber-400/70"></span>
+              Ingresar
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div
+      class="mt-12 flex flex-col gap-3 border-t border-white/10 pt-6 text-[11px] text-stone-500 sm:flex-row sm:items-center sm:justify-between"
+    >
+      <p>© {year} NB Invitaciones. Todos los derechos reservados.</p>
+      <p class="flex items-center gap-2">
+        <span class="h-1 w-1 rounded-full bg-amber-400/80"></span>
+        Diseñado para celebrar lo que importa.
+      </p>
+    </div>
+  </div>
+</footer>

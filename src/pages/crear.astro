@@ -5,6 +5,7 @@ import EventWizard from '../components/wizard/EventWizard';
 const { supabase, user, isAnonymous } = Astro.locals;
 const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
 const draftParam = Astro.url.searchParams.get('draft')?.trim() || '';
+const legacy = Astro.url.searchParams.get('legacy') === '1';
 
 let initialDraft = null;
 let loadDraftError = null;
@@ -12,13 +13,16 @@ let loadDraftError = null;
 if (draftParam && user) {
   const { data: found, error } = await supabase
     .from('invitations')
-    .select('id, slug, status, event_type, event_type_other, wizard_step, data, style')
+    .select(
+      'id, slug, status, event_type, event_type_other, wizard_step, data, style'
+    )
     .eq('id', draftParam)
     .eq('owner_id', user.id)
     .maybeSingle();
 
   if (error || !found) {
-    loadDraftError = 'No se encontró la invitación solicitada o no pertenece a tu sesión.';
+    loadDraftError =
+      'No se encontró la invitación solicitada o no pertenece a tu sesión.';
   } else {
     initialDraft = found;
   }
@@ -27,58 +31,70 @@ if (draftParam && user) {
 
 <BaseLayout title="Crear invitación — NB Invitaciones">
   <section
-    class="relative overflow-hidden"
+    class={legacy ? 'relative overflow-hidden' : ''}
     style="font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;"
   >
-    <div
-      aria-hidden="true"
-      class="pointer-events-none absolute -top-24 left-1/2 -z-10 h-72 w-96 -translate-x-1/2 rounded-full bg-amber-100/50 blur-3xl"
-    >
-    </div>
+    {legacy && (
+      <div
+        aria-hidden="true"
+        class="pointer-events-none absolute -top-24 left-1/2 -z-10 h-72 w-96 -translate-x-1/2 rounded-full bg-amber-100/50 blur-3xl"
+      ></div>
+    )}
 
-    <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
-      <header class="mb-8 border-b border-stone-200/80 pb-7">
-        <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <div class="flex items-center gap-3 text-xs font-semibold uppercase tracking-wider text-stone-500">
-              <span class="h-px w-8 bg-stone-300"></span>
-              {initialDraft ? 'Editando invitación guardada' : 'Asistente de creación'}
+    <div class={legacy ? 'mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14' : ''}>
+      {legacy && (
+        <header class="mb-8 border-b border-stone-200/80 pb-7">
+          <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <div class="flex items-center gap-3 text-xs font-semibold uppercase tracking-wider text-stone-500">
+                <span class="h-px w-8 bg-stone-300"></span>
+                {initialDraft
+                  ? 'Editando invitación guardada'
+                  : 'Asistente de creación'}
+              </div>
+
+              <h1
+                style="font-family: 'Cormorant Garamond', Georgia, serif;"
+                class="mt-3 text-4xl font-semibold italic leading-tight tracking-tight text-stone-900 sm:text-5xl"
+              >
+                {initialDraft
+                  ? 'Editá tu invitación'
+                  : 'Armá tu invitación digital'}
+              </h1>
+
+              <p class="mt-3 max-w-xl text-sm leading-relaxed text-stone-600">
+                Recorré los nueve pasos, probá el resultado en vivo y guardá tu
+                borrador cuando quieras.
+              </p>
             </div>
 
-            <h1
-              style="font-family: 'Cormorant Garamond', Georgia, serif;"
-              class="mt-3 text-4xl font-semibold italic leading-tight tracking-tight text-stone-900 sm:text-5xl"
-            >
-              {initialDraft ? 'Editá tu invitación' : 'Armá tu invitación digital'}
-            </h1>
-
-            <p class="mt-3 max-w-xl text-sm leading-relaxed text-stone-600">
-              Recorré los nueve pasos, probá el resultado en vivo y guardá tu borrador cuando quieras.
-            </p>
+            <div class="shrink-0">
+              {user && !isAnonymous ? (
+                <span class="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-semibold text-emerald-800">
+                  <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                  Sesión guardada: {user.email}
+                </span>
+              ) : (
+                <span class="inline-flex items-center gap-2 rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-stone-600">
+                  <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
+                  Modo invitado · Sin registro previo
+                </span>
+              )}
+            </div>
           </div>
-
-          <div class="shrink-0">
-            {user && !isAnonymous ? (
-              <span class="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-semibold text-emerald-800">
-                <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-                Sesión guardada: {user.email}
-              </span>
-            ) : (
-              <span class="inline-flex items-center gap-2 rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-stone-600">
-                <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
-                Modo invitado · Sin registro previo
-              </span>
-            )}
-          </div>
-        </div>
-      </header>
+        </header>
+      )}
 
       {loadDraftError && (
         <div
-          role="alert"
-          class="mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium leading-relaxed text-amber-900"
+          class={legacy ? 'mb-6' : 'mx-auto max-w-[1600px] px-4 pt-4 sm:px-6'}
         >
-          {loadDraftError} Se abrió un borrador nuevo.
+          <div
+            role="alert"
+            class="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium leading-relaxed text-amber-900"
+          >
+            {loadDraftError} Se abrió un borrador nuevo.
+          </div>
         </div>
       )}
 
@@ -88,6 +104,7 @@ if (draftParam && user) {
         isAnonymous={isAnonymous}
         turnstileSiteKey={turnstileSiteKey}
         initialDraft={initialDraft}
+        legacy={legacy}
       />
     </div>
   </section>

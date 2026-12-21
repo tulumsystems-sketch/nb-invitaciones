@@ -330,86 +330,57 @@ if (!accessible || guestPass) {
   </Fragment>
 
   {!accessible || !content ? (
-    <section class="relative isolate mx-auto flex min-h-[calc(100vh-5.5rem)] w-full max-w-5xl items-center px-4 py-10 sm:px-6 sm:py-16">
+    <section class="relative isolate mx-auto flex min-h-[calc(100vh-7rem)] w-full max-w-5xl items-center overflow-hidden px-4 py-10 sm:px-6 sm:py-16">
       <div
         aria-hidden="true"
-        class="pointer-events-none absolute left-1/2 top-12 -z-10 h-72 w-72 -translate-x-1/2 rounded-full bg-amber-200/35 blur-3xl sm:h-96 sm:w-96"
+        class="pointer-events-none absolute left-1/2 top-10 -z-10 h-72 w-72 -translate-x-1/2 rounded-full bg-amber-200/45 blur-3xl sm:h-96 sm:w-96"
       ></div>
       <div
         aria-hidden="true"
-        class="pointer-events-none absolute -right-12 bottom-0 -z-10 h-56 w-56 rounded-full bg-stone-300/30 blur-3xl"
+        class="pointer-events-none absolute -right-12 bottom-0 -z-10 h-56 w-56 rounded-full bg-stone-300/35 blur-3xl"
       ></div>
 
-      <div class="animate-nb-fade-up relative w-full overflow-hidden rounded-[2rem] border border-stone-200/90 bg-[#fbfaf6] shadow-[0_30px_80px_-55px_rgba(28,25,23,0.55)] sm:rounded-[2.5rem]">
-        <div
-          aria-hidden="true"
-          class="pointer-events-none absolute inset-3 rounded-[1.55rem] border border-stone-300/70 sm:inset-4 sm:rounded-[2rem]"
-        ></div>
-
-        <div class="relative px-6 py-9 sm:px-12 sm:py-12">
-          <div class="flex items-center justify-between gap-4">
-            <div class="flex items-center gap-3">
-              <span
-                style="font-family: 'Cormorant Garamond', Georgia, serif;"
-                class="flex h-11 w-11 items-center justify-center rounded-full border border-stone-300 bg-white text-lg font-semibold italic text-stone-900 shadow-2xs"
-              >
-                NB
-              </span>
-              <div>
-                <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-800">
-                  NB Invitaciones
-                </p>
-                <p class="mt-1 text-[9px] uppercase tracking-[0.18em] text-stone-400">
-                  Invitación digital
-                </p>
-              </div>
-            </div>
-            <span class="hidden rounded-full border border-stone-300 bg-white/80 px-3 py-1 text-[9px] font-bold uppercase tracking-[0.16em] text-stone-500 sm:inline-flex">
+      <div class="animate-nb-fade-up nb-grain relative grid w-full overflow-hidden rounded-[2rem] border border-stone-900/10 bg-[#fbf9f4] shadow-[0_40px_100px_-60px_rgba(28,25,23,0.65)] lg:grid-cols-[1.12fr_0.88fr]">
+        <div class="relative z-10 px-6 py-10 sm:px-12 sm:py-14">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <p class="nb-eyebrow text-amber-800/90">
+              {unavailableEyebrow}
+            </p>
+            <span class="nb-mono inline-flex items-center gap-1.5 rounded-full border border-stone-900/10 bg-white/70 px-3 py-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-stone-500">
+              <span class="nb-pulse-dot h-1.5 w-1.5 rounded-full bg-amber-600"></span>
               {unavailableTag}
             </span>
           </div>
 
-          <div class="mx-auto mt-12 max-w-xl text-center sm:mt-16">
-            <p class="text-[10px] font-semibold uppercase tracking-[0.26em] text-amber-700">
-              {unavailableEyebrow}
-            </p>
-            <h1
-              style="font-family: 'Cormorant Garamond', Georgia, serif;"
-              class="mt-4 text-balance text-[2.7rem] font-semibold italic leading-[0.98] tracking-tight text-stone-900 sm:text-6xl"
-            >
-              {unavailableTitle}
-            </h1>
+          <h1 class="nb-serif mt-7 max-w-[16ch] text-balance text-[2.8rem] font-semibold italic leading-[0.95] tracking-[-0.02em] text-stone-900 sm:text-[4.1rem]">
+            {unavailableTitle}
+          </h1>
 
-            <div
-              aria-hidden="true"
-              class="mx-auto mt-6 flex w-40 items-center gap-3 text-amber-800/70"
-            >
-              <span class="h-px flex-1 bg-current opacity-40"></span>
-              <span class="text-[10px]">✦</span>
-              <span class="h-px flex-1 bg-current opacity-40"></span>
-            </div>
+          <div
+            aria-hidden="true"
+            class="mt-7 flex w-44 items-center gap-3 text-amber-800/70"
+          >
+            <span class="h-px flex-1 bg-current opacity-40"></span>
+            <span class="text-[10px]">✦</span>
+            <span class="h-px flex-1 bg-current opacity-40"></span>
+          </div>
 
-            <p class="mx-auto mt-5 max-w-md text-sm leading-relaxed text-stone-600 sm:text-[0.95rem]">
-              {unavailableMessage}
-            </p>
+          <p class="mt-6 max-w-md text-sm leading-relaxed text-stone-600 sm:text-[0.97rem]">
+            {unavailableMessage}
+          </p>
 
-            <div class="mt-8 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
-              <a
-                href={primaryHref}
-                class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-stone-900 px-5 py-3 text-xs font-semibold text-white shadow-sm transition hover:bg-stone-800 sm:w-auto"
-              >
-                {primaryLabel}
-                <span aria-hidden="true">→</span>
-              </a>
-              <a
-                href={secondaryHref}
-                class="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-stone-300 bg-white/70 px-5 py-3 text-xs font-semibold text-stone-700 transition hover:border-stone-400 hover:text-stone-900 sm:w-auto"
-              >
-                {secondaryLabel}
-              </a>
-            </div>
+          <div class="mt-9 flex flex-col items-stretch gap-2.5 sm:flex-row sm:items-center">
+            <a href={primaryHref} class="nb-btn nb-btn-primary">
+              {primaryLabel}
+              <span class="nb-btn-arrow" aria-hidden="true">→</span>
+            </a>
+            <a href={secondaryHref} class="nb-btn nb-btn-outline">
+              {secondaryLabel}
+            </a>
+          </div>
 
-            <p class="mx-auto mt-8 max-w-sm text-[11px] leading-relaxed text-stone-400">
+          <div class="mt-10 border-t border-stone-900/10 pt-5">
+            <p class="max-w-sm text-[11px] leading-relaxed text-stone-500">
               {unavailableKind === 'draft'
                 ? 'Si sos el anfitrión, ingresá a tu panel para publicar la invitación y compartir el enlace.'
                 : unavailableKind === 'error'
@@ -417,12 +388,51 @@ if (!accessible || guestPass) {
                   : 'Si creés que es un error, pedile a los anfitriones que te compartan un enlace actualizado.'}
             </p>
           </div>
-
-          <div class="mt-12 flex flex-col items-center justify-between gap-2 border-t border-stone-200/80 pt-5 text-[9px] font-semibold uppercase tracking-[0.18em] text-stone-400 sm:flex-row">
-            <span>Invitaciones que se recuerdan</span>
-            <span class="hidden sm:inline">{unavailableTag}</span>
-          </div>
         </div>
+
+        <aside class="relative isolate z-10 flex min-h-[13rem] flex-col justify-between gap-8 overflow-hidden bg-[#141210] px-6 py-8 text-white sm:px-10 sm:py-10 lg:py-14">
+          <div
+            aria-hidden="true"
+            class="pointer-events-none absolute -right-16 -top-16 -z-10 h-64 w-64 rounded-full bg-amber-400/15 blur-3xl"
+          ></div>
+          <div
+            aria-hidden="true"
+            class="pointer-events-none absolute -bottom-20 -left-10 -z-10 h-56 w-56 rounded-full bg-stone-400/10 blur-3xl"
+          ></div>
+          <span
+            aria-hidden="true"
+            class="nb-serif pointer-events-none absolute -right-2 bottom-6 select-none text-[11rem] font-semibold italic leading-none text-white/[0.04] sm:text-[13rem]"
+          >
+            NB
+          </span>
+
+          <div class="relative">
+            <p class="nb-mono flex items-center gap-2 text-[9px] font-semibold uppercase tracking-[0.24em] text-amber-200/80">
+              <span class="h-1 w-1 rounded-full bg-amber-300"></span>
+              NB Invitaciones
+            </p>
+            <p class="nb-serif mt-6 max-w-[14ch] text-3xl font-semibold italic leading-[1.05] text-stone-50 sm:text-4xl">
+              Cada encuentro merece su propia invitación.
+            </p>
+            <p class="mt-4 max-w-xs text-xs leading-relaxed text-stone-400">
+              Diseños editoriales, confirmación en línea y pases digitales para
+              celebrar sin preocuparte por los detalles.
+            </p>
+          </div>
+
+          <div class="relative flex items-center justify-between gap-4 border-t border-white/10 pt-5">
+            <span class="nb-mono text-[8px] font-medium uppercase tracking-[0.24em] text-stone-500">
+              Invitaciones que se recuerdan
+            </span>
+            <a
+              href="/ejemplos"
+              class="nb-mono inline-flex items-center gap-2 text-[9px] font-semibold uppercase tracking-[0.18em] text-stone-200 transition hover:text-white"
+            >
+              Ver demos
+              <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </aside>
       </div>
     </section>
   ) : (

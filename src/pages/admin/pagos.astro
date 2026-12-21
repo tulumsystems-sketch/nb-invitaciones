@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import AdminHeader from '../../components/admin/AdminHeader.astro';
 import { getSupabaseAdmin } from '../../lib/supabase-admin';
 import {
   formatEventDate,
@@ -170,76 +171,49 @@ function formatAmount(amount: number): string {
 ---
 
 <BaseLayout title="Pagos pendientes — NB Invitaciones">
-  <section class="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-    <div class="animate-nb-fade-up flex flex-col justify-between gap-4 rounded-3xl border border-stone-200/90 bg-white p-6 shadow-2xs sm:flex-row sm:items-center sm:p-7">
-      <div>
-        <span class="inline-block rounded-full bg-amber-100 px-3 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-amber-900">
-          Panel admin
-        </span>
-        <h1 class="mt-2 text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl">
-          Pagos pendientes
-        </h1>
-        <p class="mt-1 text-xs text-stone-500">
-          Revisá los comprobantes y aprobá o rechazá cada solicitud.
-        </p>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2">
-        <a
-          href="/admin/codigos"
-          class="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-xs font-semibold text-stone-900 transition hover:bg-stone-50"
-        >
-          Códigos de acceso
-        </a>
-        <a
-          href="/admin/precios"
-          class="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-xs font-semibold text-stone-900 transition hover:bg-stone-50"
-        >
-          Precios
-        </a>
-        <a
-          href="/mis-invitaciones"
-          class="rounded-xl border bg-stone-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-stone-800"
-        >
-          Ir a mis invitaciones
-        </a>
-      </div>
-    </div>
+  <section class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+    <AdminHeader
+      title="Pagos pendientes"
+      subtitle="Revisá los comprobantes y aprobá o rechazá cada solicitud."
+      active="pagos"
+    />
 
     {loadError && (
-      <div class="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-xs font-medium text-red-700">
+      <div class="mt-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-xs font-medium text-red-700">
         {loadError}
       </div>
     )}
 
     {!loadError && pendingItems.length === 0 ? (
-      <div class="animate-nb-fade-up mt-6 rounded-3xl border border-stone-200 bg-white p-10 text-center shadow-2xs">
-        <p class="text-sm font-semibold text-stone-800">
-          No hay comprobantes pendientes de revisión.
+      <div class="nb-grain animate-nb-fade-up relative mt-5 overflow-hidden rounded-[1.75rem] border border-stone-900/10 bg-[#fbf9f4] p-10 text-center shadow-[0_24px_60px_-44px_rgba(28,25,23,0.35)]">
+        <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-amber-700/20 bg-amber-100/60 text-lg text-amber-800">✓</span>
+        <p class="nb-serif mt-4 text-2xl font-semibold italic text-stone-900">
+          Todo al día
         </p>
-        <p class="mt-1 text-xs text-stone-500">
-          Cuando un usuario envíe un comprobante, aparecerá en este panel.
+        <p class="mx-auto mt-2 max-w-sm text-xs leading-relaxed text-stone-500">
+          No hay comprobantes pendientes de revisión. Cuando un usuario envíe un comprobante, aparecerá en este panel.
         </p>
       </div>
     ) : (
-      <div class="animate-nb-fade-up mt-6 grid gap-4 lg:grid-cols-2">
+      <div class="animate-nb-fade-up mt-5 grid gap-4 lg:grid-cols-2">
         {pendingItems.map((item) => (
           <article
             data-admin-order={item.order.id}
-            class="flex flex-col justify-between rounded-3xl border border-stone-200/90 bg-white p-5 shadow-2xs"
+            class="nb-grain relative flex flex-col justify-between overflow-hidden rounded-[1.75rem] border border-stone-900/10 bg-[#fbf9f4] p-5 shadow-[0_24px_60px_-44px_rgba(28,25,23,0.35)]"
           >
             <div>
               <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
-                  <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900">
+                  <span class="nb-mono inline-flex items-center gap-1.5 rounded-full border border-amber-700/20 bg-amber-100/70 px-2.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-amber-900">
+                    <span class="nb-pulse-dot h-1.5 w-1.5 rounded-full bg-amber-600"></span>
                     Pendiente
                   </span>
-                  <h2 class="mt-2.5 truncate text-lg font-bold tracking-tight text-stone-900">
+                  <h2 class="nb-serif mt-2.5 truncate text-2xl font-semibold italic leading-tight text-stone-900">
                     {item.title}
                   </h2>
-                  <p class="mt-0.5 text-xs font-medium text-stone-500">{item.eventLabel}</p>
+                  <p class="mt-1 text-[11px] font-medium uppercase tracking-[0.14em] text-stone-400">{item.eventLabel}</p>
                 </div>
-                <p class="shrink-0 rounded-lg bg-stone-100 px-2.5 py-1 text-xs font-semibold text-stone-800">
+                <p class="shrink-0 rounded-full border border-stone-900/10 bg-white px-3 py-1 text-xs font-bold text-stone-900">
                   {formatAmount(item.order.amount)}
                 </p>
               </div>
@@ -271,14 +245,14 @@ function formatAmount(amount: number): string {
                 </div>
               </dl>
 
-              <div class="mt-4 overflow-hidden rounded-2xl border border-stone-200 bg-stone-50">
+              <div class="mt-4 overflow-hidden rounded-2xl border border-stone-900/10 bg-stone-100/70">
                 {item.proofUrl ? (
                   item.proofIsPdf ? (
                     <a
                       href={item.proofUrl}
                       target="_blank"
                       rel="noreferrer"
-                      class="flex items-center justify-between gap-3 px-4 py-4 text-xs font-semibold text-stone-900 transition hover:bg-stone-100"
+                      class="flex items-center justify-between gap-3 px-4 py-4 text-xs font-semibold text-stone-900 transition hover:bg-white"
                     >
                       Abrir comprobante PDF
                       <span aria-hidden="true">→</span>
@@ -302,25 +276,25 @@ function formatAmount(amount: number): string {
                   href={`/i/${item.invitation.slug}`}
                   target="_blank"
                   rel="noreferrer"
-                  class="mt-3 inline-flex text-xs font-semibold text-stone-600 underline underline-offset-4 hover:text-stone-900"
+                  class="mt-3 inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-amber-800 underline underline-offset-4 hover:text-stone-900"
                 >
                   Ver invitación
                 </a>
               )}
             </div>
 
-            <div class="mt-5 flex items-center justify-end gap-2 border-t border-stone-100 pt-4">
+            <div class="mt-5 flex items-center justify-end gap-2 border-t border-stone-900/10 pt-4">
               <button
                 type="button"
                 data-admin-action="reject"
-                class="cursor-pointer rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
+                class="cursor-pointer rounded-full border border-red-200 bg-red-50 px-4 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Rechazar
               </button>
               <button
                 type="button"
                 data-admin-action="approve"
-                class="cursor-pointer rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
+                class="cursor-pointer rounded-full bg-stone-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Aprobar pago
               </button>

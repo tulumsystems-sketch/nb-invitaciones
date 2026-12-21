@@ -253,216 +253,247 @@ function formatDateTime(raw: string): string {
 <BaseLayout
   title={invitation ? `Pago — ${invitationTitle}` : 'Pago — NB Invitaciones'}
 >
-  <section class="mx-auto max-w-4xl px-4 py-10 sm:px-6">
-    <a
-      href="/mis-invitaciones"
-      class="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-500 transition hover:text-stone-900"
-    >
-      Volver a mis invitaciones
-    </a>
+  <div class="nb-wiz-shell min-h-[calc(100vh-4rem)]">
+    <section class="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
+      <a
+        href="/mis-invitaciones"
+        class="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-stone-500 transition hover:text-stone-900"
+      >
+        ← Volver a mis invitaciones
+      </a>
 
-    {!invitation ? (
-      <div class="animate-nb-fade-up mt-5 rounded-3xl border border-stone-200 bg-white p-10 text-center shadow-2xs">
-        <p class="text-sm font-semibold text-stone-800">
-          {loadError || 'No encontramos esa invitación.'}
-        </p>
-        <p class="mt-1 text-xs text-stone-500">
-          Verificá el enlace o volvé al listado de tus invitaciones.
-        </p>
-        <a
-          href="/mis-invitaciones"
-          class="mt-5 inline-block rounded-xl bg-stone-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-stone-800"
-        >
-          Ir a mis invitaciones
-        </a>
-      </div>
-    ) : (
-      <>
-        <header class="animate-nb-fade-up mt-5 flex flex-col justify-between gap-4 rounded-3xl border border-stone-200/90 bg-white p-6 shadow-2xs sm:flex-row sm:items-center sm:p-7">
-          <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${badgeClass}`}>
-                {badgeLabel}
-              </span>
-              <span class="rounded-md bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-600">
-                {eventLabel}
-              </span>
-            </div>
+      {!invitation ? (
+        <div class="nb-wiz-card animate-nb-fade-up mt-5 p-10 text-center">
+          <p class="text-sm font-semibold text-stone-800">
+            {loadError || 'No encontramos esa invitación.'}
+          </p>
+          <p class="mt-1 text-xs text-stone-500">
+            Verificá el enlace o volvé al listado de tus invitaciones.
+          </p>
+          <a
+            href="/mis-invitaciones"
+            class="nb-wiz-btn nb-wiz-btn-primary mt-5 inline-block px-5 py-2.5 text-xs"
+          >
+            Ir a mis invitaciones
+          </a>
+        </div>
+      ) : (
+        <>
+          <header class="animate-nb-fade-up relative mt-5 overflow-hidden rounded-[2rem] border border-[#e8dfd0] bg-[#fbf8f2] p-6 shadow-[0_30px_70px_-52px_rgba(28,25,23,0.5)] sm:p-8">
+            <div
+              aria-hidden="true"
+              class="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-[#d8b892]/30 blur-3xl"
+            />
+            <div class="relative flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class={`rounded-full px-2.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.1em] ${badgeClass}`}>
+                    {badgeLabel}
+                  </span>
+                  <span class="font-mono text-[9px] font-medium uppercase tracking-[0.14em] text-stone-500">
+                    {eventLabel}
+                  </span>
+                </div>
 
-            <h1 class="mt-2 text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl">
-              Pago de publicación
-            </h1>
-            <p class="mt-1 truncate text-sm font-medium text-stone-700">{invitationTitle}</p>
-            {formattedEventDate && (
-              <p class="mt-1 text-xs text-stone-500">{formattedEventDate}</p>
-            )}
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2">
-            <a
-              href={`/mis-invitaciones/${invitation.id}/preview`}
-              class="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-xs font-semibold text-stone-900 transition hover:bg-stone-50"
-            >
-              Vista previa
-            </a>
-            {isPublished && (
-              <a
-                href={`/i/${invitation.slug}`}
-                target="_blank"
-                rel="noreferrer"
-                class="rounded-xl border bg-stone-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-stone-800"
-              >
-                Abrir invitación
-              </a>
-            )}
-          </div>
-        </header>
-
-        {paymentError && (
-          <div class="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-xs font-medium text-red-700">
-            {paymentError}
-          </div>
-        )}
-
-        <div class="mt-5 grid gap-4 lg:grid-cols-[1.15fr_0.85fr]">
-          <section class="animate-nb-fade-up rounded-3xl border border-stone-200/90 bg-white p-6 shadow-2xs">
-            <div class="flex items-start justify-between gap-3">
-              <div>
-                <h2 class="text-lg font-bold tracking-tight text-stone-900">Estado del pago</h2>
-                <p class="mt-1 text-sm leading-relaxed text-stone-600">{paymentDescription}</p>
-              </div>
-              <span class="h-2.5 w-2.5 shrink-0 rounded-full" aria-hidden="true"></span>
-            </div>
-
-            {effectiveOrder && (
-              <div class="mt-4 rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-xs text-stone-600">
-                <p>
-                  Enviado el {formatDateTime(effectiveOrder.created_at)}
-                  {effectiveOrder.method === 'code' ? ' con código' : ' por transferencia'}.
+                <h1
+                  style="font-family: 'Cormorant Garamond', Georgia, serif;"
+                  class="mt-3 text-[2.4rem] font-semibold italic leading-[1] tracking-tight text-stone-900 sm:text-[3rem]"
+                >
+                  Pago de publicación
+                </h1>
+                <p class="mt-1.5 truncate text-sm font-medium text-stone-700">
+                  {invitationTitle}
                 </p>
-                {proofUrl && (
+                {formattedEventDate && (
+                  <p class="mt-1 text-xs text-stone-500">{formattedEventDate}</p>
+                )}
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <a
+                  href={`/mis-invitaciones/${invitation.id}/preview`}
+                  class="nb-wiz-btn nb-wiz-btn-secondary px-4 py-2.5 text-xs"
+                >
+                  Vista previa
+                </a>
+                {isPublished && (
                   <a
-                    href={proofUrl}
+                    href={`/i/${invitation.slug}`}
                     target="_blank"
                     rel="noreferrer"
-                    class="mt-2 inline-flex font-semibold text-stone-900 underline underline-offset-4"
+                    class="nb-wiz-btn nb-wiz-btn-primary px-4 py-2.5 text-xs"
                   >
-                    {proofIsPdf ? 'Abrir comprobante PDF' : 'Ver comprobante adjunto'}
+                    Abrir invitación
                   </a>
                 )}
               </div>
-            )}
+            </div>
+          </header>
 
-            {latestOrder?.status === 'pending' && (
-              <div class="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-900">
-                El comprobante está en revisión. Te avisaremos cuando esté aprobado.
-              </div>
-            )}
+          {paymentError && (
+            <div class="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-xs font-medium text-red-700">
+              {paymentError}
+            </div>
+          )}
 
-            {(hasApprovedPayment || hasValidCode) && !isPublished && (
-              <a
-                href="/mis-invitaciones"
-                class="mt-4 inline-flex rounded-xl bg-emerald-700 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-600"
+          <div class="mt-5 grid gap-4 lg:grid-cols-[1.15fr_0.85fr]">
+            <section class="animate-nb-fade-up nb-wiz-card p-6">
+              <span class="font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-[#8a6547]">
+                Transferencia
+              </span>
+              <h2
+                style="font-family: 'Cormorant Garamond', Georgia, serif;"
+                class="mt-1 text-[1.9rem] font-semibold italic leading-tight tracking-tight text-stone-900"
               >
-                Volver y publicar
-              </a>
-            )}
+                Estado del pago
+              </h2>
+              <p class="mt-2 text-sm leading-relaxed text-stone-600">
+                {paymentDescription}
+              </p>
 
-            {canSubmitProof && (
-              <form
-                id="payment-proof-form"
-                data-invitation-id={invitation.id}
-                class="mt-5 space-y-3 border-t border-stone-100 pt-5"
-              >
-                <div>
-                  <label
-                    for="payment-proof"
-                    class="block text-xs font-semibold uppercase tracking-wider text-stone-500"
-                  >
-                    Comprobante de pago
-                  </label>
-                  <input
-                    id="payment-proof"
-                    name="proof"
-                    type="file"
-                    required
-                    accept="image/jpeg,image/png,image/webp,application/pdf"
-                    class="mt-2 block w-full cursor-pointer rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs text-stone-600 file:mr-3 file:rounded-lg file:border-0 file:bg-stone-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-stone-800"
-                  />
-                  <p class="mt-1.5 text-[11px] text-stone-400">
-                    JPG, PNG, WEBP o PDF. Máximo 10 MB.
+              {effectiveOrder && (
+                <div class="mt-4 rounded-2xl border border-[#e8dfd0] bg-[#fbf8f2] px-4 py-3 text-xs text-stone-600">
+                  <p>
+                    Enviado el {formatDateTime(effectiveOrder.created_at)}
+                    {effectiveOrder.method === 'code'
+                      ? ' con código'
+                      : ' por transferencia'}.
                   </p>
+                  {proofUrl && (
+                    <a
+                      href={proofUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      class="mt-2 inline-flex font-semibold text-[#8a6547] underline decoration-[#b08968]/60 underline-offset-4 hover:text-stone-900"
+                    >
+                      {proofIsPdf
+                        ? 'Abrir comprobante PDF'
+                        : 'Ver comprobante adjunto'}
+                    </a>
+                  )}
                 </div>
+              )}
 
-                <button
-                  type="submit"
-                  class="w-full cursor-pointer rounded-xl bg-stone-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-60"
+              {latestOrder?.status === 'pending' && (
+                <div class="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-900">
+                  El comprobante está en revisión. Te avisaremos cuando esté
+                  aprobado.
+                </div>
+              )}
+
+              {(hasApprovedPayment || hasValidCode) && !isPublished && (
+                <a
+                  href="/mis-invitaciones"
+                  class="nb-wiz-btn mt-4 inline-flex bg-[#6b7c59] px-4 py-2.5 text-xs text-white hover:bg-[#5c6b4c]"
                 >
-                  Enviar comprobante a revisión
-                </button>
-                <p id="payment-proof-feedback" class="text-xs font-medium" role="status"></p>
-              </form>
-            )}
-          </section>
+                  Volver y publicar
+                </a>
+              )}
 
-          <aside class="animate-nb-fade-up rounded-3xl border border-stone-200/90 bg-white p-6 shadow-2xs">
-            <h2 class="text-lg font-bold tracking-tight text-stone-900">Datos para transferir</h2>
-            <p class="mt-1 text-sm font-semibold text-stone-800">{formattedAmount}</p>
-            <p class="mt-3 whitespace-pre-line rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-xs leading-relaxed text-stone-600">
-              {bankInfo || 'El administrador todavía no cargó los datos bancarios.'}
-            </p>
+              {canSubmitProof && (
+                <form
+                  id="payment-proof-form"
+                  data-invitation-id={invitation.id}
+                  class="mt-5 space-y-3 border-t border-[#efe6d8] pt-5"
+                >
+                  <div>
+                    <label
+                      for="payment-proof"
+                      class="nb-wiz-label"
+                    >
+                      Comprobante de pago
+                    </label>
+                    <input
+                      id="payment-proof"
+                      name="proof"
+                      type="file"
+                      required
+                      accept="image/jpeg,image/png,image/webp,application/pdf"
+                      class="mt-2 block w-full cursor-pointer rounded-xl border border-[#e4dacb] bg-[#fffdfa] px-3 py-2 text-xs text-stone-600 file:mr-3 file:rounded-full file:border-0 file:bg-stone-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-stone-800"
+                    />
+                    <p class="mt-1.5 text-[11px] text-stone-400">
+                      JPG, PNG, WEBP o PDF. Máximo 10 MB.
+                    </p>
+                  </div>
 
-            {!priceEnabled && !hasApprovedPayment && !hasValidCode && (
-              <div class="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium leading-relaxed text-amber-900">
-                La compra individual está desactivada. Si tenés un código de acceso, podés
-                aplicarlo abajo.
-              </div>
-            )}
-
-            {canApplyCode && (
-              <form
-                id="payment-code-form"
-                data-invitation-id={invitation.id}
-                class="mt-5 space-y-3 border-t border-stone-100 pt-5"
-              >
-                <div>
-                  <label
-                    for="payment-code"
-                    class="block text-xs font-semibold uppercase tracking-wider text-stone-500"
+                  <button
+                    type="submit"
+                    class="nb-wiz-btn nb-wiz-btn-primary w-full px-4 py-3 text-xs disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    ¿Tenés un código?
-                  </label>
-                  <input
-                    id="payment-code"
-                    name="code"
-                    type="text"
-                    required
-                    autocomplete="off"
-                    placeholder="Ingresá tu código"
-                    class="mt-2 w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm uppercase text-stone-900 placeholder:normal-case placeholder:text-stone-400 transition focus:border-stone-400 focus:outline-none focus:ring-4 focus:ring-stone-900/5"
-                  />
+                    Enviar comprobante a revisión
+                  </button>
+                  <p id="payment-proof-feedback" class="text-xs font-medium" role="status"></p>
+                </form>
+              )}
+            </section>
+
+            <aside class="animate-nb-fade-up nb-wiz-card p-6">
+              <span class="font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-[#8a6547]">
+                Importe
+              </span>
+              <h2
+                style="font-family: 'Cormorant Garamond', Georgia, serif;"
+                class="mt-1 text-[1.9rem] font-semibold italic leading-tight tracking-tight text-stone-900"
+              >
+                Datos para transferir
+              </h2>
+              <p class="mt-2 text-sm font-semibold text-stone-800">{formattedAmount}</p>
+              <p class="mt-3 whitespace-pre-line rounded-2xl border border-[#e8dfd0] bg-[#fbf8f2] px-4 py-3 text-xs leading-relaxed text-stone-600">
+                {bankInfo || 'El administrador todavía no cargó los datos bancarios.'}
+              </p>
+
+              {!priceEnabled && !hasApprovedPayment && !hasValidCode && (
+                <div class="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium leading-relaxed text-amber-900">
+                  La compra individual está desactivada. Si tenés un código de
+                  acceso, podés aplicarlo abajo.
                 </div>
+              )}
 
-                <button
-                  type="submit"
-                  class="w-full cursor-pointer rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-xs font-semibold text-stone-900 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-60"
+              {canApplyCode && (
+                <form
+                  id="payment-code-form"
+                  data-invitation-id={invitation.id}
+                  class="mt-5 space-y-3 border-t border-[#efe6d8] pt-5"
                 >
-                  Aplicar código
-                </button>
-                <p id="payment-code-feedback" class="text-xs font-medium" role="status"></p>
-              </form>
-            )}
+                  <div>
+                    <label
+                      for="payment-code"
+                      class="nb-wiz-label"
+                    >
+                      ¿Tenés un código?
+                    </label>
+                    <input
+                      id="payment-code"
+                      name="code"
+                      type="text"
+                      required
+                      autocomplete="off"
+                      placeholder="Ingresá tu código"
+                      class="nb-wiz-input mt-2 uppercase placeholder:normal-case"
+                    />
+                  </div>
 
-            {hasValidCode && (
-              <div class="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-800">
-                Código aplicado: <span class="font-mono">{codeRow?.code}</span>
-              </div>
-            )}
-          </aside>
-        </div>
-      </>
-    )}
-  </section>
+                  <button
+                    type="submit"
+                    class="nb-wiz-btn nb-wiz-btn-secondary w-full px-4 py-3 text-xs disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    Aplicar código
+                  </button>
+                  <p id="payment-code-feedback" class="text-xs font-medium" role="status"></p>
+                </form>
+              )}
+
+              {hasValidCode && (
+                <div class="mt-5 rounded-2xl border border-[#cdd6c4] bg-[#f4f7ef] px-4 py-3 text-xs font-medium text-[#3f5233]">
+                  Código aplicado: <span class="font-mono">{codeRow?.code}</span>
+                </div>
+              )}
+            </aside>
+          </div>
+        </>
+      )}
+    </section>
+  </div>
 
   <script>
     function setFeedback(

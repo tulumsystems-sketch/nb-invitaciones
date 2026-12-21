@@ -1,0 +1,66 @@
+---
+interface Props {
+  title: string;
+  subtitle: string;
+  active: 'pagos' | 'codigos' | 'precios';
+}
+
+const { title, subtitle, active } = Astro.props;
+
+const links = [
+  { key: 'pagos', label: 'Pagos pendientes', href: '/admin/pagos' },
+  { key: 'codigos', label: 'Códigos de acceso', href: '/admin/codigos' },
+  { key: 'precios', label: 'Precios', href: '/admin/precios' },
+] as const;
+---
+
+<header class="nb-grain animate-nb-fade-up relative overflow-hidden rounded-[2rem] border border-white/10 bg-[#141210] p-6 text-white shadow-[0_30px_70px_-45px_rgba(28,25,23,0.8)] sm:p-8">
+  <div
+    aria-hidden="true"
+    class="pointer-events-none absolute -right-16 -top-20 h-72 w-72 rounded-full bg-amber-400/15 blur-3xl"
+  ></div>
+  <div
+    aria-hidden="true"
+    class="pointer-events-none absolute -bottom-24 -left-10 h-56 w-56 rounded-full bg-stone-300/10 blur-3xl"
+  ></div>
+  <span
+    aria-hidden="true"
+    class="nb-serif pointer-events-none absolute -right-2 bottom-0 select-none text-[9rem] font-semibold italic leading-none text-white/[0.04]"
+  >
+    NB
+  </span>
+
+  <div class="relative flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+    <div class="min-w-0">
+      <p class="nb-mono inline-flex items-center gap-2 text-[9px] font-semibold uppercase tracking-[0.24em] text-amber-200/85">
+        <span class="nb-pulse-dot h-1.5 w-1.5 rounded-full bg-amber-300"></span>
+        Panel admin
+      </p>
+      <h1 class="nb-serif mt-3 text-balance text-4xl font-semibold italic leading-[0.98] tracking-[-0.02em] text-stone-50 sm:text-5xl">
+        {title}
+      </h1>
+      <p class="mt-3 max-w-xl text-xs leading-relaxed text-stone-400 sm:text-[13px]">
+        {subtitle}
+      </p>
+    </div>
+
+    <nav
+      aria-label="Secciones de administración"
+      class="flex shrink-0 flex-wrap items-center gap-2"
+    >
+      {links.map((link) => (
+        <a
+          href={link.href}
+          aria-current={active === link.key ? 'page' : undefined}
+          class={active === link.key ? 'nb-btn nb-btn-light nb-btn-sm' : 'nb-btn nb-btn-ghost-light nb-btn-sm'}
+        >
+          {link.label}
+        </a>
+      ))}
+      <a href="/mis-invitaciones" class="nb-btn nb-btn-gold nb-btn-sm">
+        Mis invitaciones
+        <span class="nb-btn-arrow" aria-hidden="true">→</span>
+      </a>
+    </nav>
+  </div>
+</header>

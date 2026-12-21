@@ -21,16 +21,10 @@ interface PreviewInvitationRow {
   published_at: string | null;
 }
 
-const { supabase, user, isAnonymous } = Astro.locals;
+const { supabase, user } = Astro.locals;
 
 if (!user) {
   return Astro.redirect('/login');
-}
-
-if (isAnonymous) {
-  return Astro.redirect(
-    '/login?error=' + encodeURIComponent('Creá o iniciá tu cuenta para ver la vista previa.')
-  );
 }
 
 const invitationId = Astro.params.id?.trim() || '';
@@ -82,78 +76,89 @@ const statusLabel = invitation ? statusLabels[invitation.status] || invitation.s
 ---
 
 <BaseLayout title={`Vista previa — ${title}`}>
-  <section class="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-    <div class="animate-nb-fade-up rounded-3xl border border-amber-200 bg-amber-50 p-6 shadow-2xs">
-      <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-        <div class="min-w-0">
-          <span class="inline-block rounded-full bg-amber-200/80 px-3 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-amber-950">
-            Vista previa privada
-          </span>
-          <h1 class="mt-2 text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl">
-            {title}
-          </h1>
-          <p class="mt-1 text-xs font-medium text-stone-600">
-            {eventLabel}
-            {statusLabel ? ` · ${statusLabel}` : ''}
-          </p>
-          {formattedEventDate && (
-            <p class="mt-1 text-xs text-stone-500">{formattedEventDate}</p>
-          )}
-          <p class="mt-3 max-w-2xl text-xs leading-relaxed text-amber-950">
-            Solo vos podés ver esta vista previa. Para que los invitados puedan abrirla y confirmar
-            asistencia, la invitación debe estar publicada con un pago aprobado o un código válido.
-          </p>
-        </div>
+  <div class="nb-wiz-shell min-h-[calc(100vh-4rem)]">
+    <section class="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
+      <div class="animate-nb-fade-up relative overflow-hidden rounded-[2rem] border border-[#e8dfd0] bg-[#1c1917] p-6 text-[#fbf8f2] shadow-[0_30px_70px_-50px_rgba(28,25,23,0.7)] sm:p-8">
+        <div
+          aria-hidden="true"
+          class="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-[#b08968]/30 blur-3xl"
+        />
+        <div class="relative flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
+          <div class="min-w-0">
+            <span class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[#e8d9c3]">
+              <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-[#d8b892]" />
+              Vista previa privada
+            </span>
+            <h1
+              style="font-family: 'Cormorant Garamond', Georgia, serif;"
+              class="mt-3 text-[2.3rem] font-semibold italic leading-[1] tracking-tight text-[#fbf8f2] sm:text-[2.9rem]"
+            >
+              {title}
+            </h1>
+            <p class="mt-2 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-stone-400">
+              {eventLabel}
+              {statusLabel ? ` · ${statusLabel}` : ''}
+            </p>
+            {formattedEventDate && (
+              <p class="mt-1 text-xs text-stone-400">{formattedEventDate}</p>
+            )}
+            <p class="mt-3 max-w-2xl text-xs leading-relaxed text-stone-400">
+              Solo vos podés ver esta vista previa. Para que los invitados puedan
+              abrirla y confirmar asistencia, la invitación debe estar publicada
+              con un pago aprobado o un código válido.
+            </p>
+          </div>
 
-        <div class="flex shrink-0 flex-wrap items-center gap-2">
+          <div class="flex shrink-0 flex-wrap items-center gap-2">
+            <a
+              href="/mis-invitaciones"
+              class="nb-wiz-btn border border-white/20 bg-white/5 px-4 py-2.5 text-xs text-[#fbf8f2] hover:border-white/40 hover:bg-white/10"
+            >
+              Volver
+            </a>
+            <a
+              href={`/mis-invitaciones/${invitationId}/pago`}
+              class="nb-wiz-btn border border-white/20 bg-white/5 px-4 py-2.5 text-xs text-[#fbf8f2] hover:border-white/40 hover:bg-white/10"
+            >
+              Ir a pago
+            </a>
+            {invitation && isPublished && (
+              <a
+                href={`/i/${invitation.slug}`}
+                target="_blank"
+                rel="noreferrer"
+                class="nb-wiz-btn bg-[#d8b892] px-4 py-2.5 text-xs text-stone-950 hover:bg-[#e5c9a6]"
+              >
+                Abrir pública
+              </a>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {invitation && content ? (
+        <InvitationView
+          content={content}
+          style={style}
+          slug={invitation.slug}
+          preview
+        />
+      ) : (
+        <div class="nb-wiz-card mt-6 p-10 text-center">
+          <p class="text-sm font-semibold text-stone-800">
+            {loadError || 'No encontramos esa invitación.'}
+          </p>
+          <p class="mt-1 text-xs text-stone-500">
+            Verificá el enlace o volvé al listado de tus invitaciones.
+          </p>
           <a
             href="/mis-invitaciones"
-            class="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-xs font-semibold text-stone-900 transition hover:bg-stone-50"
+            class="nb-wiz-btn nb-wiz-btn-primary mt-5 inline-block px-5 py-2.5 text-xs"
           >
-            Volver
+            Ir a mis invitaciones
           </a>
-          <a
-            href={`/mis-invitaciones/${invitationId}/pago`}
-            class="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-xs font-semibold text-stone-900 transition hover:bg-stone-50"
-          >
-            Ir a pago
-          </a>
-          {invitation && isPublished && (
-            <a
-              href={`/i/${invitation.slug}`}
-              target="_blank"
-              rel="noreferrer"
-              class="rounded-xl bg-stone-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-stone-800"
-            >
-              Abrir pública
-            </a>
-          )}
         </div>
-      </div>
-    </div>
-
-    {invitation && content ? (
-      <InvitationView
-        content={content}
-        style={style}
-        slug={invitation.slug}
-        preview
-      />
-    ) : (
-      <div class="mt-6 rounded-3xl border border-stone-200 bg-white p-10 text-center shadow-2xs">
-        <p class="text-sm font-semibold text-stone-800">
-          {loadError || 'No encontramos esa invitación.'}
-        </p>
-        <p class="mt-1 text-xs text-stone-500">
-          Verificá el enlace o volvé al listado de tus invitaciones.
-        </p>
-        <a
-          href="/mis-invitaciones"
-          class="mt-5 inline-block rounded-xl bg-stone-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-stone-800"
-        >
-          Ir a mis invitaciones
-        </a>
-      </div>
-    )}
-  </section>
+      )}
+    </section>
+  </div>
 </BaseLayout>

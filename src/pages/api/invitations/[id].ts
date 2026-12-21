@@ -127,15 +127,15 @@ export const PATCH: APIRoute = async ({ params, request, locals }) => {
     );
   }
 
-  if (body.status === 'published') {
-    const adminClient = getAdminClient();
-    if (!adminClient) {
-      return new Response(
-        JSON.stringify({ ok: false, error: 'No se pudo validar el pago de la invitación.' }),
-        { status: 500, headers: { 'Content-Type': 'application/json' } }
-      );
-    }
+  const adminClient = getAdminClient();
+  if (!adminClient) {
+    return new Response(
+      JSON.stringify({ ok: false, error: 'No se pudo actualizar la publicación.' }),
+      { status: 500, headers: { 'Content-Type': 'application/json' } }
+    );
+  }
 
+  if (body.status === 'published') {
     let canPublish = false;
 
     if (existing.code_id) {
@@ -178,7 +178,7 @@ export const PATCH: APIRoute = async ({ params, request, locals }) => {
       ? { status: 'published', published_at: existing.published_at || now, updated_at: now }
       : { status: 'draft', published_at: null, updated_at: now };
 
-  const { data: updated, error: updateErr } = await supabase
+  const { data: updated, error: updateErr } = await adminClient
     .from('invitations')
     .update(updatePayload)
     .eq('id', existing.id)
