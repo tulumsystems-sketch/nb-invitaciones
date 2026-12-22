@@ -74,7 +74,6 @@ interface WizardData {
 interface Props {
   initialHasSession: boolean;
   isAnonymous: boolean;
-  turnstileSiteKey?: string;
   initialDraft?: InitialDraftPayload | null;
   legacy?: boolean;
 }

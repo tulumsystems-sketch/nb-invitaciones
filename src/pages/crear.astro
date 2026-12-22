@@ -3,7 +3,6 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import EventWizard from '../components/wizard/EventWizard';
 
 const { supabase, user, isAnonymous } = Astro.locals;
-const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
 const draftParam = Astro.url.searchParams.get('draft')?.trim() || '';
 const legacy = Astro.url.searchParams.get('legacy') === '1';
 
@@ -106,7 +105,6 @@ if (draftParam && user) {
         client:load
         initialHasSession={Boolean(user)}
         isAnonymous={isAnonymous}
-        turnstileSiteKey={turnstileSiteKey}
         initialDraft={initialDraft}
         legacy={legacy}
       />

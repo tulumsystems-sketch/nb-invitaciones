@@ -21,8 +21,6 @@ declare global {
     readonly PUBLIC_SUPABASE_ANON_KEY: string;
     readonly SUPABASE_SERVICE_ROLE_KEY: string;
     readonly PUBLIC_SITE_URL: string;
-    readonly PUBLIC_TURNSTILE_SITE_KEY?: string;
-    readonly TURNSTILE_SECRET_KEY?: string;
     readonly GOOGLE_SERVICE_ACCOUNT_JSON?: string;
     readonly GOOGLE_SHEET_TEMPLATE_ID?: string;
   }

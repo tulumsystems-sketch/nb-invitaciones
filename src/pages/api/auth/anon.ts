@@ -1,7 +1,6 @@
 import type { APIRoute } from 'astro';
-import { verifyTurnstileToken } from '../../../lib/turnstile';
 
-export const POST: APIRoute = async ({ request, locals, clientAddress }) => {
+export const POST: APIRoute = async ({ locals }) => {
   const { supabase, user } = locals;
 
   // Si ya existe una sesión activa (anónima o registrada), devolvemos su estado actual
@@ -13,26 +12,6 @@ export const POST: APIRoute = async ({ request, locals, clientAddress }) => {
         isAnonymous: Boolean(user.is_anonymous),
       }),
       { status: 200, headers: { 'Content-Type': 'application/json' } }
-    );
-  }
-
-  let body: { turnstileToken?: string } = {};
-  try {
-    body = await request.json();
-  } catch {
-    // Si viene vacío en entorno sin Turnstile configurado, se maneja abajo
-  }
-
-  const ip =
-    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    clientAddress ||
-    null;
-
-  const validCaptcha = await verifyTurnstileToken(body.turnstileToken, ip);
-  if (!validCaptcha) {
-    return new Response(
-      JSON.stringify({ ok: false, error: 'Verificación anti-bot inválida.' }),
-      { status: 400, headers: { 'Content-Type': 'application/json' } }
     );
   }
 
