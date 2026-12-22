@@ -14,8 +14,8 @@
     "astro": "astro"
   },
   "dependencies": {
+    "@astrojs/netlify": "^8.3.0",
     "@astrojs/react": "^7.1.9",
-    "@astrojs/vercel": "^11.0.22",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.1",
     "@tailwindcss/vite": "^4.3.5",
