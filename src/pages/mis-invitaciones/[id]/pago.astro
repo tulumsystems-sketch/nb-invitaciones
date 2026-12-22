@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../../layouts/BaseLayout.astro';
+import HelpPanel from '../../../components/HelpPanel.astro';
 import { getSupabaseAdmin } from '../../../lib/supabase-admin';
 import {
   formatEventDate,
@@ -329,6 +330,29 @@ function formatDateTime(raw: string): string {
               </div>
             </div>
           </header>
+
+          <HelpPanel
+            eyebrow="Cómo publicar"
+            title="¿Cómo se paga y se publica?"
+            description="Crear, editar y previsualizar tu invitación es gratis. El pago se hace una sola vez y habilita el link público de tu invitación."
+            steps={[
+              {
+                title: 'Transferí o aplicá un código',
+                text: 'Usá los datos de transferencia del panel o cargá un código de acceso si tu salón o productora te lo dio.',
+              },
+              {
+                title: 'Enviá el comprobante',
+                text: 'Si pagaste por transferencia, adjuntá la imagen o PDF. Te avisamos cuando esté aprobado.',
+              },
+              {
+                title: 'Publicá tu link',
+                text: 'Con el pago aprobado, entrá a Mis invitaciones, abrí Opciones y tocá Publicar.',
+              },
+            ]}
+            linkHref="/ayuda#publicar"
+            linkLabel="Ver guía de publicación"
+            class="mt-5"
+          />
 
           {paymentError && (
             <div class="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-xs font-medium text-red-700">

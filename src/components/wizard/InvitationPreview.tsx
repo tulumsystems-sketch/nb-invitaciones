@@ -261,7 +261,7 @@ export default function InvitationPreview({
   };
 
   return (
-    <div className="nb-preview-shell sticky top-20 overflow-hidden rounded-[1.75rem] border border-[#e0d4c2] bg-[#fbf8f2] p-3.5 shadow-[0_28px_60px_-42px_rgba(28,25,23,0.5)] sm:p-4">
+    <div className="nb-preview-shell sticky top-20 flex max-h-[calc(100vh-10rem)] flex-col overflow-hidden rounded-[1.75rem] border border-[#e0d4c2] bg-[#fbf8f2] p-3.5 shadow-[0_28px_60px_-42px_rgba(28,25,23,0.5)] sm:p-4">
       <div className="mb-3 flex items-start justify-between gap-2 px-1">
         <div>
           <p className="flex items-center gap-2 font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-[#8a6547]">
@@ -311,9 +311,10 @@ export default function InvitationPreview({
         </button>
       )}
 
-      <div
-        key={`${style.template_key}-${style.font_preset}-${style.animation}`}
-        data-template={style.template_key}
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-[1.4rem]">
+        <div
+          key={`${style.template_key}-${style.font_preset}-${style.animation}`}
+          data-template={style.template_key}
         style={{
           ...themeVars,
           fontFamily,
@@ -896,6 +897,7 @@ export default function InvitationPreview({
             </div>
           </section>
         )}
+        </div>
       </div>
     </div>
   );

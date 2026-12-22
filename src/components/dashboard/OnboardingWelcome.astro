@@ -48,6 +48,10 @@ const tips = [
         class="absolute -bottom-24 -left-20 h-72 w-72 rounded-full bg-stone-300/35 blur-3xl"
       >
       </div>
+      <div
+        class="absolute -bottom-20 right-1/4 h-56 w-56 rounded-full bg-[#1d8bff]/15 blur-3xl"
+      >
+      </div>
     </div>
 
     <div
@@ -103,6 +107,14 @@ const tips = [
             Ver ejemplos en vivo
           </a>
         </div>
+
+        <a
+          href="/ayuda"
+          class="mt-4 inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#0b5fb8] underline decoration-[#1d8bff]/40 underline-offset-4 transition hover:text-[#084a8f]"
+        >
+          ¿Cómo funciona? Ver guía rápida
+          <span aria-hidden="true">→</span>
+        </a>
 
         <p
           class="mt-5 flex items-start gap-2 text-[11px] font-medium text-stone-500"
@@ -212,7 +224,7 @@ const tips = [
   <section aria-labelledby="onboarding-steps-title">
     <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <p class="nb-eyebrow text-amber-700">Así de simple</p>
+        <p class="nb-eyebrow text-[#0b5fb8]">Así de simple</p>
         <h3
           id="onboarding-steps-title"
           class="nb-serif mt-2 text-3xl font-semibold italic tracking-tight text-stone-900 sm:text-4xl"
@@ -228,7 +240,7 @@ const tips = [
     <ol class="relative mt-6 grid gap-4 md:grid-cols-3">
       <div
         aria-hidden="true"
-        class="pointer-events-none absolute inset-x-8 top-14 hidden h-px bg-linear-to-r from-transparent via-amber-500/25 to-transparent md:block"
+        class="pointer-events-none absolute inset-x-8 top-14 hidden h-px bg-linear-to-r from-transparent via-[#1d8bff]/30 to-transparent md:block"
       >
       </div>
       {steps.map((step, index) => (
@@ -238,12 +250,14 @@ const tips = [
         >
           <div class="flex items-start justify-between">
             <span
-              class="nb-serif text-4xl font-semibold italic leading-none text-amber-700/80"
+              class={`nb-serif text-4xl font-semibold italic leading-none ${
+                index === 1 ? 'text-[#0b5fb8]' : 'text-amber-700/80'
+              }`}
             >
               0{index + 1}
             </span>
             <span
-              class="flex h-10 w-10 items-center justify-center rounded-full border border-amber-200/80 bg-[#fbf9f4] text-amber-700"
+              class="flex h-10 w-10 items-center justify-center rounded-full border border-[#1d8bff]/25 bg-[#f3f9ff] text-[#0b5fb8]"
             >
               {step.icon === 'pen' && (
                 <svg
@@ -342,13 +356,18 @@ const tips = [
   >
     <div
       aria-hidden="true"
-      class="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-amber-200/35 blur-3xl"
+      class="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-[#1d8bff]/15 blur-3xl"
+    >
+    </div>
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute -bottom-20 -left-16 h-48 w-48 rounded-full bg-amber-200/30 blur-3xl"
     >
     </div>
 
     <div class="relative z-10 flex items-center gap-3">
       <span
-        class="flex h-9 w-9 items-center justify-center rounded-full border border-amber-200/80 bg-white text-amber-700"
+        class="flex h-9 w-9 items-center justify-center rounded-full border border-[#1d8bff]/25 bg-white text-[#0b5fb8]"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -366,7 +385,7 @@ const tips = [
         </svg>
       </span>
       <div>
-        <p class="nb-eyebrow nb-eyebrow-bare text-amber-700">Antes de empezar</p>
+        <p class="nb-eyebrow nb-eyebrow-bare text-[#0b5fb8]">Antes de empezar</p>
         <h3
           id="onboarding-tips-title"
           class="nb-serif mt-0.5 text-2xl font-semibold italic tracking-tight text-stone-900"
@@ -383,7 +402,7 @@ const tips = [
         >
           <span
             aria-hidden="true"
-            class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-amber-300/80 bg-amber-50 text-[8px] font-bold text-amber-700"
+            class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-[#1d8bff]/25 bg-[#f3f9ff] text-[8px] font-bold text-[#0b5fb8]"
           >
             ✓
           </span>

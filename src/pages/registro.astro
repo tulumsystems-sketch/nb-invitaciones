@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import TulumCoreLogo from '../components/TulumCoreLogo.astro';
 
 const { user, isAnonymous } = Astro.locals;
 const errorMessage = Astro.url.searchParams.get('error');
@@ -49,6 +50,11 @@ const panelItems = isConvertingGuest
       class="pointer-events-none absolute -right-32 top-10 h-96 w-96 rounded-full bg-amber-200/30 blur-3xl"
     >
     </div>
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute -bottom-16 right-1/3 h-72 w-72 rounded-full bg-[#1d8bff]/10 blur-3xl"
+    >
+    </div>
 
     <div class="relative z-10 mx-auto max-w-6xl px-4 sm:px-6">
       <div class="grid gap-5 lg:grid-cols-[1.02fr_0.98fr] lg:items-stretch">
@@ -69,6 +75,11 @@ const panelItems = isConvertingGuest
             class="pointer-events-none absolute -left-20 top-10 h-64 w-64 rounded-full bg-amber-500/20 blur-3xl"
           >
           </div>
+          <div
+            aria-hidden="true"
+            class="pointer-events-none absolute -bottom-16 right-10 h-64 w-64 rounded-full bg-[#1d8bff]/20 blur-3xl"
+          >
+          </div>
 
           <div class="relative z-10 flex items-center justify-between gap-3">
             <span
@@ -82,7 +93,7 @@ const panelItems = isConvertingGuest
             <span
               class="nb-mono text-[9px] font-semibold uppercase tracking-[0.22em] text-white/55"
             >
-              NB · Cuenta
+              NB × Tulum Core
             </span>
           </div>
 
@@ -112,10 +123,16 @@ const panelItems = isConvertingGuest
               ))}
             </ul>
             <p
-              class="mt-8 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-white/50"
+              class="mt-8 flex flex-wrap items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-white/50"
             >
               <span class="h-1 w-1 rounded-full bg-amber-300/80"></span>
               NB Invitaciones
+              <span class="text-white/25" aria-hidden="true">×</span>
+              <TulumCoreLogo
+                surface="dark"
+                variant="horizontal"
+                class="h-3.5 w-auto opacity-75"
+              />
             </p>
           </div>
         </aside>
@@ -124,7 +141,7 @@ const panelItems = isConvertingGuest
           class="animate-nb-fade-up flex w-full flex-col rounded-[2.25rem] border border-stone-900/10 bg-white/90 p-6 shadow-[0_30px_70px_-45px_rgba(28,25,23,0.4)] backdrop-blur-sm sm:p-9 lg:min-h-[44rem]"
         >
           <div class="flex items-center justify-between gap-3">
-            <p class="nb-eyebrow text-amber-700">
+            <p class="nb-eyebrow text-[#0b5fb8]">
               {isConvertingGuest ? 'Guardar borrador' : 'Registro'}
             </p>
             {isConvertingGuest ? (
@@ -431,7 +448,7 @@ const panelItems = isConvertingGuest
               <span class="text-stone-500">¿Ya tenés una cuenta?</span>
               <a
                 href="/login"
-                class="font-semibold text-stone-900 underline decoration-amber-500/60 underline-offset-4 transition hover:decoration-stone-900"
+                class="font-semibold text-[#0b5fb8] underline decoration-[#1d8bff]/40 underline-offset-4 transition hover:text-[#084a8f] hover:decoration-[#084a8f]"
               >
                 Iniciá sesión
               </a>
@@ -447,6 +464,15 @@ const panelItems = isConvertingGuest
               {isConvertingGuest
                 ? 'No vas a perder nada de lo que armaste: tu borrador sigue asociado a esta sesión.'
                 : 'Tus borradores quedan asociados a tu cuenta de forma segura.'}
+            </p>
+            <p class="mt-2 text-[11px] text-stone-500">
+              ¿Querés ver cómo funciona primero?{' '}
+              <a
+                href="/ayuda"
+                class="font-semibold text-[#0b5fb8] underline decoration-[#1d8bff]/40 underline-offset-4 transition hover:text-[#084a8f]"
+              >
+                Mirá la guía rápida
+              </a>
             </p>
           </div>
         </div>

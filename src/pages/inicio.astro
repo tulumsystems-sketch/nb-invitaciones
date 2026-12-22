@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import OnboardingWelcome from '../components/dashboard/OnboardingWelcome.astro';
+import HelpPanel from '../components/HelpPanel.astro';
 
 const { supabase, user, isAnonymous } = Astro.locals;
 
@@ -98,6 +99,10 @@ const stats = [
             aria-hidden="true"
             class="pointer-events-none absolute -bottom-32 -left-20 h-72 w-72 rounded-full bg-[#6b7c59]/20 blur-3xl"
           />
+          <div
+            aria-hidden="true"
+            class="pointer-events-none absolute -bottom-24 right-1/4 h-64 w-64 rounded-full bg-[#1d8bff]/25 blur-3xl"
+          />
           <div class="relative flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <span class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[#e8d9c3] backdrop-blur">
@@ -120,7 +125,7 @@ const stats = [
             <div class="flex flex-col gap-2.5 sm:flex-row lg:shrink-0">
               <a
                 href="/crear"
-                class="nb-wiz-btn inline-flex items-center justify-center gap-2 bg-[#d8b892] px-5 py-3 text-sm text-stone-950 hover:bg-[#e5c9a6]"
+                class="nb-wiz-btn inline-flex items-center justify-center gap-2 bg-linear-to-r from-[#1d8bff] to-[#0b5fb8] px-5 py-3 text-sm text-white shadow-[0_14px_30px_-16px_rgba(29,139,255,0.8)] hover:from-[#0f7af0] hover:to-[#084a8f]"
               >
                 + Nueva invitación
               </a>
@@ -155,7 +160,7 @@ const stats = [
                   idx === 1
                     ? 'text-[#526445]'
                     : idx === 2
-                      ? 'text-[#8a6547]'
+                      ? 'text-[#0b5fb8]'
                       : 'text-stone-900'
                 }`}
               >
@@ -169,10 +174,31 @@ const stats = [
           ))}
         </div>
 
+        <HelpPanel
+          eyebrow="Tu panel"
+          title="¿Qué podés hacer desde acá?"
+          description="Este es tu resumen general. Para editar una invitación, publicarla o cargar invitados, entrá a Mis invitaciones y abrí las opciones de cada tarjeta."
+          steps={[
+            {
+              title: 'Editá o creá',
+              text: 'Retomá un borrador o empezá una invitación nueva desde + Nueva invitación.',
+            },
+            {
+              title: 'Publicá y compartí',
+              text: 'En Mis invitaciones → Opciones activás el pago, la publicación y el link para compartir.',
+            },
+            {
+              title: 'Invitados y respuestas',
+              text: 'Desde las opciones de cada invitación cargás pases QR y ves las confirmaciones.',
+            },
+          ]}
+          class="mt-6"
+        />
+
         <div class="animate-nb-fade-up nb-wiz-card mt-6 overflow-hidden">
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#efe6d8] bg-[#fbf8f2] px-6 py-5">
             <div>
-              <span class="font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-[#8a6547]">
+              <span class="font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-[#0b5fb8]">
                 Actividad reciente
               </span>
               <h2
@@ -270,7 +296,7 @@ const stats = [
           <div class="flex items-start gap-3">
             <span
               aria-hidden="true"
-              class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#e4d6c2] bg-white text-[#8a6547]"
+              class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#1d8bff]/25 bg-white text-[#0b5fb8]"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -295,7 +321,7 @@ const stats = [
           </div>
           <a
             href="/ejemplos"
-            class="text-xs font-semibold text-[#8a6547] underline decoration-[#b08968]/60 underline-offset-4 transition hover:text-stone-900 hover:decoration-stone-900"
+            class="text-xs font-semibold text-[#0b5fb8] underline decoration-[#1d8bff]/40 underline-offset-4 transition hover:text-[#084a8f] hover:decoration-[#084a8f]"
           >
             Ver ejemplos en vivo
           </a>

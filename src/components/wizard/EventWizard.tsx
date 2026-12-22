@@ -214,8 +214,8 @@ function WizardStepHeader({
   return (
     <div className="mb-6">
       <div className="flex flex-wrap items-center gap-2.5">
-        <span className="h-px w-7 bg-[#d8c6ae]" aria-hidden="true" />
-        <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[#8a6547]">
+        <span className="h-px w-7 bg-[#1d8bff]/50" aria-hidden="true" />
+        <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[#0b5fb8]">
           {sectionMode ? 'Sección' : 'Paso'} {step} de 9
         </span>
         {info.optional && (
@@ -234,7 +234,7 @@ function WizardStepHeader({
         {info.description}
       </p>
       <div className="mt-4 flex items-start gap-3 rounded-xl border border-[#eadfce] bg-[#faf6ee] px-3.5 py-2.5">
-        <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#b08968] font-mono text-[9px] font-bold text-white">
+        <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#1d8bff] font-mono text-[9px] font-bold text-white">
           i
         </span>
         <p className="text-xs leading-relaxed text-stone-600">
@@ -405,6 +405,21 @@ function QuickStartPanel({
   onStart: () => void;
   onSkip: () => void;
 }) {
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onSkip();
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [onSkip]);
+
   return (
     <div
       data-testid="quick-start"
@@ -418,19 +433,41 @@ function QuickStartPanel({
           />
           <div className="relative flex flex-wrap items-start justify-between gap-4">
             <div>
-              <span className="inline-flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-[#8a6547]">
-                <span className="h-px w-6 bg-[#b08968]" />
-                Inicio rápido
+              <span className="inline-flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-[#0b5fb8]">
+                <span className="h-px w-6 bg-[#1d8bff]" />
+                Paso 0 · Inicio rápido
               </span>
               <h2
                 style={{ fontFamily: SERIF_STACK }}
                 className="mt-2.5 max-w-2xl text-[2rem] font-semibold italic leading-[1.05] tracking-tight text-stone-900 sm:text-[2.6rem]"
               >
-                Empezá tu invitación en 30 segundos
+                Armá tu borrador en 30 segundos
               </h2>
               <p className="mt-2 max-w-xl text-sm leading-relaxed text-stone-500">
-                Elegí el evento y el diseño. Después completás los detalles en
-                el editor.
+                Elegí el evento, el diseño y, si querés, el nombre y la fecha.
+                Después entrás al editor completo para terminar el resto.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {[
+                  '1 · Elegís lo básico',
+                  '2 · Entrás al editor de 9 pasos',
+                  '3 · Completás y publicás',
+                ].map((item) => (
+                  <span
+                    key={item}
+                    className="rounded-full border border-[#dbe8f6] bg-white/80 px-2.5 py-1 font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-[#0b5fb8]"
+                  >
+                    {item}
+                  </span>
+                ))}
+              </div>
+              <p className="mt-3 max-w-xl rounded-xl border border-[#d9e8fa] bg-[#f5faff] px-3.5 py-2.5 text-[11px] leading-relaxed text-stone-600">
+                <strong className="font-semibold text-stone-800">
+                  Es solo un atajo:
+                </strong>{' '}
+                no crea una invitación aparte ni duplica el formulario. Lo que
+                elijas acá queda cargado en el editor y lo podés cambiar cuando
+                quieras. Crear y previsualizar es gratis.
               </p>
             </div>
             <button
@@ -438,7 +475,7 @@ function QuickStartPanel({
               onClick={onSkip}
               className="nb-wiz-btn nb-wiz-btn-secondary"
             >
-              Saltar
+              Saltar e ir al editor
             </button>
           </div>
         </div>
@@ -449,7 +486,7 @@ function QuickStartPanel({
               <h3 className="flex items-baseline gap-2 text-sm font-semibold text-stone-900">
                 <span
                   style={{ fontFamily: SERIF_STACK }}
-                  className="text-xl italic text-[#b08968]"
+                  className="text-xl italic text-[#1d8bff]"
                 >
                   01
                 </span>
@@ -468,7 +505,7 @@ function QuickStartPanel({
                     type="button"
                     aria-pressed={selected}
                     onClick={() => onEventTypeChange(item.id)}
-                    className={`group cursor-pointer rounded-xl border p-3.5 text-left transition focus:outline-none focus-visible:ring-4 focus-visible:ring-[#b08968]/20 ${
+                    className={`group cursor-pointer rounded-xl border p-3.5 text-left transition focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1d8bff]/25 ${
                       selected
                         ? 'border-stone-900 bg-stone-900 text-white shadow-[0_14px_30px_-18px_rgba(28,25,23,0.7)]'
                         : 'border-[#e8dfd0] bg-[#fffdfa] text-stone-900 hover:-translate-y-0.5 hover:border-[#c9b79c] hover:shadow-[0_12px_24px_-20px_rgba(28,25,23,0.5)]'
@@ -532,7 +569,7 @@ function QuickStartPanel({
               <h3 className="flex items-baseline gap-2 text-sm font-semibold text-stone-900">
                 <span
                   style={{ fontFamily: SERIF_STACK }}
-                  className="text-xl italic text-[#b08968]"
+                  className="text-xl italic text-[#1d8bff]"
                 >
                   02
                 </span>
@@ -551,7 +588,7 @@ function QuickStartPanel({
                     type="button"
                     aria-pressed={selected}
                     onClick={() => onTemplateChange(template.key)}
-                    className={`group cursor-pointer rounded-xl border p-1.5 text-left transition focus:outline-none focus-visible:ring-4 focus-visible:ring-[#b08968]/20 ${
+                    className={`group cursor-pointer rounded-xl border p-1.5 text-left transition focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1d8bff]/25 ${
                       selected
                         ? 'border-stone-900 bg-white shadow-[0_16px_32px_-22px_rgba(28,25,23,0.6)] ring-1 ring-stone-900/10'
                         : 'border-[#e8dfd0] bg-[#fffdfa] hover:-translate-y-0.5 hover:border-[#c9b79c]'
@@ -576,9 +613,20 @@ function QuickStartPanel({
         </div>
 
         <div className="flex flex-col-reverse gap-3 border-t border-[#e8dfd0] bg-[#fbf8f2] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-          <p className="text-[11px] leading-relaxed text-stone-400">
-            Podés empezar sin título ni fecha y completarlos en el editor.
-          </p>
+          <div>
+            <p className="text-[11px] leading-relaxed text-stone-500">
+              Esto crea tu borrador y abre el editor completo. Podés empezar sin
+              título ni fecha y completarlos allá.
+            </p>
+            <a
+              href="/ayuda"
+              target="_blank"
+              rel="noreferrer"
+              className="mt-1 inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#0b5fb8] underline decoration-[#1d8bff]/40 underline-offset-4 transition hover:text-[#084a8f]"
+            >
+              ¿Cómo funciona? Ver guía rápida <span aria-hidden="true">→</span>
+            </a>
+          </div>
           <button
             type="button"
             onClick={onStart}
@@ -609,7 +657,7 @@ function SectionToggle({
       role="switch"
       aria-checked={enabled}
       onClick={onToggle}
-      className={`flex w-full cursor-pointer items-start justify-between gap-4 rounded-2xl border p-4 text-left transition focus:outline-none focus-visible:ring-4 focus-visible:ring-[#b08968]/20 ${
+      className={`flex w-full cursor-pointer items-start justify-between gap-4 rounded-2xl border p-4 text-left transition focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1d8bff]/25 ${
         enabled
           ? 'border-[#cdd6c4] bg-[#f4f7ef] hover:border-[#b6c4a8]'
           : 'border-[#e8dfd0] bg-[#faf7f1] hover:border-[#d5c5ae]'
@@ -1500,9 +1548,9 @@ export default function EventWizard({
                 key={label}
                 className={`h-1 flex-1 rounded-full transition-colors ${
                   active
-                    ? 'bg-[#b08968]'
+                    ? 'bg-[#1d8bff]'
                     : completed
-                      ? 'bg-[#d8b892]'
+                      ? 'bg-[#8cc7ff]'
                       : 'bg-[#e8dfd0]'
                 }`}
               />
@@ -1523,20 +1571,20 @@ export default function EventWizard({
                 aria-current={active ? 'step' : undefined}
                 aria-label={`Ir a ${showAllSections ? `la sección ${stepNum}` : `el paso ${stepNum}`}: ${stepName}`}
                 onClick={() => goToStep(stepNum)}
-                className={`flex shrink-0 cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-[#b08968]/20 ${
+                className={`flex shrink-0 cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1d8bff]/25 ${
                   active
-                    ? 'border-stone-900 bg-stone-900 text-[#fbf8f2] shadow-sm'
+                    ? 'border-transparent bg-linear-to-r from-[#1d8bff] to-[#0b5fb8] text-white shadow-[0_10px_22px_-14px_rgba(29,139,255,0.8)]'
                     : completed
-                      ? 'border-[#ddcbb4] bg-[#f8f1e7] text-[#7a5a3f] hover:border-[#c9b79c]'
-                      : 'border-[#e8dfd0] bg-[#fffdfa] text-stone-500 hover:border-[#d5c5ae] hover:text-stone-800'
+                      ? 'border-[#b9dcff] bg-[#f1f8ff] text-[#084a8f] hover:border-[#7cc0ff]'
+                      : 'border-[#e8dfd0] bg-[#fffdfa] text-stone-500 hover:border-[#b9dcff] hover:text-stone-800'
                 }`}
               >
                 <span
                   className={`flex h-[18px] w-[18px] items-center justify-center rounded-full font-mono text-[9px] ${
                     active
-                      ? 'bg-[#d8b892] text-stone-950'
+                      ? 'bg-white/20 text-white'
                       : completed
-                        ? 'bg-[#e9d7c0] text-[#7a5a3f]'
+                        ? 'bg-[#d7ebff] text-[#084a8f]'
                         : 'bg-[#f0eae0] text-stone-500'
                   }`}
                 >
@@ -3061,6 +3109,14 @@ export default function EventWizard({
                 {saveMessage}
               </span>
             )}
+            <a
+              href="/ayuda"
+              target="_blank"
+              rel="noreferrer"
+              className="hidden items-center rounded-full border border-[#dbe8f6] bg-[#f5faff] px-3 py-2 text-[11px] font-semibold text-[#0b5fb8] transition hover:border-[#9fcbff] hover:text-[#084a8f] sm:inline-flex"
+            >
+              ¿Cómo funciona?
+            </a>
             <button
               type="button"
               onClick={() => handleSaveDraft(step)}
@@ -3114,18 +3170,18 @@ export default function EventWizard({
                         onClick={() => goToStep(stepNum)}
                         className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[11px] font-semibold transition ${
                           active
-                            ? 'bg-stone-900 text-[#fbf8f2] shadow-[0_12px_24px_-18px_rgba(28,25,23,0.8)]'
+                            ? 'bg-linear-to-r from-[#1d8bff] to-[#0b5fb8] text-white shadow-[0_12px_24px_-18px_rgba(29,139,255,0.8)]'
                             : completed
-                              ? 'text-[#7a5a3f] hover:bg-[#faf3e9]'
+                              ? 'text-[#084a8f] hover:bg-[#f1f8ff]'
                               : 'text-stone-600 hover:bg-[#f6f0e6]'
                         }`}
                       >
                         <span
                           className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono text-[9px] ${
                             active
-                              ? 'bg-[#d8b892] text-stone-950'
+                              ? 'bg-white/20 text-white'
                               : completed
-                                ? 'bg-[#f0e0cb] text-[#7a5a3f]'
+                                ? 'bg-[#d7ebff] text-[#084a8f]'
                                 : 'bg-[#f0eae0] text-stone-500'
                           }`}
                         >
@@ -3141,13 +3197,13 @@ export default function EventWizard({
               <div className="rounded-2xl border border-[#e8dfd0] bg-[#fbf8f2] p-3.5">
                 <div className="flex items-center justify-between font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-stone-500">
                   <span>Progreso</span>
-                  <span className="text-[#8a6547]">
+                  <span className="text-[#0b5fb8]">
                     {Math.round((step / 9) * 100)}%
                   </span>
                 </div>
                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#ece3d5]">
                   <div
-                    className="h-full rounded-full bg-[#b08968] transition-all"
+                    className="h-full rounded-full bg-linear-to-r from-[#1d8bff] to-[#0b5fb8] transition-all"
                     style={{ width: `${Math.round((step / 9) * 100)}%` }}
                   />
                 </div>

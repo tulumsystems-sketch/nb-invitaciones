@@ -1,0 +1,476 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Footer from '../components/Footer.astro';
+
+const sections = [
+  {
+    id: 'crear',
+    step: '01',
+    title: 'Crear tu invitación',
+    summary:
+      'Elegí lo básico en el inicio rápido y terminá de armarla en el editor de 9 pasos.',
+  },
+  {
+    id: 'publicar',
+    step: '02',
+    title: 'Publicar y compartir',
+    summary:
+      'Probala gratis, pagá la publicación, activá el link y compartilo por WhatsApp.',
+  },
+  {
+    id: 'invitados',
+    step: '03',
+    title: 'Invitados y pases QR',
+    summary:
+      'Cargá familias o grupos, compartí un pase único con QR y controlá el ingreso.',
+  },
+  {
+    id: 'confirmaciones',
+    step: '04',
+    title: 'Confirmaciones',
+    summary:
+      'Mirá quiénes responden que asistirán, sus acompañantes y notas.',
+  },
+];
+
+const faqs = [
+  {
+    question: '¿Qué es el inicio rápido?',
+    answer:
+      'Es un atajo de 30 segundos que aparece la primera vez que entrás a Crear invitación. Elegís el tipo de evento, un estilo y datos básicos, y te lleva al editor completo. No es un formulario duplicado: lo que cargás ahí queda cargado en el editor y lo podés cambiar cuando quieras.',
+  },
+  {
+    question: '¿Tengo que pagar para crear o ver mi invitación?',
+    answer:
+      'No. Crear, editar, guardar el borrador y ver la vista previa privada es gratis. El pago se hace solo cuando querés publicar tu invitación para compartirla.',
+  },
+  {
+    question: '¿Cuál es la diferencia entre invitado, pase y confirmación?',
+    answer:
+      'Un invitado o familia es un grupo que cargás en Invitados y pases para asignarle lugares y generar un pase con QR. Una confirmación es la respuesta que deja el invitado desde la invitación publicada (si viene, cuántas personas son y si tiene alguna nota). Puede usar solo confirmaciones, solo pases o las dos cosas.',
+  },
+  {
+    question: '¿Qué hace el link de control de ingreso?',
+    answer:
+      'Es un link pensado para el portero o la persona que recibe en la puerta. No necesita cuenta ni iniciar sesión: desde ahí puede escanear los pases QR o buscar a cada invitado por nombre y marcar quién ya entró.',
+  },
+  {
+    question: '¿Puedo editar la invitación después de publicarla?',
+    answer:
+      'Sí. Podés volver a Mis invitaciones y editar el contenido, las fotos o el estilo las veces que quieras. Los cambios se reflejan en el mismo link publicado.',
+  },
+  {
+    question: '¿Necesito crear una cuenta?',
+    answer:
+      'Podés empezar sin registrarte y armar un borrador. Para guardar tus invitaciones, cargar invitados y ver confirmaciones necesitás una cuenta. Si ya creaste un borrador como invitado, podés guardarlo con tu cuenta cuando quieras.',
+  },
+];
+
+const eventTypes = [
+  { name: 'Casamiento', detail: 'Ceremonia, fiesta y confirmación' },
+  { name: '15 Años', detail: 'Fiesta, música y pases de ingreso' },
+  { name: 'Cumpleaños', detail: 'Encuentro, datos y regalos' },
+  { name: 'Baby shower / Bautismo', detail: 'Familia, padrinos y ubicación' },
+  { name: 'Evento privado', detail: 'Aniversarios, recepciones y más' },
+];
+---
+
+<BaseLayout
+  title="Guía rápida — NB Invitaciones"
+  description="Aprendé cómo crear, publicar y administrar tu invitación digital paso a paso: inicio rápido, editor, invitados, pases QR y confirmaciones."
+>
+  <section class="relative overflow-hidden bg-[#fbf9f4]">
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute -right-32 -top-32 h-[24rem] w-[24rem] rounded-full bg-[#1d8bff]/10 blur-3xl"
+    >
+    </div>
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute -left-24 bottom-0 h-72 w-72 rounded-full bg-amber-200/30 blur-3xl"
+    >
+    </div>
+
+    <div class="relative z-10 mx-auto max-w-6xl px-4 pb-14 pt-10 sm:px-6 sm:pb-18 sm:pt-14">
+      <a
+        href="/"
+        class="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-stone-500 transition hover:text-stone-900"
+      >
+        <span aria-hidden="true">←</span>
+        Volver al inicio
+      </a>
+
+      <div class="mt-8 max-w-3xl">
+        <p class="nb-eyebrow text-[#0b5fb8]">Guía rápida · 2 minutos</p>
+        <h1
+          class="nb-serif mt-5 text-5xl font-semibold italic leading-[0.96] tracking-[-0.02em] text-stone-900 sm:text-6xl"
+        >
+          Cómo funciona
+          <span class="block text-amber-700/90">NB Invitaciones</span>
+        </h1>
+        <p class="mt-6 max-w-2xl text-sm leading-relaxed text-stone-600 sm:text-base">
+          Todo lo que podés hacer, explicado simple. Si es tu primera vez,
+          empezá por acá: te contamos qué hace cada parte de la plataforma y
+          cuál es el paso que sigue.
+        </p>
+
+        <div class="mt-8 flex flex-wrap items-center gap-3">
+          <a href="/crear" class="nb-btn nb-btn-primary">
+            Crear mi invitación
+            <span class="nb-btn-arrow" aria-hidden="true">→</span>
+          </a>
+          <a href="/ejemplos" class="nb-btn nb-btn-outline">
+            Ver ejemplos en vivo
+          </a>
+        </div>
+      </div>
+
+      <nav
+        aria-label="Secciones de la guía"
+        class="mt-10 flex flex-wrap gap-2 border-t border-stone-900/10 pt-6"
+      >
+        {sections.map((section) => (
+          <a
+            href={`#${section.id}`}
+            class="inline-flex items-center gap-2 rounded-full border border-stone-900/10 bg-white/80 px-3.5 py-1.5 text-[11px] font-semibold text-stone-600 transition hover:border-[#1d8bff]/40 hover:text-[#0b5fb8]"
+          >
+            <span class="font-mono text-[9px] text-[#0b5fb8]">
+              {section.step}
+            </span>
+            {section.title}
+          </a>
+        ))}
+      </nav>
+    </div>
+  </section>
+
+  <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+    <div class="space-y-6">
+      <!-- 01 CREAR -->
+      <section
+        id="crear"
+        class="scroll-mt-24 rounded-[2rem] border border-[#e8dfd0] bg-white p-6 shadow-[0_30px_70px_-58px_rgba(28,25,23,0.4)] sm:p-9"
+      >
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p class="nb-eyebrow text-[#0b5fb8]">Paso 01</p>
+            <h2
+              style="font-family: 'Cormorant Garamond', Georgia, serif;"
+              class="mt-2 text-4xl font-semibold italic leading-none tracking-tight text-stone-900"
+            >
+              Crear tu invitación
+            </h2>
+          </div>
+          <a
+            href="/crear"
+            class="nb-wiz-btn nb-wiz-btn-primary self-start px-4 py-2.5 text-xs sm:self-auto"
+          >
+            Empezar ahora
+          </a>
+        </div>
+
+        <p class="mt-4 max-w-3xl text-sm leading-relaxed text-stone-600">
+          Entrás a <strong>Crear invitación</strong> y lo primero que ves es el
+          <strong>inicio rápido</strong>: un atajo para elegir el tipo de
+          evento, un diseño y los datos básicos. No es otro formulario ni crea
+          una invitación aparte: lo que elegís acá se carga en el editor y lo
+          podés cambiar después.
+        </p>
+
+        <div class="mt-6 grid gap-3 md:grid-cols-3">
+          <article class="rounded-2xl border border-[#dbe8f6] bg-[#f7fbff] p-5">
+            <span class="font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-[#0b5fb8]">
+              1 · Inicio rápido
+            </span>
+            <h3 class="mt-2 text-sm font-bold text-stone-900">
+              30 segundos para arrancar
+            </h3>
+            <p class="mt-1.5 text-xs leading-relaxed text-stone-600">
+              Elegís qué celebrás, un estilo y, si querés, el nombre y la fecha.
+              Si preferís saltearlo, podés ir directo al editor.
+            </p>
+          </article>
+          <article class="rounded-2xl border border-[#e8dfd0] bg-[#fbf8f2] p-5">
+            <span class="font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-[#8a6547]">
+              2 · Editor de 9 pasos
+            </span>
+            <h3 class="mt-2 text-sm font-bold text-stone-900">
+              Completás todo a tu ritmo
+            </h3>
+            <p class="mt-1.5 text-xs leading-relaxed text-stone-600">
+              Evento, datos principales, lugar, protagonistas, fotos, música,
+              confirmación, información útil y diseño. Podés moverte entre pasos
+              con el índice y guardar el borrador cuando quieras.
+            </p>
+          </article>
+          <article class="rounded-2xl border border-[#e8dfd0] bg-[#fbf8f2] p-5">
+            <span class="font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-[#8a6547]">
+              3 · Vista previa
+            </span>
+            <h3 class="mt-2 text-sm font-bold text-stone-900">
+              Mirala funcionando antes de pagar
+            </h3>
+            <p class="mt-1.5 text-xs leading-relaxed text-stone-600">
+              La vista previa es privada y gratuita. Podés abrirla en el
+              celular todas las veces que quieras y ajustar lo que no te guste.
+            </p>
+          </article>
+        </div>
+
+        <div class="mt-6 rounded-2xl border border-[#eadfce] bg-[#faf6ee] px-4 py-3.5 text-xs leading-relaxed text-stone-600">
+          <strong class="text-stone-800">¿Qué tipo de evento puedo crear?</strong>{' '}
+          {eventTypes.map((type) => type.name).join(' · ')}. El editor adapta los
+          campos según lo que elijas.
+        </div>
+      </section>
+
+      <!-- 02 PUBLICAR -->
+      <section
+        id="publicar"
+        class="scroll-mt-24 rounded-[2rem] border border-[#e8dfd0] bg-white p-6 shadow-[0_30px_70px_-58px_rgba(28,25,23,0.4)] sm:p-9"
+      >
+        <p class="nb-eyebrow text-[#0b5fb8]">Paso 02</p>
+        <h2
+          style="font-family: 'Cormorant Garamond', Georgia, serif;"
+          class="mt-2 text-4xl font-semibold italic leading-none tracking-tight text-stone-900"
+        >
+          Publicar y compartir
+        </h2>
+        <p class="mt-4 max-w-3xl text-sm leading-relaxed text-stone-600">
+          Cuando la invitación te guste, publicala para obtener tu link
+          definitivo. Crear y probar es gratis; el pago habilita la publicación.
+        </p>
+
+        <ol class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {
+            [
+              {
+                number: '01',
+                title: 'Revisá la vista previa',
+                text: 'Confirmá textos, fotos, fecha y lugar desde el celular o la compu.',
+              },
+              {
+                number: '02',
+                title: 'Pagá la publicación',
+                text: 'Transferí el importe y adjuntá el comprobante, o aplicá un código de acceso.',
+              },
+              {
+                number: '03',
+                title: 'Publicá el link',
+                text: 'Cuando el pago esté aprobado, entrá a Mis invitaciones y tocá Publicar.',
+              },
+              {
+                number: '04',
+                title: 'Compartilo',
+                text: 'Copiá el link o compartilo por WhatsApp. Los envíos son ilimitados.',
+              },
+            ].map((item) => (
+              <li class="rounded-2xl border border-[#e8dfd0] bg-[#fbf8f2] p-5">
+                <span
+                  style="font-family: 'Cormorant Garamond', Georgia, serif;"
+                  class="text-3xl font-semibold italic leading-none text-amber-700/80"
+                >
+                  {item.number}
+                </span>
+                <h3 class="mt-3 text-sm font-bold text-stone-900">
+                  {item.title}
+                </h3>
+                <p class="mt-1.5 text-xs leading-relaxed text-stone-600">
+                  {item.text}
+                </p>
+              </li>
+            ))
+          }
+        </ol>
+
+        <p class="mt-5 text-xs leading-relaxed text-stone-500">
+          Después de publicar podés seguir editando: los cambios se actualizan
+          en el mismo link.
+        </p>
+      </section>
+
+      <!-- 03 INVITADOS -->
+      <section
+        id="invitados"
+        class="scroll-mt-24 rounded-[2rem] border border-[#d9e8fa] bg-linear-to-br from-white via-[#f7fbff] to-[#eef6ff] p-6 shadow-[0_30px_70px_-58px_rgba(11,95,184,0.45)] sm:p-9"
+      >
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p class="nb-eyebrow text-[#0b5fb8]">Paso 03</p>
+            <h2
+              style="font-family: 'Cormorant Garamond', Georgia, serif;"
+              class="mt-2 text-4xl font-semibold italic leading-none tracking-tight text-stone-900"
+            >
+              Invitados y pases QR
+            </h2>
+          </div>
+          <a
+            href="/mis-invitaciones"
+            class="nb-wiz-btn nb-wiz-btn-secondary self-start px-4 py-2.5 text-xs sm:self-auto"
+          >
+            Ir a mis invitaciones
+          </a>
+        </div>
+
+        <p class="mt-4 max-w-3xl text-sm leading-relaxed text-stone-600">
+          Esta sección sirve para saber <strong>cuántas personas vienen</strong>{' '}
+          y <strong>controlar el ingreso</strong> el día del evento. Cargás un
+          invitado o familia por grupo, con la cantidad de lugares que ocupa, y
+          el sistema genera un pase único con link y código QR.
+        </p>
+
+        <div class="mt-5 rounded-2xl border border-[#b9dcff] bg-white/85 px-4 py-3.5 text-xs leading-relaxed text-stone-700">
+          <strong class="text-[#084a8f]">Ejemplo:</strong> si cargás
+          <strong> “Familia Gómez”</strong> con <strong>4 lugares</strong>, es
+          <strong> 1 invitado/familia</strong> y <strong>1 pase con 4 cupos</strong>,
+          no 4 invitados distintos. Ese único pase sirve para las 4 personas.
+        </div>
+
+        <ol class="mt-6 space-y-3">
+          {
+            [
+              {
+                title: '1. Cargá a cada invitado o familia',
+                text: 'Desde Mis invitaciones tocá Opciones → Invitados y pases. Escribí el nombre del grupo, elegí cuántas personas entran con ese pase y agregá una nota si hace falta (mesa, menú especial, etc.).',
+              },
+              {
+                title: '2. Compartí el pase con esa familia',
+                text: 'Cada fila de la lista tiene un link y un QR únicos. Se los mandás solo a ese grupo: no lo reutilices con otras familias.',
+              },
+              {
+                title: '3. Controlá el ingreso desde la puerta',
+                text: 'Copiá el Link de control de ingreso y compartilo con el portero. No necesita cuenta: puede escanear el QR o buscar al invitado por nombre, y ver cuántas personas ya ingresaron y cuántos lugares quedan.',
+              },
+            ].map((item) => (
+              <li class="rounded-2xl border border-[#dbe8f6] bg-white/80 p-4 sm:p-5">
+                <h3 class="text-sm font-bold text-stone-900">{item.title}</h3>
+                <p class="mt-1.5 text-xs leading-relaxed text-stone-600">
+                  {item.text}
+                </p>
+              </li>
+            ))
+          }
+        </ol>
+      </section>
+
+      <!-- 04 CONFIRMACIONES -->
+      <section
+        id="confirmaciones"
+        class="scroll-mt-24 rounded-[2rem] border border-[#e8dfd0] bg-white p-6 shadow-[0_30px_70px_-58px_rgba(28,25,23,0.4)] sm:p-9"
+      >
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p class="nb-eyebrow text-[#0b5fb8]">Paso 04</p>
+            <h2
+              style="font-family: 'Cormorant Garamond', Georgia, serif;"
+              class="mt-2 text-4xl font-semibold italic leading-none tracking-tight text-stone-900"
+            >
+              Confirmaciones de invitados
+            </h2>
+          </div>
+        </div>
+
+        <p class="mt-4 max-w-3xl text-sm leading-relaxed text-stone-600">
+          Las confirmaciones son las respuestas que dejan tus invitados desde la
+          invitación publicada: si asisten, cuántas personas vienen y si tienen
+          alguna nota o restricción alimentaria. Aparecen solas en esta sección
+          a medida que la gente responde.
+        </p>
+
+        <div class="mt-6 grid gap-3 md:grid-cols-3">
+          {
+            [
+              {
+                title: 'Se activan al publicar',
+                text: 'Mientras la invitación está en borrador no se reciben respuestas. Al publicarla, el formulario de confirmación queda disponible para tus invitados.',
+              },
+              {
+                title: 'Resumen automático',
+                text: 'Ves personas confirmadas, respuestas que asisten, que no asisten y notas o restricciones, sin contar a mano.',
+              },
+              {
+                title: 'Lista lista para el salón',
+                text: 'Copiá la lista para pegar en WhatsApp o exportala en CSV para compartir con el salón o catering.',
+              },
+            ].map((item) => (
+              <article class="rounded-2xl border border-[#e8dfd0] bg-[#fbf8f2] p-5">
+                <h3 class="text-sm font-bold text-stone-900">{item.title}</h3>
+                <p class="mt-1.5 text-xs leading-relaxed text-stone-600">
+                  {item.text}
+                </p>
+              </article>
+            ))
+          }
+        </div>
+
+        <div class="mt-5 rounded-2xl border border-[#eadfce] bg-[#faf6ee] px-4 py-3.5 text-xs leading-relaxed text-stone-600">
+          <strong class="text-stone-800">Ojo:</strong> una confirmación no crea
+          un pase automáticamente. Podés usar solo confirmaciones, solo pases QR
+          para el ingreso, o combinar las dos herramientas.
+        </div>
+      </section>
+    </div>
+
+    <!-- FAQ -->
+    <section class="mt-10" aria-labelledby="faq-title">
+      <div class="max-w-2xl">
+        <p class="nb-eyebrow text-[#0b5fb8]">Preguntas frecuentes</p>
+        <h2
+          id="faq-title"
+          style="font-family: 'Cormorant Garamond', Georgia, serif;"
+          class="mt-2 text-4xl font-semibold italic leading-none tracking-tight text-stone-900"
+        >
+          Dudas comunes
+        </h2>
+      </div>
+
+      <div class="mt-6 grid gap-3">
+        {
+          faqs.map((faq) => (
+            <details class="group rounded-2xl border border-[#e8dfd0] bg-white px-5 py-4 shadow-[0_18px_40px_-38px_rgba(28,25,23,0.4)]">
+              <summary class="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-stone-900 [&::-webkit-details-marker]:hidden">
+                {faq.question}
+                <span
+                  aria-hidden="true"
+                  class="text-[#0b5fb8] transition group-open:rotate-45"
+                >
+                  +
+                </span>
+              </summary>
+              <p class="mt-2.5 text-xs leading-relaxed text-stone-600">
+                {faq.answer}
+              </p>
+            </details>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="mt-10 rounded-[2rem] border border-white/10 bg-[#141210] px-6 py-12 text-center text-white sm:px-12">
+      <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-amber-200">
+        ¿Listo para empezar?
+      </p>
+      <h2
+        style="font-family: 'Cormorant Garamond', Georgia, serif;"
+        class="mx-auto mt-3 max-w-2xl text-4xl font-semibold italic leading-[1.02] tracking-tight sm:text-5xl"
+      >
+        Creá tu invitación y probala gratis.
+      </h2>
+      <p class="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-stone-300">
+        No necesitás tarjeta ni conocimientos técnicos. Podés recorrer todo el
+        proceso antes de decidir publicarla.
+      </p>
+      <div class="mt-7 flex flex-wrap items-center justify-center gap-3">
+        <a href="/crear" class="nb-btn nb-btn-light">
+          Crear mi invitación
+          <span class="nb-btn-arrow" aria-hidden="true">→</span>
+        </a>
+        <a href="/ejemplos" class="nb-btn nb-btn-ghost-light">
+          Ver demos reales
+        </a>
+      </div>
+    </section>
+  </div>
+
+  <Footer />
+</BaseLayout>

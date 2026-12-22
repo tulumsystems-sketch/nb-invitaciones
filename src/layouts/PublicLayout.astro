@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import TulumCoreLogo from '../components/TulumCoreLogo.astro';
 
 interface Props {
   title?: string;
@@ -58,10 +59,29 @@ const homeHref = user && !isAnonymous ? '/inicio' : '/';
               </span>
             </span>
           </a>
-          <span class="nb-mono hidden items-center gap-2 text-[9px] font-medium uppercase tracking-[0.24em] text-stone-400 sm:inline-flex">
-            <span class="h-1 w-1 rounded-full bg-amber-600/70"></span>
-            Invitación digital
-          </span>
+          <div class="flex items-center gap-3">
+            <span class="nb-mono hidden items-center gap-2 text-[9px] font-medium uppercase tracking-[0.24em] text-stone-400 sm:inline-flex">
+              <span class="h-1 w-1 rounded-full bg-amber-600/70"></span>
+              Invitación digital
+            </span>
+            <span
+              aria-hidden="true"
+              class="hidden h-4 w-px bg-stone-900/10 sm:block"
+            ></span>
+            <span
+              class="inline-flex items-center gap-1.5"
+              aria-label="Tulum Core — Socio tecnológico"
+            >
+              <TulumCoreLogo
+                surface="light"
+                variant="icon"
+                class="h-5 w-5"
+              />
+              <span class="nb-mono hidden text-[9px] font-semibold uppercase tracking-[0.18em] text-stone-400 sm:inline">
+                Tulum Core
+              </span>
+            </span>
+          </div>
         </div>
       </header>
     )}

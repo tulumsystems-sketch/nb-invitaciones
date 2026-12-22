@@ -1,0 +1,39 @@
+---
+interface Props {
+  surface?: 'light' | 'dark';
+  variant?: 'horizontal' | 'icon' | 'isotipo';
+  class?: string;
+}
+
+const {
+  surface = 'light',
+  variant = 'horizontal',
+  class: className = '',
+} = Astro.props;
+
+const sources = {
+  horizontal: {
+    light: '/logos/tulumcore-horizontal-positivo.svg',
+    dark: '/logos/tulumcore-horizontal-negativo.svg',
+  },
+  icon: {
+    light: '/logos/tulumcore-icono-circulo-oscuro.svg',
+    dark: '/logos/tulumcore-icono-circulo-claro.svg',
+  },
+  isotipo: {
+    light: '/logos/tulumcore-isotipo-positivo.svg',
+    dark: '/logos/tulumcore-isotipo-negativo.svg',
+  },
+} as const;
+
+const src = sources[variant][surface];
+---
+
+<img
+  src={src}
+  alt="Tulum Core"
+  width={variant === 'horizontal' ? 826 : variant === 'isotipo' ? 255 : 512}
+  height={variant === 'horizontal' ? 118 : variant === 'isotipo' ? 285 : 512}
+  class={className}
+  decoding="async"
+/>

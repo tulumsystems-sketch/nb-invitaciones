@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../../layouts/BaseLayout.astro';
+import HelpPanel from '../../../components/HelpPanel.astro';
 import { getSupabaseAdmin } from '../../../lib/supabase-admin';
 import {
   formatEventDate,
@@ -201,8 +202,8 @@ const guestCards = invitation
 <BaseLayout
   title={
     invitation
-      ? `Invitados y pases — ${invitationTitle}`
-      : 'Invitados y pases — NB Invitaciones'
+      ? `Invitados y pases QR — ${invitationTitle}`
+      : 'Invitados y pases QR — NB Invitaciones'
   }
 >
   <div class="nb-wiz-shell min-h-[calc(100vh-4rem)]">
@@ -257,7 +258,7 @@ const guestCards = invitation
                 style="font-family: 'Cormorant Garamond', Georgia, serif;"
                 class="mt-3 text-[2.4rem] font-semibold italic leading-[1] tracking-tight text-stone-900 sm:text-[3rem]"
               >
-                Invitados y pases
+                Invitados y pases QR
               </h1>
               <p class="mt-1.5 truncate text-sm font-medium text-stone-700">
                 {invitationTitle}
@@ -288,10 +289,33 @@ const guestCards = invitation
           </div>
         </header>
 
+        <HelpPanel
+          eyebrow="Guía de invitados"
+          title="¿Cómo funcionan los invitados y pases?"
+          description="Cargá cada grupo o familia una sola vez. El sistema le asigna lugares y le genera un pase único con QR para controlar el ingreso el día del evento."
+          steps={[
+            {
+              title: 'Cargá el grupo',
+              text: 'Un invitado o familia puede tener varios lugares. Ejemplo: “Familia Gómez” con 4 lugares = 1 pase con 4 cupos, no 4 invitados separados.',
+            },
+            {
+              title: 'Compartí su pase',
+              text: 'Cada fila de la lista tiene un link y un QR únicos. Mandáselo solo a ese grupo; no lo reutilices con otras familias.',
+            },
+            {
+              title: 'Controlá el ingreso',
+              text: 'Compartí el link para el portero: puede escanear el QR o buscar a cada invitado por nombre, sin crear cuenta.',
+            },
+          ]}
+          linkHref="/ayuda#invitados"
+          linkLabel="Ver guía completa de invitados"
+          class="mt-5"
+        />
+
         <div class="animate-nb-fade-up mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <div class="nb-wiz-card p-5">
             <p class="font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-[#8a6547]">
-              Pases emitidos
+              Pases creados
             </p>
             <p
               style="font-family: 'Cormorant Garamond', Georgia, serif;"
@@ -303,7 +327,7 @@ const guestCards = invitation
           </div>
           <div class="nb-wiz-card p-5">
             <p class="font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-stone-500">
-              Cupos totales
+              Lugares asignados
             </p>
             <p
               style="font-family: 'Cormorant Garamond', Georgia, serif;"
@@ -311,11 +335,11 @@ const guestCards = invitation
             >
               {totalSeats}
             </p>
-            <p class="mt-2 text-[11px] text-stone-400">lugares asignados</p>
+            <p class="mt-2 text-[11px] text-stone-400">en todos los pases</p>
           </div>
           <div class="nb-wiz-card p-5">
             <p class="font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-[#526445]">
-              Personas ingresadas
+              Personas que ingresaron
             </p>
             <p
               style="font-family: 'Cormorant Garamond', Georgia, serif;"
@@ -323,11 +347,11 @@ const guestCards = invitation
             >
               {totalCheckedIn}
             </p>
-            <p class="mt-2 text-[11px] text-stone-400">registradas en recepción</p>
+            <p class="mt-2 text-[11px] text-stone-400">registradas en el control</p>
           </div>
           <div class="nb-wiz-card p-5">
             <p class="font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-[#8a6547]">
-              Lugares restantes
+              Lugares disponibles
             </p>
             <p
               style="font-family: 'Cormorant Garamond', Georgia, serif;"
@@ -348,10 +372,10 @@ const guestCards = invitation
             <div class="relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div class="max-w-xl">
                 <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#d8b892]">
-                  Recepción
+                  Control de ingreso
                 </p>
                 <h2 class="mt-1 text-lg font-bold tracking-tight">
-                  Link de Recepción para el Portero
+                  Link para el portero o la recepción
                 </h2>
                 <p class="mt-1 text-xs leading-relaxed text-stone-400">
                   Compartí este link con quien esté en la puerta. No necesita
@@ -367,17 +391,17 @@ const guestCards = invitation
                       type="text"
                       readonly
                       value={receptionUrl}
-                      aria-label="Link de recepción para el portero"
+                        aria-label="Link de control de ingreso para el portero"
                       class="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 font-mono text-[11px] text-[#fbf8f2]"
                     />
                     <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                       <button
                         type="button"
                         data-copy-value={receptionUrl}
-                        data-copy-label="Copiar link de recepción"
+                        data-copy-label="Copiar link de control de ingreso"
                         class="nb-wiz-btn cursor-pointer rounded-full bg-[#d8b892] px-3 py-2.5 text-[11px] font-semibold text-stone-950 transition hover:bg-[#e5c9a6]"
                       >
-                        Copiar link de recepción
+                        Copiar link de control de ingreso
                       </button>
                       <a
                         href={receptionWhatsAppUrl}
@@ -395,7 +419,7 @@ const guestCards = invitation
                         rel="noreferrer"
                         class="rounded-lg border border-stone-700 bg-stone-900 px-3 py-2 text-[11px] font-semibold text-stone-200 transition hover:border-stone-500"
                       >
-                        Abrir vista de recepción ↗
+                        Abrir control de ingreso ↗
                       </a>
                       <button
                         type="button"
@@ -426,10 +450,11 @@ const guestCards = invitation
         <section class="nb-wiz-card animate-nb-fade-up mt-5 overflow-hidden">
           <div class="border-b border-[#efe6d8] px-5 py-4 sm:px-6">
             <h2 class="text-sm font-bold tracking-tight text-stone-900">
-              Cargar invitado o familia
+              Agregar invitado o familia
             </h2>
-            <p class="mt-0.5 text-[11px] text-stone-500">
-              Cada pase genera un link y un QR único para esa familia.
+            <p class="mt-0.5 text-[11px] leading-relaxed text-stone-500">
+              Cargá un grupo por fila. Si son 4 personas que entran juntas,
+              elegí 4 lugares: el pase y el QR serán uno solo para ese grupo.
             </p>
           </div>
 
@@ -458,7 +483,7 @@ const guestCards = invitation
                   for="guest-seats"
                   class="nb-wiz-label"
                 >
-                  Cupos asignados
+                  Lugares asignados
                 </label>
                 <select
                   id="guest-seats"
@@ -473,6 +498,9 @@ const guestCards = invitation
                     )
                   )}
                 </select>
+                <p class="mt-1.5 text-[11px] leading-relaxed text-stone-500">
+                  ¿Cuántas personas entran con este pase, incluido el titular?
+                </p>
               </div>
             </div>
 
@@ -499,7 +527,7 @@ const guestCards = invitation
                 type="submit"
                 class="nb-wiz-btn nb-wiz-btn-primary px-5 py-2.5 text-xs disabled:cursor-wait disabled:opacity-70"
               >
-                <span data-form-submit-label>Crear pase</span>
+                <span data-form-submit-label>Crear pase con QR</span>
               </button>
               <button
                 type="button"
@@ -528,8 +556,10 @@ const guestCards = invitation
             <p class="text-sm font-semibold text-stone-800">
               Todavía no cargaste invitados.
             </p>
-            <p class="mt-1 text-xs text-stone-500">
-              Creá el primer pase para generar un link único y su código QR.
+            <p class="mx-auto mt-1.5 max-w-lg text-xs leading-relaxed text-stone-500">
+              Usá el formulario de arriba para agregar tu primer grupo. Ejemplo:
+              “Familia Gómez” con 4 lugares te va a generar un pase con su link
+              y QR para compartir y controlar el ingreso.
             </p>
           </div>
         ) : (
@@ -609,7 +639,7 @@ const guestCards = invitation
                       </button>
                       <button
                         type="button"
-                        data-copy-value={`Hola ${guest.guest_name}, te compartimos el pase para ${invitationTitle}. Presentá este link en la recepción del evento: ${guest.passUrl}`}
+                        data-copy-value={`Hola ${guest.guest_name}, te compartimos el pase para ${invitationTitle}. Presentá este link en el ingreso del evento: ${guest.passUrl}`}
                         data-copy-label="Copiar WhatsApp"
                         class="cursor-pointer rounded-full border border-[#cdd6c4] bg-[#f4f7ef] px-3 py-1.5 text-[10px] font-semibold text-[#3f5233] transition hover:bg-[#e9efe2]"
                       >
@@ -683,7 +713,7 @@ const guestCards = invitation
       editingId = '';
       form?.reset();
       if (seatsInput) seatsInput.value = '2';
-      if (submitLabel) submitLabel.textContent = 'Crear pase';
+      if (submitLabel) submitLabel.textContent = 'Crear pase con QR';
       if (cancelEdit) cancelEdit.hidden = true;
       if (formStatus) formStatus.textContent = '';
     };

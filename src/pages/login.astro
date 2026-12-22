@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import TulumCoreLogo from '../components/TulumCoreLogo.astro';
 
 const { user, isAnonymous } = Astro.locals;
 const errorMessage = Astro.url.searchParams.get('error');
@@ -19,6 +20,11 @@ if (user && !isAnonymous) {
     <div
       aria-hidden="true"
       class="pointer-events-none absolute -right-32 bottom-0 h-96 w-96 rounded-full bg-stone-300/30 blur-3xl"
+    >
+    </div>
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute -bottom-16 right-1/3 h-72 w-72 rounded-full bg-[#1d8bff]/10 blur-3xl"
     >
     </div>
 
@@ -43,6 +49,11 @@ if (user && !isAnonymous) {
             class="pointer-events-none absolute -right-20 top-10 h-64 w-64 rounded-full bg-amber-500/20 blur-3xl"
           >
           </div>
+          <div
+            aria-hidden="true"
+            class="pointer-events-none absolute -bottom-16 left-10 h-64 w-64 rounded-full bg-[#1d8bff]/20 blur-3xl"
+          >
+          </div>
 
           <div class="relative z-10 flex items-center justify-between gap-3">
             <span
@@ -56,7 +67,7 @@ if (user && !isAnonymous) {
             <span
               class="nb-mono text-[9px] font-semibold uppercase tracking-[0.22em] text-white/55"
             >
-              NB · Panel
+              NB × Tulum Core
             </span>
           </div>
 
@@ -90,9 +101,15 @@ if (user && !isAnonymous) {
                 </li>
               ))}
             </ul>
-            <p class="mt-8 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-white/50">
+            <p class="mt-8 flex flex-wrap items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-white/50">
               <span class="h-1 w-1 rounded-full bg-amber-300/80"></span>
               NB Invitaciones
+              <span class="text-white/25" aria-hidden="true">×</span>
+              <TulumCoreLogo
+                surface="dark"
+                variant="horizontal"
+                class="h-3.5 w-auto opacity-75"
+              />
             </p>
           </div>
         </aside>
@@ -101,7 +118,7 @@ if (user && !isAnonymous) {
           class="animate-nb-fade-up flex w-full flex-col rounded-[2.25rem] border border-stone-900/10 bg-white/90 p-6 shadow-[0_30px_70px_-45px_rgba(28,25,23,0.4)] backdrop-blur-sm sm:p-9 lg:min-h-[40rem]"
         >
           <div class="flex items-center justify-between gap-3">
-            <p class="nb-eyebrow text-amber-700">Acceso clientes</p>
+            <p class="nb-eyebrow text-[#0b5fb8]">Acceso clientes</p>
             <span
               class="nb-mono hidden text-[9px] font-semibold uppercase tracking-[0.18em] text-stone-400 sm:inline"
             >
@@ -225,7 +242,7 @@ if (user && !isAnonymous) {
               </a>
               <a
                 href="/registro"
-                class="font-semibold text-stone-900 underline decoration-amber-500/60 underline-offset-4 transition hover:decoration-stone-900"
+                class="font-semibold text-[#0b5fb8] underline decoration-[#1d8bff]/40 underline-offset-4 transition hover:text-[#084a8f] hover:decoration-[#084a8f]"
               >
                 Crear cuenta
               </a>
@@ -239,6 +256,15 @@ if (user && !isAnonymous) {
                 >✓</span
               >
               Tus borradores quedan asociados a tu sesión de forma segura.
+            </p>
+            <p class="mt-2 text-[11px] text-stone-500">
+              ¿Primera vez por acá?{' '}
+              <a
+                href="/ayuda"
+                class="font-semibold text-[#0b5fb8] underline decoration-[#1d8bff]/40 underline-offset-4 transition hover:text-[#084a8f]"
+              >
+                Mirá la guía rápida
+              </a>
             </p>
           </div>
         </div>

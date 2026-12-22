@@ -1,4 +1,6 @@
 ---
+import TulumCoreLogo from './TulumCoreLogo.astro';
+
 const year = new Date().getFullYear();
 ---
 
@@ -12,35 +14,53 @@ const year = new Date().getFullYear();
     class="pointer-events-none absolute -bottom-32 left-1/2 h-64 w-2xl -translate-x-1/2 rounded-full bg-amber-500/10 blur-3xl"
   >
   </div>
+  <div
+    aria-hidden="true"
+    class="pointer-events-none absolute -right-24 top-10 h-64 w-64 rounded-full bg-[#1d8bff]/10 blur-3xl"
+  >
+  </div>
 
   <div class="relative z-10 mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
     <div class="grid gap-10 lg:grid-cols-[1.5fr_1fr_1fr]">
       <div class="max-w-sm">
-        <a
-          href="/"
-          class="group inline-flex items-center gap-3 transition hover:opacity-90"
-          aria-label="NB Invitaciones — Inicio"
-        >
-          <span
-            class="grid h-11 w-11 place-items-center overflow-hidden rounded-full ring-2 ring-white/20 transition group-hover:ring-white/40"
+        <div class="flex flex-wrap items-center gap-3">
+          <a
+            href="/"
+            class="group inline-flex items-center gap-3 transition hover:opacity-90"
+            aria-label="NB Invitaciones — Inicio"
           >
-            <img
-              src="/logo-nb.jpg"
-              alt="Logo NB Invitaciones"
-              width="44"
-              height="44"
-              class="h-full w-full object-cover"
+            <span
+              class="grid h-11 w-11 place-items-center overflow-hidden rounded-full ring-2 ring-white/20 transition group-hover:ring-white/40"
+            >
+              <img
+                src="/logo-nb.jpg"
+                alt="Logo NB Invitaciones"
+                width="44"
+                height="44"
+                class="h-full w-full object-cover"
+              />
+            </span>
+            <span class="flex flex-col leading-none text-white">
+              <span class="text-sm font-bold tracking-[0.18em]">NB</span>
+              <span
+                class="mt-1 text-[8px] font-semibold uppercase tracking-[0.3em] text-stone-400"
+              >
+                Invitaciones
+              </span>
+            </span>
+          </a>
+          <span aria-hidden="true" class="h-8 w-px bg-white/15"></span>
+          <span
+            class="inline-flex items-center"
+            aria-label="Tulum Core — Socio tecnológico"
+          >
+            <TulumCoreLogo
+              surface="dark"
+              variant="horizontal"
+              class="h-5 w-auto"
             />
           </span>
-          <span class="flex flex-col leading-none text-white">
-            <span class="text-sm font-bold tracking-[0.18em]">NB</span>
-            <span
-              class="mt-1 text-[8px] font-semibold uppercase tracking-[0.3em] text-stone-400"
-            >
-              Invitaciones
-            </span>
-          </span>
-        </a>
+        </div>
         <p class="mt-5 text-sm leading-relaxed text-stone-400">
           Invitaciones digitales con identidad: fotos, música, ubicación y
           confirmación de invitados en un solo link.
@@ -85,6 +105,15 @@ const year = new Date().getFullYear();
               Mis invitaciones
             </a>
           </li>
+          <li>
+            <a
+              href="/ayuda"
+              class="inline-flex items-center gap-2 text-stone-300 transition hover:text-white"
+            >
+              <span class="h-1 w-1 rounded-full bg-amber-400/70"></span>
+              Guía rápida
+            </a>
+          </li>
         </ul>
       </div>
 
@@ -125,9 +154,42 @@ const year = new Date().getFullYear();
     </div>
 
     <div
-      class="mt-12 flex flex-col gap-3 border-t border-white/10 pt-6 text-[11px] text-stone-500 sm:flex-row sm:items-center sm:justify-between"
+      class="mt-12 flex flex-col gap-5 rounded-2xl border border-[#1d8bff]/20 bg-linear-to-r from-[#1d8bff]/[0.08] via-white/[0.03] to-transparent p-5 sm:flex-row sm:items-center sm:justify-between"
     >
-      <p>© {year} NB Invitaciones. Todos los derechos reservados.</p>
+      <div class="flex items-start gap-3">
+        <TulumCoreLogo
+          surface="dark"
+          variant="icon"
+          class="h-9 w-9 shrink-0"
+        />
+        <div>
+          <p
+            class="nb-mono text-[9px] font-semibold uppercase tracking-[0.22em] text-amber-200/80"
+          >
+            Socio tecnológico
+          </p>
+          <p class="mt-1.5 text-xs leading-relaxed text-stone-300">
+            NB Invitaciones es una plataforma de{' '}
+            <strong class="font-semibold text-white">NB Productora</strong>,
+            desarrollada con tecnología de{' '}
+            <strong class="font-semibold text-white">Tulum Core</strong>.
+          </p>
+        </div>
+      </div>
+      <span
+        class="nb-mono shrink-0 rounded-full border border-[#1d8bff]/30 bg-[#1d8bff]/10 px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[0.18em] text-[#9fd0ff]"
+      >
+        NB Productora × Tulum Core
+      </span>
+    </div>
+
+    <div
+      class="mt-8 flex flex-col gap-3 border-t border-white/10 pt-6 text-[11px] text-stone-500 sm:flex-row sm:items-center sm:justify-between"
+    >
+      <p>
+        © {year} NB Invitaciones · NB Productora × Tulum Core. Todos los
+        derechos reservados.
+      </p>
       <p class="flex items-center gap-2">
         <span class="h-1 w-1 rounded-full bg-amber-400/80"></span>
         Diseñado para celebrar lo que importa.

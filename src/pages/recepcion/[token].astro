@@ -35,10 +35,10 @@ let loadError = '';
 let errorStatus = 404;
 
 if (!token) {
-  loadError = 'Este link de recepción no es válido.';
+  loadError = 'Este link de control de ingreso no es válido.';
 } else if (!admin) {
   errorStatus = 500;
-  loadError = 'La recepción no está disponible en este momento.';
+  loadError = 'El control de ingreso no está disponible en este momento.';
 } else {
   const { data, error } = await admin
     .from('invitations')
@@ -49,10 +49,10 @@ if (!token) {
   if (error) {
     console.error('[GET /recepcion/[token]] Error invitación:', error.message);
     errorStatus = 500;
-    loadError = 'No pudimos cargar la recepción.';
+    loadError = 'No pudimos cargar el control de ingreso.';
   } else if (!data) {
     loadError =
-      'Este link de recepción no existe o fue regenerado por los anfitriones.';
+      'Este link de control de ingreso no existe o fue regenerado por los anfitriones.';
   } else {
     invitation = data as InvitationRow;
 
@@ -130,7 +130,7 @@ const totalProgress =
 
 <ReceptionLayout
   title={
-    invitation ? `Recepción — ${eventTitle}` : 'Recepción — NB Invitaciones'
+    invitation ? `Control de ingreso — ${eventTitle}` : 'Control de ingreso — NB Invitaciones'
   }
 >
   {!invitation || loadError ? (
@@ -147,13 +147,13 @@ const totalProgress =
         <div class="relative">
           <span class="nb-mono inline-flex items-center gap-2 text-[9px] font-semibold uppercase tracking-[0.24em] text-amber-200/80">
             <span class="h-1 w-1 rounded-full bg-amber-300"></span>
-            Recepción · NB Invitaciones
+            Control de ingreso · NB Invitaciones
           </span>
           <span class="mx-auto mt-6 flex h-14 w-14 items-center justify-center rounded-full border border-amber-300/30 bg-amber-300/10 text-xl text-amber-200">
             !
           </span>
           <h1 class="nb-serif mt-5 text-3xl font-semibold italic leading-tight text-stone-50">
-            Recepción no disponible
+            Control de ingreso no disponible
           </h1>
           <p class="mx-auto mt-3 max-w-xs text-sm leading-relaxed text-stone-400">
             {loadError}
@@ -167,7 +167,7 @@ const totalProgress =
             <span class="h-px flex-1 bg-current opacity-40"></span>
           </div>
           <p class="mt-5 text-[11px] leading-relaxed text-stone-500">
-            Pedile a los anfitriones el link de recepción actualizado.
+            Pedile a los anfitriones el link de control de ingreso actualizado.
           </p>
         </div>
       </div>
@@ -180,7 +180,7 @@ const totalProgress =
             <div class="min-w-0">
               <p class="nb-mono flex items-center gap-2 text-[9px] font-semibold uppercase tracking-[0.22em] text-amber-200/85">
                 <span class="nb-pulse-dot h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
-                Recepción · NB Invitaciones
+                Control de ingreso · NB Invitaciones
               </p>
               <h1 class="nb-serif mt-1.5 truncate text-2xl font-semibold italic leading-tight text-stone-50">
                 {eventTitle}

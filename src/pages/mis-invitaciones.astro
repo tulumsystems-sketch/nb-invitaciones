@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import OnboardingWelcome from '../components/dashboard/OnboardingWelcome.astro';
+import HelpPanel from '../components/HelpPanel.astro';
 
 const { supabase, user, isAnonymous } = Astro.locals;
 
@@ -46,6 +47,10 @@ function getStatusLabel(status: string): string {
           aria-hidden="true"
           class="pointer-events-none absolute -bottom-28 left-1/3 h-56 w-56 rounded-full bg-[#e6d9c5]/40 blur-3xl"
         />
+        <div
+          aria-hidden="true"
+          class="pointer-events-none absolute -bottom-24 right-10 h-56 w-56 rounded-full bg-[#1d8bff]/15 blur-3xl"
+        />
         <div class="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div>
             <span class="inline-flex items-center gap-2 rounded-full border border-[#e4d6c2] bg-white/70 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8a6547] backdrop-blur">
@@ -59,8 +64,8 @@ function getStatusLabel(status: string): string {
               Mis invitaciones
             </h1>
             <p class="mt-3 max-w-xl text-sm leading-relaxed text-stone-600">
-              Administrá tus borradores, publicá tu enlace o retomá la edición
-              cuando quieras.
+              Creá, editá y publicá tus invitaciones, y entrá a invitados y
+              confirmaciones desde cada tarjeta.
             </p>
           </div>
 
@@ -92,6 +97,31 @@ function getStatusLabel(status: string): string {
           </div>
         </div>
       </div>
+
+      <HelpPanel
+        eyebrow="Cómo funciona"
+        title="¿Qué podés hacer desde acá?"
+        description="Cada tarjeta es una invitación. Desde sus opciones administrás todo el recorrido, sin salir de esta página."
+        steps={[
+          {
+            title: 'Creá o editá',
+            text: 'Entrá a Continuar edición o tocá + Nueva invitación para armarla paso a paso.',
+          },
+          {
+            title: 'Revisá la vista previa',
+            text: 'Probala en privado y gratis antes de decidir publicarla.',
+          },
+          {
+            title: 'Publicá y compartí',
+            text: 'En Opciones → Publicar activás el link para compartir por WhatsApp.',
+          },
+          {
+            title: 'Administrá invitados',
+            text: 'En Opciones → Invitados y pases QR cargás familias con su QR; en Confirmaciones ves las respuestas.',
+          },
+        ]}
+        class="mt-5"
+      />
 
       {error && (
         <div class="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-xs font-medium text-red-700">
@@ -145,13 +175,13 @@ function getStatusLabel(status: string): string {
             return (
               <article
                 data-invitation-card={inv.id}
-                class="nb-wiz-card nb-card-hover group flex flex-col justify-between overflow-hidden"
+                class="nb-wiz-card nb-card-hover group flex flex-col justify-between"
               >
                 <div>
-                  <div class="relative h-28 overflow-hidden border-b border-[#ece3d5] bg-[#f7f1e7] px-5 py-4">
+                  <div class="relative h-28 overflow-hidden rounded-t-[1.5rem] border-b border-[#ece3d5] bg-[#f7f1e7] px-5 py-4">
                     <div
                       aria-hidden="true"
-                      class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_85%_15%,rgba(216,184,146,0.35),transparent_55%)]"
+                      class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_85%_15%,rgba(216,184,146,0.35),transparent_55%),radial-gradient(circle_at_10%_90%,rgba(29,139,255,0.16),transparent_55%)]"
                     />
                     <span
                       aria-hidden="true"
@@ -207,7 +237,7 @@ function getStatusLabel(status: string): string {
                       <div class="mt-3">
                         <div class="h-1 overflow-hidden rounded-full bg-[#efe7da]">
                           <div
-                            class="h-full rounded-full bg-[#b08968] transition-all"
+                            class="h-full rounded-full bg-linear-to-r from-[#1d8bff] to-[#0b5fb8] transition-all"
                             style={{ width: `${progress}%` }}
                           />
                         </div>
@@ -223,7 +253,7 @@ function getStatusLabel(status: string): string {
                           href={publicPath}
                           target="_blank"
                           rel="noreferrer"
-                          class="shrink-0 rounded-full border border-[#ddd0bd] bg-white px-3 py-1.5 text-[10px] font-semibold text-stone-700 transition hover:border-[#b08968] hover:text-stone-900"
+                          class="shrink-0 rounded-full border border-[#ddd0bd] bg-white px-3 py-1.5 text-[10px] font-semibold text-stone-700 transition hover:border-[#1d8bff] hover:text-[#0b5fb8]"
                         >
                           Abrir
                         </a>
@@ -242,7 +272,7 @@ function getStatusLabel(status: string): string {
                   <div class="flex items-center gap-1.5">
                     <a
                       href={previewPath}
-                      class="rounded-full border border-[#ddd0bd] bg-white px-2.5 py-1.5 text-[10px] font-semibold text-stone-700 transition hover:border-[#b08968] hover:text-stone-900"
+                      class="rounded-full border border-[#ddd0bd] bg-white px-2.5 py-1.5 text-[10px] font-semibold text-stone-700 transition hover:border-[#1d8bff] hover:text-[#0b5fb8]"
                     >
                       Vista previa
                     </a>
@@ -251,14 +281,14 @@ function getStatusLabel(status: string): string {
                       href={primaryAction.href}
                       target={primaryAction.external ? '_blank' : undefined}
                       rel={primaryAction.external ? 'noreferrer' : undefined}
-                      class="rounded-full bg-stone-900 px-3 py-1.5 text-[10px] font-semibold text-[#fbf8f2] transition hover:bg-stone-800"
+                      class="rounded-full bg-linear-to-r from-[#1d8bff] to-[#0b5fb8] px-3 py-1.5 text-[10px] font-semibold text-white shadow-[0_10px_22px_-14px_rgba(29,139,255,0.85)] transition hover:from-[#0f7af0] hover:to-[#084a8f]"
                     >
                       {primaryAction.label}
                     </a>
 
                     <details class="relative" data-invitation-actions>
-                      <summary class="flex cursor-pointer list-none items-center gap-1 rounded-full border border-[#ddd0bd] bg-white px-2.5 py-1.5 text-[10px] font-semibold text-stone-700 transition hover:border-[#b08968] hover:text-stone-900 [&::-webkit-details-marker]:hidden">
-                        Más
+                      <summary class="flex cursor-pointer list-none items-center gap-1 rounded-full border border-[#ddd0bd] bg-white px-2.5 py-1.5 text-[10px] font-semibold text-stone-700 transition hover:border-[#1d8bff] hover:text-[#0b5fb8] [&::-webkit-details-marker]:hidden">
+                        Opciones
                         <span aria-hidden="true" class="text-[8px]">▼</span>
                       </summary>
 
@@ -267,19 +297,19 @@ function getStatusLabel(status: string): string {
                           href={editPath}
                           class="block rounded-xl px-3 py-2 text-[11px] font-semibold text-stone-700 transition hover:bg-[#f7f1e7]"
                         >
-                          Editar contenido
+                          Editar invitación
                         </a>
                         <a
                           href={paymentPath}
                           class="block rounded-xl px-3 py-2 text-[11px] font-semibold text-stone-700 transition hover:bg-[#f7f1e7]"
                         >
-                          Pago
+                          Pago y publicación
                         </a>
                         <a
                           href={`/mis-invitaciones/${inv.id}/invitados`}
                           class="block rounded-xl px-3 py-2 text-[11px] font-semibold text-stone-700 transition hover:bg-[#f7f1e7]"
                         >
-                          Invitados
+                          Invitados y pases QR
                         </a>
                         <a
                           href={`/mis-invitaciones/${inv.id}/rsvps`}

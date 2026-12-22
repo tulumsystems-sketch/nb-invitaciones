@@ -1,6 +1,7 @@
 ---
 import PublicLayout from '../../layouts/PublicLayout.astro';
 import InvitationView from '../../components/public/InvitationView.astro';
+import TulumCoreLogo from '../../components/TulumCoreLogo.astro';
 import { buildDemoContent, DEMOS, findDemo } from '../../lib/demos';
 
 export const prerender = false;
@@ -32,31 +33,50 @@ const otherDemos = DEMOS.filter((item) => item.slug !== demo?.slug).slice(0, 3);
         <div
           class="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6"
         >
-          <a
-            href="/"
-            class="group flex shrink-0 items-center gap-2.5 transition hover:opacity-90"
-            aria-label="NB Invitaciones — Inicio"
-          >
-            <span
-              class="grid h-9 w-9 place-items-center overflow-hidden rounded-full ring-1 ring-stone-300 transition group-hover:ring-stone-500"
+          <div class="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <a
+              href="/"
+              class="group flex shrink-0 items-center gap-2.5 transition hover:opacity-90"
+              aria-label="NB Invitaciones — Inicio"
             >
-              <img
-                src="/logo-nb.jpg"
-                alt="Logo NB Invitaciones"
-                width="36"
-                height="36"
-                class="h-full w-full object-cover"
-              />
-            </span>
-            <span class="flex flex-col leading-none text-stone-900">
-              <span class="text-[13px] font-bold tracking-[0.18em]">NB</span>
               <span
-                class="mt-1 text-[8px] font-semibold uppercase tracking-[0.3em] text-stone-500"
+                class="grid h-9 w-9 place-items-center overflow-hidden rounded-full ring-1 ring-stone-300 transition group-hover:ring-stone-500"
               >
-                Invitaciones
+                <img
+                  src="/logo-nb.jpg"
+                  alt="Logo NB Invitaciones"
+                  width="36"
+                  height="36"
+                  class="h-full w-full object-cover"
+                />
               </span>
-            </span>
-          </a>
+              <span class="flex flex-col leading-none text-stone-900">
+                <span class="text-[13px] font-bold tracking-[0.18em]">NB</span>
+                <span
+                  class="mt-1 text-[8px] font-semibold uppercase tracking-[0.3em] text-stone-500"
+                >
+                  Invitaciones
+                </span>
+              </span>
+            </a>
+            <span aria-hidden="true" class="h-7 w-px bg-stone-900/10"></span>
+            <a
+              href="/"
+              class="flex shrink-0 items-center transition hover:opacity-90"
+              aria-label="Tulum Core — Socio tecnológico"
+            >
+              <TulumCoreLogo
+                surface="light"
+                variant="horizontal"
+                class="hidden h-4 w-auto sm:block"
+              />
+              <TulumCoreLogo
+                surface="light"
+                variant="icon"
+                class="h-7 w-7 sm:hidden"
+              />
+            </a>
+          </div>
 
           <div class="flex items-center gap-2">
             <a
@@ -124,7 +144,7 @@ const otherDemos = DEMOS.filter((item) => item.slug !== demo?.slug).slice(0, 3);
             <div class="flex shrink-0 flex-wrap items-center gap-2">
               <a
                 href="/ejemplos"
-                class="nb-btn nb-btn-ghost-light nb-btn-sm"
+                class="nb-btn nb-btn-ghost-light nb-btn-sm border-[#7cc0ff]/40 hover:border-[#9fd0ff] hover:bg-[#1d8bff]/20"
               >
                 Ver más demos
               </a>
@@ -151,7 +171,7 @@ const otherDemos = DEMOS.filter((item) => item.slug !== demo?.slug).slice(0, 3);
           class="flex flex-col gap-4 border-t border-stone-900/10 pt-10 sm:flex-row sm:items-end sm:justify-between"
         >
           <div>
-            <p class="nb-eyebrow text-amber-700">Seguí explorando</p>
+            <p class="nb-eyebrow text-[#0b5fb8]">Seguí explorando</p>
             <h2
               class="nb-serif mt-3 text-3xl font-semibold italic leading-tight text-stone-900 sm:text-4xl"
             >
@@ -246,7 +266,7 @@ const otherDemos = DEMOS.filter((item) => item.slug !== demo?.slug).slice(0, 3);
       </div>
       <div class="relative z-10">
         <p class="nb-eyebrow nb-eyebrow-bare justify-center text-amber-700">
-          NB Invitaciones · Demos
+          NB Invitaciones × Tulum Core · Demos
         </p>
         <h1
           class="nb-serif mt-4 text-4xl font-semibold italic leading-tight tracking-tight text-stone-900 sm:text-5xl"

@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../../layouts/BaseLayout.astro';
+import HelpPanel from '../../../components/HelpPanel.astro';
 import { getSupabaseAdmin } from '../../../lib/supabase-admin';
 import {
   formatEventDate,
@@ -173,8 +174,8 @@ const exportPayload = rsvpRecords.map((rsvp) => ({
 <BaseLayout
   title={
     invitation
-      ? `Confirmaciones — ${invitationTitle}`
-      : 'Confirmaciones — NB Invitaciones'
+      ? `Confirmaciones de invitados — ${invitationTitle}`
+      : 'Confirmaciones de invitados — NB Invitaciones'
   }
 >
   <div class="nb-wiz-shell min-h-[calc(100vh-4rem)]">
@@ -229,7 +230,7 @@ const exportPayload = rsvpRecords.map((rsvp) => ({
                 style="font-family: 'Cormorant Garamond', Georgia, serif;"
                 class="mt-3 text-[2.4rem] font-semibold italic leading-[1] tracking-tight text-stone-900 sm:text-[3rem]"
               >
-                Confirmaciones
+                Confirmaciones de invitados
               </h1>
               <p class="mt-1.5 truncate text-sm font-medium text-stone-700">
                 {invitationTitle}
@@ -254,7 +255,7 @@ const exportPayload = rsvpRecords.map((rsvp) => ({
                 href={`/mis-invitaciones/${invitation.id}/invitados`}
                 class="nb-wiz-btn nb-wiz-btn-secondary px-4 py-2.5 text-xs"
               >
-                Invitados y pases
+                Invitados y pases QR
               </a>
               <a
                 href={`/crear?draft=${invitation.id}`}
@@ -265,6 +266,29 @@ const exportPayload = rsvpRecords.map((rsvp) => ({
             </div>
           </div>
         </header>
+
+        <HelpPanel
+          eyebrow="Guía de confirmaciones"
+          title="¿Qué son las confirmaciones?"
+          description="Son las respuestas que dejan tus invitados desde la invitación publicada: si vienen, cuántas personas son y si tienen alguna nota o restricción. Aparecen acá automáticamente."
+          steps={[
+            {
+              title: 'Publicá la invitación',
+              text: 'Mientras está en borrador no se reciben respuestas. Al publicarla, el formulario de confirmación queda activo.',
+            },
+            {
+              title: 'Seguí las respuestas',
+              text: 'Cada vez que alguien responde, se actualizan los totales y la lista de este panel.',
+            },
+            {
+              title: 'Compartí con el salón',
+              text: 'Copiá la lista para WhatsApp o exportá un CSV. Las confirmaciones no crean pases QR automáticamente.',
+            },
+          ]}
+          linkHref="/ayuda#confirmaciones"
+          linkLabel="Ver guía completa de confirmaciones"
+          class="mt-5"
+        />
 
         {rsvpError ? (
           <div class="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-xs font-medium text-red-700">
@@ -419,21 +443,37 @@ const exportPayload = rsvpRecords.map((rsvp) => ({
                   <p class="mt-4 text-sm font-semibold text-stone-800">
                     Todavía no hay confirmaciones.
                   </p>
-                  <p class="mt-1 text-xs text-stone-500">
+                  <p class="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-stone-500">
                     {isPublished
-                      ? 'Cuando alguien complete el formulario de la invitación, aparecerá acá.'
-                      : 'Publicá la invitación para empezar a recibir confirmaciones.'}
+                      ? 'Cuando un invitado abra tu link y complete el formulario de confirmación, su respuesta aparecerá acá.'
+                      : 'Publicá la invitación para activar el formulario y empezar a recibir confirmaciones.'}
                   </p>
-                  {isPublished && (
+                  <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
+                    {isPublished && (
+                      <a
+                        href={publicPath}
+                        target="_blank"
+                        rel="noreferrer"
+                        class="nb-wiz-btn nb-wiz-btn-secondary inline-block px-4 py-2 text-xs"
+                      >
+                        Abrir invitación pública
+                      </a>
+                    )}
+                    {!isPublished && (
+                      <a
+                        href="/mis-invitaciones"
+                        class="nb-wiz-btn nb-wiz-btn-primary inline-block px-4 py-2 text-xs"
+                      >
+                        Ir a mis invitaciones a publicar
+                      </a>
+                    )}
                     <a
-                      href={publicPath}
-                      target="_blank"
-                      rel="noreferrer"
-                      class="nb-wiz-btn nb-wiz-btn-secondary mt-4 inline-block px-4 py-2 text-xs"
+                      href={`/mis-invitaciones/${invitation.id}/invitados`}
+                      class="nb-wiz-btn nb-wiz-btn-secondary inline-block px-4 py-2 text-xs"
                     >
-                      Abrir invitación pública
+                      Cargar invitados y pases QR
                     </a>
-                  )}
+                  </div>
                 </div>
               ) : (
                 <>
