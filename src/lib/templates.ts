@@ -40,6 +40,7 @@ export interface InvitationStyleConfig {
     rsvp: boolean;
   };
   welcome_screen: WelcomeScreenConfig;
+  background_image?: string | null;
 }
 
 export interface TemplateMeta {

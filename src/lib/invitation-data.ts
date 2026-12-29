@@ -15,6 +15,11 @@ export interface InvitationPhotos {
   closing: string | null;
 }
 
+export interface InvitationVideos {
+  cover: string | null;
+  gallery: string[];
+}
+
 export interface InvitationMusicConfig {
   mode: 'none' | 'library' | 'youtube';
   trackId: string | null;
@@ -49,6 +54,7 @@ export interface InvitationContent {
   lodging_text: string;
   hashtag: string;
   photos: InvitationPhotos;
+  videos: InvitationVideos;
   music: InvitationMusicConfig;
 }
 
@@ -77,9 +83,10 @@ export const DEFAULT_PUBLIC_STYLE: InvitationStyleConfig = {
     rsvp: true,
   },
   welcome_screen: {
-    enabled: false,
+    enabled: true,
     message: DEFAULT_WELCOME_MESSAGE,
   },
+  background_image: null,
 };
 
 function asString(value: unknown, fallback = ''): string {
@@ -105,6 +112,20 @@ function normalizePhotos(raw: unknown): InvitationPhotos {
       typeof source.closing === 'string' && source.closing
         ? source.closing
         : null,
+  };
+}
+
+export function normalizeInvitationVideos(raw: unknown): InvitationVideos {
+  const source =
+    raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  return {
+    cover:
+      typeof source.cover === 'string' && source.cover ? source.cover : null,
+    gallery: Array.isArray(source.gallery)
+      ? source.gallery.filter(
+          (url): url is string => typeof url === 'string' && Boolean(url)
+        )
+      : [],
   };
 }
 
@@ -161,6 +182,7 @@ export function normalizeInvitationData(
     lodging_text: asString(source.lodging_text),
     hashtag: asString(source.hashtag),
     photos: normalizePhotos(source.photos),
+    videos: normalizeInvitationVideos(source.videos),
     music: normalizeMusic(source.music),
   };
 }
@@ -232,9 +254,14 @@ export function normalizeInvitationStyle(raw: unknown): InvitationStyleConfig {
       rsvp: asBoolean(sections.rsvp, true),
     },
     welcome_screen: {
-      enabled: asBoolean(welcomeScreen.enabled, false),
+      enabled: true,
       message: welcomeMessage || DEFAULT_WELCOME_MESSAGE,
     },
+    background_image:
+      typeof source.background_image === 'string' &&
+      /^https?:\/\//i.test(source.background_image)
+        ? source.background_image
+        : null,
   };
 }
 

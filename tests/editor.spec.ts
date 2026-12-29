@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 const draftId = '11111111-1111-4111-8111-111111111111';
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page, context }) => {
   await page.route('**/api/auth/anon', async (route) => {
     await route.fulfill({
       json: {
@@ -39,7 +39,7 @@ test.beforeEach(async ({ page }) => {
     });
   });
 
-  await page.route('**/preview/e2e-token**', async (route) => {
+  await context.route('**/preview/e2e-token**', async (route) => {
     await route.fulfill({
       status: 200,
       contentType: 'text/html',
@@ -79,7 +79,10 @@ test('quick start aplica evento, diseño y datos base', async ({ page }) => {
   await expect(page.locator('#event-date')).toHaveValue('2027-02-14T20:00');
 });
 
-test('guarda borrador y abre preview completa en iframe', async ({ page }) => {
+test('guarda borrador y abre preview completa en otra pestaña', async ({
+  page,
+  context,
+}) => {
   await page.goto('/crear');
   await page.getByRole('button', { name: 'Saltar' }).click();
 
@@ -88,17 +91,14 @@ test('guarda borrador y abre preview completa en iframe', async ({ page }) => {
     page.getByText('Borrador guardado · e2e-slug').first()
   ).toBeVisible();
 
+  const popupPromise = context.waitForEvent('page');
   await page.getByRole('button', { name: 'Vista previa', exact: true }).click();
+  const popup = await popupPromise;
 
-  const dialog = page.getByRole('dialog');
-  await expect(dialog).toBeVisible();
-
-  const iframe = dialog.locator('iframe');
-  await expect(iframe).toHaveAttribute('src', /\/preview\/e2e-token\?embed=1$/);
+  await expect(popup).toHaveURL(/\/preview\/e2e-token\?/);
+  await expect(popup).toHaveURL(/inv=Familia/);
   await expect(
-    page.frameLocator('iframe').getByRole('heading', {
-      name: 'Ana & Luis E2E',
-    })
+    popup.getByRole('heading', { name: 'Ana & Luis E2E' })
   ).toBeVisible();
 });
 
@@ -111,7 +111,7 @@ test('muestra todas las secciones y navega con el índice', async ({ page }) => 
     ['section-2', 'Datos principales'],
     ['section-3', 'Ubicación'],
     ['section-4', 'Protagonistas'],
-    ['section-5', 'Fotos'],
+    ['section-5', 'Fotos y videos'],
     ['section-6', 'Música'],
     ['section-7', 'Confirmación y vestimenta'],
     ['section-8', 'Información útil'],

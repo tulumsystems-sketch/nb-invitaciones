@@ -60,9 +60,13 @@ const isEditorial = theme.key === 'editorial';
 const isCorporate = theme.key === 'corporativa';
 const layoutClass = `nb-layout-${theme.key}`;
 const styleVars = `--nb-page:${theme.pageTint};--nb-surface:${theme.surface};--nb-card:${theme.card};--nb-soft:${theme.soft};--nb-ink:${theme.ink};--nb-muted:${theme.muted};--nb-line:${theme.line};--nb-primary:${theme.primary};--nb-accent:${theme.accent};--nb-on-primary:${theme.onPrimary};--nb-on-accent:${theme.onAccent};--nb-radius:${theme.radius};`;
+const backgroundImageUrl = getSafeHttpUrl(style.background_image || '');
+const imageBackgroundCss = backgroundImageUrl
+  ? `background-color:${theme.surface};background-image:linear-gradient(color-mix(in srgb, ${theme.surface} 82%, transparent), color-mix(in srgb, ${theme.surface} 82%, transparent)),url("${backgroundImageUrl}");background-size:cover;background-position:center;background-repeat:no-repeat;`
+  : '';
 
 const welcomeScreen = style.welcome_screen;
-const showWelcomeScreen = welcomeScreen.enabled;
+const showWelcomeScreen = true;
 const welcomeMessage = welcomeScreen.message || DEFAULT_WELCOME_MESSAGE;
 const guestName = guest?.name.trim() || '';
 const guestSeats =
@@ -89,6 +93,14 @@ const galleryUrls = content.photos.gallery
   .map((url) => getSafeHttpUrl(url))
   .filter((url): url is string => Boolean(url));
 const closingUrl = getSafeHttpUrl(content.photos.closing || '');
+const coverVideoUrl = getSafeHttpUrl(content.videos.cover || '');
+const galleryVideoUrls = content.videos.gallery
+  .map((url) => getSafeHttpUrl(url))
+  .filter((url): url is string => Boolean(url));
+const galleryItems = [
+  ...galleryUrls.map((url) => ({ type: 'image' as const, url })),
+  ...galleryVideoUrls.map((url) => ({ type: 'video' as const, url })),
+];
 
 const titleWords = displayTitle.split(/\s+/).filter(Boolean);
 const monogram =
@@ -103,6 +115,9 @@ const hasLibraryAudio = music.mode === 'library' && Boolean(audioUrl);
 const youtubeId =
   music.mode === 'youtube' ? extractYouTubeId(music.youtubeUrl) : null;
 const hasMusic = hasLibraryAudio || Boolean(youtubeId);
+const youtubeEmbedUrl = youtubeId
+  ? `https://www.youtube.com/embed/${youtubeId}?enablejsapi=1&playsinline=1&controls=0&modestbranding=1&rel=0&loop=1&playlist=${youtubeId}`
+  : null;
 const musicTitle = music.trackTitle.trim() || DEFAULT_MUSIC_TITLE;
 
 const countdown = content.enable_countdown
@@ -289,7 +304,7 @@ const scheduleItems = content.schedule_text
 
 const showDetails = style.sections.details && detailItems.length > 0;
 const showLocation = style.sections.location && locationItems.length > 0;
-const showGallery = style.sections.gallery !== false && galleryUrls.length > 0;
+const showGallery = style.sections.gallery !== false && galleryItems.length > 0;
 const showExtras =
   style.sections.extras &&
   Boolean(
@@ -446,11 +461,11 @@ const galleryTileClass = (index: number, total: number): string => {
     <div
       data-welcome-screen
       data-template={style.template_key}
-      class={`nb-welcome${preview ? ' nb-welcome--embedded' : ''}`}
+      class="nb-welcome"
       role="dialog"
       aria-modal="true"
       aria-labelledby="nb-welcome-title"
-      style={`font-family:${fontFamily};`}
+      style={`font-family:${fontFamily};${imageBackgroundCss}`}
     >
       <div class="nb-welcome-card">
         <span aria-hidden="true" class="nb-welcome-ornament">
@@ -519,7 +534,7 @@ const galleryTileClass = (index: number, total: number): string => {
     data-animation={style.animation}
     data-template={style.template_key}
     class={`nb-invitation ${layoutClass} relative mx-auto max-w-3xl overflow-hidden border border-[color:var(--nb-line)] text-[color:var(--nb-ink)] shadow-[0_30px_80px_-50px_rgba(28,25,23,0.45)]`}
-    style={`font-family:${fontFamily};background-color:${theme.surface};background-image:${theme.pattern || 'none'};background-size:${theme.patternSize};border-top-width:${isColorful ? '4px' : '1px'};border-top-color:${isColorful ? theme.accent : theme.line};`}
+    style={`font-family:${fontFamily};${imageBackgroundCss || `background-color:${theme.surface};background-image:${theme.pattern || 'none'};background-size:${theme.patternSize};`}border-top-width:${isColorful ? '4px' : '1px'};border-top-color:${isColorful ? theme.accent : theme.line};`}
   >
     {hasMusic && (
       <div data-nb-animate data-music-player class="nb-player">
@@ -556,7 +571,7 @@ const galleryTileClass = (index: number, total: number): string => {
         data-music-audio
         src={audioUrl}
         loop
-        preload="none"
+        preload="auto"
         class="hidden"
       ></audio>
     )}
@@ -566,6 +581,7 @@ const galleryTileClass = (index: number, total: number): string => {
         <iframe
           data-music-iframe
           data-youtube-id={youtubeId}
+          src={youtubeEmbedUrl ?? undefined}
           title="Audio de la invitación"
           allow="autoplay; encrypted-media"
           tabindex="-1"
@@ -578,7 +594,19 @@ const galleryTileClass = (index: number, total: number): string => {
         data-nb-animate
         class="nb-editorial-hero relative isolate overflow-hidden bg-stone-950 text-white"
       >
-        {coverUrl ? (
+        {coverVideoUrl ? (
+          <video
+            src={coverVideoUrl}
+            poster={coverUrl || undefined}
+            autoplay
+            muted
+            loop
+            playsinline
+            preload="metadata"
+            aria-hidden="true"
+            class="absolute inset-0 h-full w-full object-cover"
+          ></video>
+        ) : coverUrl ? (
           <img
             src={coverUrl}
             alt={`Portada de ${displayTitle}`}
@@ -666,22 +694,49 @@ const galleryTileClass = (index: number, total: number): string => {
             </ol>
           </div>
         )}
-        {coverUrl && (
+        {(coverVideoUrl || coverUrl) && (
           <div class="nb-corporate-photo">
-            <img src={coverUrl} alt={`Imagen de ${displayTitle}`} />
+            {coverVideoUrl ? (
+              <video
+                src={coverVideoUrl}
+                poster={coverUrl || undefined}
+                autoplay
+                muted
+                loop
+                playsinline
+                preload="metadata"
+                aria-hidden="true"
+              ></video>
+            ) : (
+              <img src={coverUrl || ''} alt={`Imagen de ${displayTitle}`} />
+            )}
           </div>
         )}
       </header>
-    ) : coverUrl ? (
+    ) : coverVideoUrl || coverUrl ? (
       <div
         data-nb-animate
         class="nb-cover relative isolate min-h-[31rem] overflow-hidden bg-stone-950 sm:min-h-[43rem]"
       >
-        <img
-          src={coverUrl}
-          alt={`Portada de ${displayTitle}`}
-          class="absolute inset-0 h-full w-full object-cover"
-        />
+        {coverVideoUrl ? (
+          <video
+            src={coverVideoUrl}
+            poster={coverUrl || undefined}
+            autoplay
+            muted
+            loop
+            playsinline
+            preload="metadata"
+            aria-hidden="true"
+            class="absolute inset-0 h-full w-full object-cover"
+          ></video>
+        ) : (
+          <img
+            src={coverUrl}
+            alt={`Portada de ${displayTitle}`}
+            class="absolute inset-0 h-full w-full object-cover"
+          />
+        )}
         <div class="nb-cover-shade absolute inset-0"></div>
 
         <div class="nb-cover-content min-h-[31rem] text-white sm:min-h-[43rem]">
@@ -847,10 +902,10 @@ const galleryTileClass = (index: number, total: number): string => {
           </div>
           <div class="nb-date-cell">
             <p class="nb-date-label">Lugar</p>
-            <p class="nb-date-value truncate text-base not-italic">
+            <p class="nb-date-value text-base not-italic">
               {mainVenueName || 'A confirmar'}
             </p>
-            <p class="nb-date-note truncate">
+            <p class="nb-date-note">
               {mainVenueAddress || 'Consultá la ubicación'}
             </p>
           </div>
@@ -861,7 +916,7 @@ const galleryTileClass = (index: number, total: number): string => {
         <div class="nb-date-grid nb-date-grid--single">
           <div class="nb-date-cell">
             <p class="nb-date-label">Fecha</p>
-            <p class="nb-date-value truncate text-base not-italic">
+            <p class="nb-date-value text-base not-italic">
               {formatEventDate(content.event_date)}
             </p>
           </div>
@@ -1083,23 +1138,37 @@ const galleryTileClass = (index: number, total: number): string => {
         </div>
 
         <div class="nb-gallery mt-6">
-          {galleryUrls.map((url, index) => (
-            <a
-              href={url}
-              target="_blank"
-              rel="noreferrer"
-              class={`nb-gallery-item group ${galleryTileClass(index, galleryUrls.length)}`}
-            >
-              <img
-                src={url}
-                alt={`Galería ${index + 1} de ${displayTitle}`}
-                loading="lazy"
-              />
-              <span class="absolute inset-0 bg-linear-to-t from-stone-950/45 via-transparent to-transparent opacity-0 transition duration-300 group-hover:opacity-100"></span>
-              <span class="nb-gallery-caption">Ver foto</span>
-              <span class="nb-gallery-index">0{index + 1}</span>
-            </a>
-          ))}
+          {galleryItems.map((item, index) =>
+            item.type === 'video' ? (
+              <div
+                class={`nb-gallery-item ${galleryTileClass(index, galleryItems.length)}`}
+              >
+                <video
+                  src={item.url}
+                  controls
+                  playsinline
+                  preload="metadata"
+                ></video>
+                <span class="nb-gallery-index">0{index + 1}</span>
+              </div>
+            ) : (
+              <a
+                href={item.url}
+                target="_blank"
+                rel="noreferrer"
+                class={`nb-gallery-item group ${galleryTileClass(index, galleryItems.length)}`}
+              >
+                <img
+                  src={item.url}
+                  alt={`Galería ${index + 1} de ${displayTitle}`}
+                  loading="lazy"
+                />
+                <span class="absolute inset-0 bg-linear-to-t from-stone-950/45 via-transparent to-transparent opacity-0 transition duration-300 group-hover:opacity-100"></span>
+                <span class="nb-gallery-caption">Ver foto</span>
+                <span class="nb-gallery-index">0{index + 1}</span>
+              </a>
+            )
+          )}
         </div>
       </section>
     )}
@@ -1559,6 +1628,8 @@ const galleryTileClass = (index: number, total: number): string => {
 
     let playing = false;
     let started = false;
+    let youtubeReady = false;
+    let pendingYouTubePlay = false;
 
     const setUI = (next: boolean) => {
       playing = next;
@@ -1578,13 +1649,43 @@ const galleryTileClass = (index: number, total: number): string => {
       }
     };
 
+    const sendYouTubeCommand = (func: 'playVideo' | 'pauseVideo') => {
+      if (!(iframe instanceof HTMLIFrameElement)) return;
+      iframe.contentWindow?.postMessage(
+        JSON.stringify({ event: 'command', func, args: [] }),
+        '*'
+      );
+    };
+
+    if (iframe instanceof HTMLIFrameElement) {
+      iframe.addEventListener('load', () => {
+        youtubeReady = true;
+        if (pendingYouTubePlay) {
+          pendingYouTubePlay = false;
+          sendYouTubeCommand('playVideo');
+        }
+      });
+    }
+
+    if (audio instanceof HTMLAudioElement) {
+      audio.addEventListener('playing', () => setUI(true));
+      audio.addEventListener('pause', () => setUI(false));
+      audio.addEventListener('error', () => {
+        started = false;
+        setUI(false);
+      });
+    }
+
     const playAudio = () => {
       if (!(audio instanceof HTMLAudioElement)) return;
       started = true;
       audio
         .play()
         .then(() => setUI(true))
-        .catch(() => setUI(false));
+        .catch(() => {
+          started = false;
+          setUI(false);
+        });
     };
 
     const playYouTube = () => {
@@ -1592,31 +1693,22 @@ const galleryTileClass = (index: number, total: number): string => {
       const youtubeId = iframe.getAttribute('data-youtube-id');
       if (!youtubeId) return;
 
-      if (!started) {
-        iframe.src = `https://www.youtube.com/embed/${youtubeId}?autoplay=1&enablejsapi=1&playsinline=1&controls=0&modestbranding=1&rel=0&loop=1&playlist=${youtubeId}`;
-        started = true;
-        setUI(true);
+      started = true;
+      setUI(true);
+      if (youtubeReady) {
+        sendYouTubeCommand('playVideo');
         return;
       }
 
-      iframe.contentWindow?.postMessage(
-        JSON.stringify({ event: 'command', func: 'playVideo', args: [] }),
-        '*'
-      );
-      setUI(true);
+      pendingYouTubePlay = true;
+      iframe.src = `https://www.youtube.com/embed/${youtubeId}?autoplay=1&enablejsapi=1&playsinline=1&controls=0&modestbranding=1&rel=0&loop=1&playlist=${youtubeId}`;
     };
 
     const pauseMusic = () => {
+      pendingYouTubePlay = false;
       if (audio instanceof HTMLAudioElement) audio.pause();
       if (iframe instanceof HTMLIFrameElement && started) {
-        iframe.contentWindow?.postMessage(
-          JSON.stringify({
-            event: 'command',
-            func: 'pauseVideo',
-            args: [],
-          }),
-          '*'
-        );
+        sendYouTubeCommand('pauseVideo');
       }
       setUI(false);
     };

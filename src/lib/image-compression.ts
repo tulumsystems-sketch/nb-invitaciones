@@ -15,9 +15,9 @@ export async function validateAndCompressImage(
   file: File,
   options?: { maxInputMb?: number; maxDimension?: number; quality?: number }
 ): Promise<CompressedImageResult> {
-  const maxInputMb = options?.maxInputMb ?? 15;
-  const maxDimension = options?.maxDimension ?? 1600;
-  const quality = options?.quality ?? 0.82;
+  const maxInputMb = options?.maxInputMb ?? 50;
+  const maxDimension = options?.maxDimension ?? 4096;
+  const quality = options?.quality ?? 0.9;
 
   if (!ALLOWED_MIME_TYPES.has(file.type)) {
     throw new Error('Formato no permitido. Solo se aceptan imágenes JPG, PNG o WEBP.');

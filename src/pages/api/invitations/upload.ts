@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro';
 import { createClient } from '@supabase/supabase-js';
 
 const BUCKET_NAME = 'invitations';
-const ALLOWED_SLOTS = new Set(['cover', 'gallery', 'closing']);
+const ALLOWED_SLOTS = new Set(['cover', 'gallery', 'closing', 'background']);
 const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 function getAdminStorageClient() {
@@ -68,7 +68,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   // Verificar que el borrador pertenezca al usuario actual
   const { data: invitation, error: invErr } = await supabase
     .from('invitations')
-    .select('id, owner_id, data')
+    .select('id, owner_id, data, style')
     .eq('id', draftId)
     .eq('owner_id', user.id)
     .maybeSingle();
@@ -91,7 +91,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     cover: typeof limitRow?.value?.cover === 'number' ? limitRow.value.cover : 1,
     gallery: typeof limitRow?.value?.gallery === 'number' ? limitRow.value.gallery : 6,
     closing: typeof limitRow?.value?.closing === 'number' ? limitRow.value.closing : 1,
-    maxMb: typeof limitRow?.value?.max_mb === 'number' ? limitRow.value.max_mb : 5,
+    maxMb: typeof limitRow?.value?.max_mb === 'number' ? limitRow.value.max_mb : 25,
   };
 
   const fileSizeMb = file.size / (1024 * 1024);
@@ -129,7 +129,12 @@ export const POST: APIRoute = async ({ request, locals }) => {
   const isReplacingCover = slot === 'cover' && Boolean(currentPhotos.cover);
   const isReplacingClosing = slot === 'closing' && Boolean(currentPhotos.closing);
 
-  if (existingTotal >= 8 && !isReplacingCover && !isReplacingClosing) {
+  if (
+    slot !== 'background' &&
+    existingTotal >= 8 &&
+    !isReplacingCover &&
+    !isReplacingClosing
+  ) {
     return new Response(
       JSON.stringify({ ok: false, error: 'Alcanzaste el máximo de 8 fotos por invitación.' }),
       { status: 400, headers: { 'Content-Type': 'application/json' } }
@@ -179,22 +184,43 @@ export const POST: APIRoute = async ({ request, locals }) => {
     photos: updatedPhotos,
   };
 
+  const rawStyle =
+    invitation.style && typeof invitation.style === 'object'
+      ? (invitation.style as Record<string, unknown>)
+      : {};
+  const updatedStyle =
+    slot === 'background'
+      ? { ...rawStyle, background_image: publicUrl }
+      : null;
+
   const { error: updateErr } = await supabase
     .from('invitations')
-    .update({ data: mergedData, updated_at: new Date().toISOString() })
+    .update({
+      data: mergedData,
+      ...(updatedStyle ? { style: updatedStyle } : {}),
+      updated_at: new Date().toISOString(),
+    })
     .eq('id', invitation.id)
     .eq('owner_id', user.id);
 
   if (updateErr) {
     console.error('[POST /api/invitations/upload] Error guardando URL en borrador:', updateErr.message);
     return new Response(
-      JSON.stringify({ ok: false, error: 'La foto subió pero no se pudo guardar en el borrador.' }),
+      JSON.stringify({ ok: false, error: 'La imagen subió pero no se pudo guardar en el borrador.' }),
       { status: 500, headers: { 'Content-Type': 'application/json' } }
     );
   }
 
   return new Response(
-    JSON.stringify({ ok: true, slot, url: publicUrl, photos: updatedPhotos }),
+    JSON.stringify({
+      ok: true,
+      slot,
+      url: publicUrl,
+      photos: updatedPhotos,
+      ...(updatedStyle
+        ? { background_image: publicUrl, style: updatedStyle }
+        : {}),
+    }),
     { status: 200, headers: { 'Content-Type': 'application/json' } }
   );
 };

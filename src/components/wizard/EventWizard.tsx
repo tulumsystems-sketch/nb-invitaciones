@@ -12,13 +12,14 @@ import {
   type TemplateKey,
 } from '../../lib/templates';
 import { validateAndCompressImage } from '../../lib/image-compression';
+import { validateVideoFile } from '../../lib/video-upload';
 import { DEFAULT_MUSIC_TITLE, getFontFamily } from '../../lib/invitation-data';
 import InvitationPreview, {
   extractYouTubeId,
   type InvitationMusicConfig,
   type InvitationPhotos,
+  type InvitationVideos,
 } from './InvitationPreview';
-import PreviewModal from './PreviewModal';
 
 type EventType =
   'casamiento' | 'quince' | 'cumple' | 'baby_shower' | 'bautismo' | 'otro';
@@ -68,6 +69,7 @@ interface WizardData {
   lodging_text: string;
   hashtag: string;
   photos: InvitationPhotos;
+  videos: InvitationVideos;
   music: InvitationMusicConfig;
 }
 
@@ -83,7 +85,7 @@ const STEPS = [
   '2. Principal',
   '3. Lugar',
   '4. Protagonistas',
-  '5. Fotos',
+  '5. Fotos y videos',
   '6. Música',
   '7. Confirmación',
   '8. Extras',
@@ -162,11 +164,11 @@ const STEP_INFO: {
       'Se muestra en el bloque Protagonistas y detalles de la invitación.',
   },
   {
-    title: 'Fotos',
+    title: 'Fotos y videos',
     description:
-      'La portada abre la invitación; la galería y la foto de cierre suman contexto. Podés activar o desactivar la galería.',
+      'La portada abre la invitación; la galería y la foto de cierre suman contexto. Podés sumar videos cortos para la portada o la galería.',
     impact:
-      'La portada siempre se muestra. La galería y el cierre aparecen solo si los incluís.',
+      'El video de portada reemplaza la foto como fondo. Los videos de galería se muestran junto a las fotos.',
   },
   {
     title: 'Música',
@@ -280,7 +282,7 @@ function TemplateThumb({ templateKey }: { templateKey: TemplateKey }) {
       rsvp: true,
     },
     welcome_screen: {
-      enabled: false,
+      enabled: true,
       message: DEFAULT_WELCOME_MESSAGE,
     },
   });
@@ -725,6 +727,10 @@ const DEFAULT_FORM: WizardData = {
     gallery: [],
     closing: null,
   },
+  videos: {
+    cover: null,
+    gallery: [],
+  },
   music: {
     mode: 'none',
     trackId: null,
@@ -749,9 +755,10 @@ const DEFAULT_STYLE: InvitationStyleConfig = {
     rsvp: true,
   },
   welcome_screen: {
-    enabled: false,
+    enabled: true,
     message: DEFAULT_WELCOME_MESSAGE,
   },
+  background_image: null,
 };
 
 function hydrateFormFromDraft(draft?: InitialDraftPayload | null): WizardData {
@@ -760,6 +767,10 @@ function hydrateFormFromDraft(draft?: InitialDraftPayload | null): WizardData {
   const rawPhotos =
     raw.photos && typeof raw.photos === 'object'
       ? (raw.photos as Partial<InvitationPhotos>)
+      : {};
+  const rawVideos =
+    raw.videos && typeof raw.videos === 'object'
+      ? (raw.videos as Partial<InvitationVideos>)
       : {};
   const rawMusic =
     raw.music && typeof raw.music === 'object'
@@ -832,6 +843,10 @@ function hydrateFormFromDraft(draft?: InitialDraftPayload | null): WizardData {
       cover: typeof rawPhotos.cover === 'string' ? rawPhotos.cover : null,
       gallery: Array.isArray(rawPhotos.gallery) ? rawPhotos.gallery : [],
       closing: typeof rawPhotos.closing === 'string' ? rawPhotos.closing : null,
+    },
+    videos: {
+      cover: typeof rawVideos.cover === 'string' ? rawVideos.cover : null,
+      gallery: Array.isArray(rawVideos.gallery) ? rawVideos.gallery : [],
     },
     music: {
       mode:
@@ -932,10 +947,14 @@ function hydrateStyleFromDraft(
       rsvp: typeof s.sections?.rsvp === 'boolean' ? s.sections.rsvp : true,
     },
     welcome_screen: {
-      enabled:
-        typeof rawWelcome.enabled === 'boolean' ? rawWelcome.enabled : false,
+      enabled: true,
       message: welcomeMessage || DEFAULT_WELCOME_MESSAGE,
     },
+    background_image:
+      typeof s.background_image === 'string' &&
+      /^https?:\/\//i.test(s.background_image)
+        ? s.background_image
+        : null,
   };
 }
 
@@ -973,12 +992,11 @@ export default function EventWizard({
   );
   const [savingDraft, setSavingDraft] = useState<boolean>(false);
   const [uploadingPhoto, setUploadingPhoto] = useState<boolean>(false);
+  const [uploadingVideo, setUploadingVideo] = useState<boolean>(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(
     initialDraft ? `Editando borrador existente (${initialDraft.slug})` : null
   );
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [previewOpen, setPreviewOpen] = useState(false);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
 
@@ -1173,16 +1191,6 @@ export default function EventWizard({
     }));
   };
 
-  const toggleWelcomeScreen = () => {
-    setStyleConfig((prev) => ({
-      ...prev,
-      welcome_screen: {
-        ...prev.welcome_screen,
-        enabled: !prev.welcome_screen.enabled,
-      },
-    }));
-  };
-
   const handleSaveDraft = async (
     targetStep: number = step,
     overridePhotos?: InvitationPhotos
@@ -1229,12 +1237,21 @@ export default function EventWizard({
   const handleOpenFullPreview = async () => {
     if (previewLoading || !sessionReady) return;
 
+    const previewWindow = window.open('about:blank', '_blank');
+    if (!previewWindow) {
+      setPreviewError(
+        'Tu navegador bloqueó la nueva pestaña. Habilitala para abrir la vista previa.'
+      );
+      return;
+    }
+
     setPreviewError(null);
     setPreviewLoading(true);
 
     try {
       const savedId = await handleSaveDraft(step);
       if (!savedId) {
+        previewWindow.close();
         setPreviewError(
           'No se pudo guardar el borrador antes de abrir la vista previa.'
         );
@@ -1248,6 +1265,7 @@ export default function EventWizard({
       const data = await res.json();
 
       if (!res.ok || !data.ok) {
+        previewWindow.close();
         setPreviewError(
           data.error || 'No se pudo preparar el link de vista previa.'
         );
@@ -1258,9 +1276,12 @@ export default function EventWizard({
         typeof data.path === 'string'
           ? data.path
           : `/preview/${String(data.token || '')}`;
-      setPreviewUrl(new URL(path, window.location.origin).href);
-      setPreviewOpen(true);
+      const previewUrl = new URL(path, window.location.origin);
+      previewUrl.searchParams.set('inv', 'Familia Gómez');
+      previewUrl.searchParams.set('pax', '4');
+      previewWindow.location.href = previewUrl.href;
     } catch {
+      previewWindow.close();
       setPreviewError('Error de red al preparar la vista previa.');
     } finally {
       setPreviewLoading(false);
@@ -1316,6 +1337,144 @@ export default function EventWizard({
     }
   };
 
+  const handleBackgroundUpload = async (rawFile: File | undefined) => {
+    if (!rawFile) return;
+    setSaveError(null);
+    setSaveMessage(null);
+    setUploadingPhoto(true);
+
+    try {
+      const activeDraftId = draftId ?? (await handleSaveDraft(step));
+      if (!activeDraftId) return;
+
+      const compressed = await validateAndCompressImage(rawFile);
+      const body = new FormData();
+      body.append('draftId', activeDraftId);
+      body.append('slot', 'background');
+      body.append('file', compressed.file);
+
+      const res = await fetch('/api/invitations/upload', {
+        method: 'POST',
+        body,
+      });
+      const result = await res.json();
+
+      if (!res.ok || !result.ok) {
+        setSaveError(result.error || 'No se pudo subir la imagen de fondo.');
+        return;
+      }
+
+      const backgroundImage =
+        typeof result.background_image === 'string'
+          ? result.background_image
+          : result.url;
+
+      if (typeof backgroundImage !== 'string') {
+        setSaveError('La imagen subió pero no se pudo guardar como fondo.');
+        return;
+      }
+
+      setStyleConfig((prev) => ({
+        ...prev,
+        background_image: backgroundImage,
+      }));
+      setSaveMessage(
+        `Fondo subido (${compressed.originalSizeMb} MB → ${compressed.compressedSizeMb} MB)`
+      );
+    } catch (err) {
+      setSaveError(
+        err instanceof Error ? err.message : 'Error al procesar la imagen.'
+      );
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
+
+  const removeBackgroundImage = () => {
+    setStyleConfig((prev) => ({
+      ...prev,
+      background_image: null,
+    }));
+  };
+
+  const handleVideoUpload = async (
+    slot: 'cover' | 'gallery',
+    rawFile: File | undefined
+  ) => {
+    if (!rawFile) return;
+    setSaveError(null);
+    setSaveMessage(null);
+    setUploadingVideo(true);
+
+    try {
+      const activeDraftId = draftId ?? (await handleSaveDraft(step));
+      if (!activeDraftId) return;
+
+      const video = await validateVideoFile(rawFile, {
+        maxMb: 500,
+        maxDurationSeconds: 180,
+      });
+
+      const prepareRes = await fetch('/api/invitations/upload-video', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          draftId: activeDraftId,
+          slot,
+          contentType: rawFile.type,
+          fileSize: rawFile.size,
+        }),
+      });
+      const prepared = await prepareRes.json();
+
+      if (!prepareRes.ok || !prepared.ok) {
+        setSaveError(prepared.error || 'No se pudo preparar la subida del video.');
+        return;
+      }
+
+      const uploadRes = await fetch(prepared.uploadUrl, {
+        method: 'PUT',
+        headers: { 'Content-Type': rawFile.type },
+        body: rawFile,
+      });
+
+      if (!uploadRes.ok) {
+        setSaveError('No se pudo subir el video a Supabase Storage.');
+        return;
+      }
+
+      const finalizeRes = await fetch('/api/invitations/upload-video', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          draftId: activeDraftId,
+          slot,
+          path: prepared.path,
+        }),
+      });
+      const result = await finalizeRes.json();
+
+      if (!finalizeRes.ok || !result.ok) {
+        setSaveError(result.error || 'No se pudo guardar el video en el borrador.');
+        return;
+      }
+
+      setForm((prev) => ({
+        ...prev,
+        videos: result.videos,
+      }));
+      setSaveMessage(
+        `Video subido (${video.sizeMb.toFixed(1)} MB · ${Math.round(video.durationSeconds)} s)`
+      );
+    } catch (err) {
+      setSaveError(
+        err instanceof Error ? err.message : 'Error al procesar el video.'
+      );
+    } finally {
+      setUploadingVideo(false);
+    }
+  };
+
   const removeGalleryPhoto = (indexToRemove: number) => {
     setForm((prev) => ({
       ...prev,
@@ -1332,6 +1491,26 @@ export default function EventWizard({
       photos: {
         ...prev.photos,
         [slot]: null,
+      },
+    }));
+  };
+
+  const removeGalleryVideo = (indexToRemove: number) => {
+    setForm((prev) => ({
+      ...prev,
+      videos: {
+        ...prev.videos,
+        gallery: prev.videos.gallery.filter((_, idx) => idx !== indexToRemove),
+      },
+    }));
+  };
+
+  const removeCoverVideo = () => {
+    setForm((prev) => ({
+      ...prev,
+      videos: {
+        ...prev.videos,
+        cover: null,
       },
     }));
   };
@@ -1484,6 +1663,8 @@ export default function EventWizard({
     (form.photos.cover ? 1 : 0) +
     form.photos.gallery.length +
     (form.photos.closing ? 1 : 0);
+  const totalVideos =
+    (form.videos.cover ? 1 : 0) + form.videos.gallery.length;
 
   const ytPreviewId = extractYouTubeId(form.music.youtubeUrl);
   const currentStepName = STEPS[step - 1]?.replace(/^\d+\.\s*/, '');
@@ -1987,12 +2168,17 @@ export default function EventWizard({
 
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-stone-200 bg-stone-50/70 px-4 py-3">
               <p className="text-xs leading-relaxed text-stone-500">
-                JPG, PNG o WEBP · Compresión automática · Máximo 8 fotos en
-                total.
+                Fotos JPG, PNG o WEBP con compresión automática (máximo 8). Videos
+                MP4 o WEBM de hasta 3 min y 500 MB.
               </p>
-              <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-stone-800 ring-1 ring-stone-200">
-                {totalPhotos} / 8 fotos cargadas
-              </span>
+              <div className="flex flex-wrap gap-2">
+                <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-stone-800 ring-1 ring-stone-200">
+                  {totalPhotos} / 8 fotos
+                </span>
+                <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-stone-800 ring-1 ring-stone-200">
+                  {totalVideos} videos
+                </span>
+              </div>
             </div>
 
             {uploadingPhoto && (
@@ -2001,11 +2187,17 @@ export default function EventWizard({
               </div>
             )}
 
+            {uploadingVideo && (
+              <div className="mb-4 rounded-xl border border-stone-200 bg-stone-50 px-4 py-2.5 text-xs font-semibold text-stone-800">
+                Subiendo video a Storage...
+              </div>
+            )}
+
             <SectionToggle
               enabled={styleConfig.sections.gallery}
               onToggle={() => toggleSection('gallery')}
-              title="Mostrar galería de fotos"
-              description="Si la ocultás, las fotos de galería se conservan pero no aparecen en la invitación."
+              title="Mostrar galería de fotos y videos"
+              description="Si la ocultás, las fotos y videos de galería se conservan pero no aparecen en la invitación."
             />
 
             <div className="mt-4 space-y-4">
@@ -2039,7 +2231,7 @@ export default function EventWizard({
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
-                    disabled={uploadingPhoto}
+                    disabled={uploadingPhoto || uploadingVideo}
                     onChange={(e) =>
                       handlePhotoUpload('cover', e.target.files?.[0])
                     }
@@ -2060,12 +2252,66 @@ export default function EventWizard({
                 )}
               </div>
 
+              <div className={panelClass}>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <span className="text-sm font-bold text-stone-900">
+                      2. Video de portada
+                    </span>
+                    <span className="ml-2 rounded-full bg-stone-200 px-2 py-0.5 text-xs font-semibold text-stone-700">
+                      Opcional · 1 video
+                    </span>
+                  </div>
+                  {form.videos.cover && (
+                    <button
+                      type="button"
+                      onClick={removeCoverVideo}
+                      className="cursor-pointer text-xs font-medium text-red-600 hover:underline"
+                    >
+                      Quitar
+                    </button>
+                  )}
+                </div>
+                <FieldHint>
+                  Se reproduce en silencio y en loop como fondo de la portada.
+                  Si no hay video, se sigue usando la foto de portada.
+                </FieldHint>
+                <label className="mt-3 flex cursor-pointer items-center justify-center rounded-xl border border-dashed border-stone-300 bg-white px-4 py-3 text-xs font-semibold text-stone-600 transition hover:border-stone-400 hover:bg-stone-50">
+                  <span>
+                    {form.videos.cover
+                      ? 'Cambiar video de portada'
+                      : 'Seleccionar video de portada'}
+                  </span>
+                  <input
+                    type="file"
+                    accept="video/mp4,video/webm"
+                    disabled={uploadingPhoto || uploadingVideo}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      handleVideoUpload('cover', file);
+                    }}
+                    className="hidden"
+                  />
+                </label>
+                {form.videos.cover && (
+                  <video
+                    src={form.videos.cover}
+                    controls
+                    muted
+                    playsInline
+                    preload="metadata"
+                    className="mt-3 max-h-52 w-full rounded-xl border border-stone-200 bg-black object-cover"
+                  />
+                )}
+              </div>
+
               {styleConfig.sections.gallery ? (
                 <div className={panelClass}>
                   <div className="flex items-center justify-between">
                     <div>
                       <span className="text-sm font-bold text-stone-900">
-                        2. Galería de fotos
+                        3. Galería de fotos
                       </span>
                       <span className="ml-2 rounded-full bg-stone-200 px-2 py-0.5 text-xs font-semibold text-stone-800">
                         Hasta 6 fotos ({form.photos.gallery.length}/6)
@@ -2083,7 +2329,7 @@ export default function EventWizard({
                       <input
                         type="file"
                         accept="image/jpeg,image/png,image/webp"
-                        disabled={uploadingPhoto}
+                        disabled={uploadingPhoto || uploadingVideo}
                         onChange={(e) =>
                           handlePhotoUpload('gallery', e.target.files?.[0])
                         }
@@ -2119,7 +2365,67 @@ export default function EventWizard({
               ) : (
                 <div className="rounded-2xl border border-dashed border-[#d8c9b4] bg-[#faf7f1] px-4 py-3 text-xs leading-relaxed text-stone-500">
                   La galería está oculta. Podés volver a activarla cuando
-                  quieras sin perder las fotos cargadas.
+                  quieras sin perder las fotos ni los videos cargados.
+                </div>
+              )}
+
+              {styleConfig.sections.gallery && (
+                <div className={panelClass}>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <span className="text-sm font-bold text-stone-900">
+                        4. Videos de la galería
+                      </span>
+                      <span className="ml-2 rounded-full bg-stone-200 px-2 py-0.5 text-xs font-semibold text-stone-800">
+                        Hasta 3 videos ({form.videos.gallery.length}/3)
+                      </span>
+                    </div>
+                  </div>
+                  <FieldHint>
+                    Se muestran en la misma grilla que las fotos, después de
+                    ellas. MP4 o WEBM de hasta 3 min y 500 MB.
+                  </FieldHint>
+                  {form.videos.gallery.length < 3 && (
+                    <label className="mt-3 flex cursor-pointer items-center justify-center rounded-xl border border-dashed border-stone-300 bg-white px-4 py-3 text-xs font-semibold text-stone-600 transition hover:border-stone-400 hover:bg-stone-50">
+                      <span>+ Agregar video a la galería</span>
+                      <input
+                        type="file"
+                        accept="video/mp4,video/webm"
+                        disabled={uploadingPhoto || uploadingVideo}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = '';
+                          handleVideoUpload('gallery', file);
+                        }}
+                        className="hidden"
+                      />
+                    </label>
+                  )}
+                  {form.videos.gallery.length > 0 && (
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      {form.videos.gallery.map((url, idx) => (
+                        <div
+                          key={`${url}-${idx}`}
+                          className="group relative overflow-hidden rounded-xl border border-stone-200 bg-black"
+                        >
+                          <video
+                            src={url}
+                            muted
+                            playsInline
+                            preload="metadata"
+                            className="h-24 w-full object-cover"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => removeGalleryVideo(idx)}
+                            className="absolute top-1 right-1 cursor-pointer rounded-md bg-stone-900/80 px-1.5 py-0.5 text-xs font-semibold text-white hover:bg-red-600"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -2127,7 +2433,7 @@ export default function EventWizard({
                 <div className="flex items-center justify-between">
                   <div>
                     <span className="text-sm font-bold text-stone-900">
-                      3. Foto de cierre
+                      5. Foto de cierre
                     </span>
                     <span className="ml-2 rounded-full bg-stone-200 px-2 py-0.5 text-xs font-semibold text-stone-700">
                       Opcional · 1 foto
@@ -2153,7 +2459,7 @@ export default function EventWizard({
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
-                    disabled={uploadingPhoto}
+                    disabled={uploadingPhoto || uploadingVideo}
                     onChange={(e) =>
                       handlePhotoUpload('closing', e.target.files?.[0])
                     }
@@ -2756,79 +3062,108 @@ export default function EventWizard({
               </div>
             </div>
 
-            <div className="rounded-2xl border border-stone-200 bg-stone-50/60 p-4">
-              <div className="flex items-start justify-between gap-4">
+            <div className={`space-y-3 ${panelClass}`}>
+              <div className="flex items-start justify-between gap-3">
                 <div>
                   <div className="text-xs font-semibold text-stone-700">
-                    Pantalla de bienvenida
+                    Imagen de fondo
                   </div>
                   <p className="mt-0.5 text-xs text-stone-400">
-                    Un sobre inicial antes de abrir la invitación. Ideal para
-                    recibir a cada invitado por su nombre.
+                    Se muestra detrás de toda la invitación con un velo suave
+                    para mantener la legibilidad.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={styleConfig.welcome_screen.enabled}
-                  aria-label="Activar pantalla de bienvenida"
-                  onClick={toggleWelcomeScreen}
-                  className={`mt-0.5 flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full p-0.5 transition focus:outline-none focus-visible:ring-4 focus-visible:ring-stone-900/10 ${
-                    styleConfig.welcome_screen.enabled
-                      ? 'bg-emerald-600'
-                      : 'bg-stone-300'
-                  }`}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={`h-5 w-5 rounded-full bg-white shadow-sm transition ${
-                      styleConfig.welcome_screen.enabled
-                        ? 'translate-x-5'
-                        : 'translate-x-0'
-                    }`}
-                  />
-                </button>
+                {styleConfig.background_image && (
+                  <button
+                    type="button"
+                    onClick={removeBackgroundImage}
+                    className="cursor-pointer text-xs font-medium text-red-600 hover:underline"
+                  >
+                    Quitar
+                  </button>
+                )}
+              </div>
+              <label className="flex cursor-pointer items-center justify-center rounded-xl border border-dashed border-stone-300 bg-white px-4 py-3 text-xs font-semibold text-stone-600 transition hover:border-stone-400 hover:bg-stone-50">
+                <span>
+                  {uploadingPhoto
+                    ? 'Subiendo imagen...'
+                    : styleConfig.background_image
+                      ? 'Cambiar imagen de fondo'
+                      : 'Seleccionar imagen de fondo'}
+                </span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  disabled={uploadingPhoto || uploadingVideo}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    handleBackgroundUpload(file);
+                  }}
+                  className="hidden"
+                />
+              </label>
+              {styleConfig.background_image && (
+                <img
+                  src={styleConfig.background_image}
+                  alt="Fondo de la invitación"
+                  className="h-32 w-full rounded-xl border border-stone-200 object-cover"
+                />
+              )}
+              <FieldHint>
+                JPG, PNG o WEBP. Se comprime automáticamente antes de subirla.
+              </FieldHint>
+            </div>
+
+            <div className="rounded-2xl border border-stone-200 bg-stone-50/60 p-4">
+              <div>
+                <div className="text-xs font-semibold text-stone-700">
+                  Pantalla de bienvenida
+                </div>
+                <p className="mt-0.5 text-xs text-stone-400">
+                  Todas las invitaciones incluyen un sobre inicial antes de
+                  abrir la invitación. Ideal para recibir a cada invitado por su
+                  nombre.
+                </p>
               </div>
 
-              {styleConfig.welcome_screen.enabled && (
-                <div className="mt-4">
-                  <label
-                    className={labelClass}
-                    htmlFor="welcome-screen-message"
-                  >
-                    Mensaje de bienvenida
-                  </label>
-                  <input
-                    id="welcome-screen-message"
-                    type="text"
-                    maxLength={120}
-                    value={styleConfig.welcome_screen.message}
-                    onChange={(event) =>
-                      setStyleConfig((prev) => ({
-                        ...prev,
-                        welcome_screen: {
-                          ...prev.welcome_screen,
-                          message: event.target.value,
-                        },
-                      }))
-                    }
-                    placeholder={DEFAULT_WELCOME_MESSAGE}
-                    className={inputClass}
-                  />
-                  <FieldHint>
-                    Aparece antes de abrir la invitación, junto al título del
-                    evento y los anfitriones.
-                  </FieldHint>
-                  <p className="mt-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-[11px] leading-relaxed text-stone-500">
-                    Personalizá por invitado agregando{' '}
-                    <code className="rounded bg-stone-100 px-1 py-0.5 text-[10px] text-stone-700">
-                      {'?inv=Familia Gómez&pax=4'}
-                    </code>{' '}
-                    al final del link. Así se muestra su nombre y la cantidad de
-                    lugares reservados.
-                  </p>
-                </div>
-              )}
+              <div className="mt-4">
+                <label
+                  className={labelClass}
+                  htmlFor="welcome-screen-message"
+                >
+                  Mensaje de bienvenida
+                </label>
+                <input
+                  id="welcome-screen-message"
+                  type="text"
+                  maxLength={120}
+                  value={styleConfig.welcome_screen.message}
+                  onChange={(event) =>
+                    setStyleConfig((prev) => ({
+                      ...prev,
+                      welcome_screen: {
+                        ...prev.welcome_screen,
+                        message: event.target.value,
+                      },
+                    }))
+                  }
+                  placeholder={DEFAULT_WELCOME_MESSAGE}
+                  className={inputClass}
+                />
+                <FieldHint>
+                  Aparece antes de abrir la invitación, junto al título del
+                  evento y los anfitriones.
+                </FieldHint>
+                <p className="mt-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-[11px] leading-relaxed text-stone-500">
+                  Personalizá por invitado agregando{' '}
+                  <code className="rounded bg-stone-100 px-1 py-0.5 text-[10px] text-stone-700">
+                    {'?inv=Familia Gómez&pax=4'}
+                  </code>{' '}
+                  al final del link. Así se muestra su nombre y la cantidad de
+                  lugares reservados.
+                </p>
+              </div>
             </div>
 
             <div>
@@ -2949,7 +3284,7 @@ export default function EventWizard({
               <button
                 type="button"
                 onClick={() => goToStep(Math.max(1, step - 1))}
-                disabled={step === 1 || savingDraft || uploadingPhoto}
+                disabled={step === 1 || savingDraft || uploadingPhoto || uploadingVideo}
                 className={secondaryButtonClass}
               >
                 ← Anterior
@@ -2963,7 +3298,7 @@ export default function EventWizard({
               <button
                 type="button"
                 onClick={() => handleSaveDraft(step)}
-                disabled={savingDraft || uploadingPhoto || !sessionReady}
+                disabled={savingDraft || uploadingPhoto || uploadingVideo || !sessionReady}
                 className={secondaryButtonClass}
               >
                 {savingDraft
@@ -2977,7 +3312,7 @@ export default function EventWizard({
                 <button
                   type="button"
                   onClick={handleSaveAndRegister}
-                  disabled={savingDraft || uploadingPhoto || !sessionReady}
+                  disabled={savingDraft || uploadingPhoto || uploadingVideo || !sessionReady}
                   className={accentButtonClass}
                 >
                   Guardar con mi cuenta
@@ -2988,7 +3323,7 @@ export default function EventWizard({
                 <button
                   type="button"
                   onClick={handleNext}
-                  disabled={savingDraft || uploadingPhoto || !sessionReady}
+                  disabled={savingDraft || uploadingPhoto || uploadingVideo || !sessionReady}
                   className={primaryButtonClass}
                 >
                   Siguiente
@@ -3034,15 +3369,6 @@ export default function EventWizard({
     />
   );
 
-  const previewModal = (
-    <PreviewModal
-      open={previewOpen}
-      url={previewUrl}
-      title={form.title.trim() || 'Tu invitación'}
-      onClose={() => setPreviewOpen(false)}
-    />
-  );
-
   if (legacy) {
     return (
       <div className="grid items-start gap-6 lg:grid-cols-12">
@@ -3053,7 +3379,6 @@ export default function EventWizard({
         />
         {formCard}
         <div className="lg:col-span-5">{previewPanel}</div>
-        {previewModal}
       </div>
     );
   }
@@ -3119,7 +3444,7 @@ export default function EventWizard({
             <button
               type="button"
               onClick={() => handleSaveDraft(step)}
-              disabled={savingDraft || uploadingPhoto || !sessionReady}
+              disabled={savingDraft || uploadingPhoto || uploadingVideo || !sessionReady}
               className="nb-wiz-btn nb-wiz-btn-secondary px-3.5 py-2 text-[11px]"
             >
               {savingDraft ? 'Guardando...' : 'Guardar'}
@@ -3136,7 +3461,7 @@ export default function EventWizard({
               <button
                 type="button"
                 onClick={handleSaveAndRegister}
-                disabled={savingDraft || uploadingPhoto || !sessionReady}
+                disabled={savingDraft || uploadingPhoto || uploadingVideo || !sessionReady}
                 className={`${accentButtonClass} px-3.5 py-2 text-[11px]`}
               >
                 Guardar cuenta
@@ -3229,8 +3554,6 @@ export default function EventWizard({
           </aside>
         </div>
       </div>
-
-      {previewModal}
 
       {quickStartOpen && (
         <QuickStartPanel

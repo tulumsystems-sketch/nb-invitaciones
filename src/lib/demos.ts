@@ -10,7 +10,7 @@ interface DemoPhotos {
   closing: string | null;
 }
 
-type DemoContent = Omit<InvitationContent, 'photos'> & { photos: DemoPhotos };
+type DemoContent = Omit<InvitationContent, 'photos' | 'videos'> & { photos: DemoPhotos };
 
 export interface DemoDefinition {
   slug: string;
@@ -34,7 +34,7 @@ const sections = {
 };
 
 const welcome_screen = {
-  enabled: false,
+  enabled: true,
   message: DEFAULT_WELCOME_MESSAGE,
 };
 
@@ -536,6 +536,10 @@ export function buildDemoContent(
       closing: demo.content.photos.closing
         ? toAbsoluteUrl(demo.content.photos.closing, origin)
         : null,
+    },
+    videos: {
+      cover: null,
+      gallery: [],
     },
   };
 }

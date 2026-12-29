@@ -9,12 +9,21 @@ import {
   getCountdownState,
   type CountdownState,
 } from '../../lib/countdown';
-import { DEFAULT_MUSIC_TITLE, getFontFamily } from '../../lib/invitation-data';
+import {
+  DEFAULT_MUSIC_TITLE,
+  getFontFamily,
+  getSafeHttpUrl,
+} from '../../lib/invitation-data';
 
 export interface InvitationPhotos {
   cover: string | null;
   gallery: string[];
   closing: string | null;
+}
+
+export interface InvitationVideos {
+  cover: string | null;
+  gallery: string[];
 }
 
 export interface InvitationMusicConfig {
@@ -48,6 +57,7 @@ export interface PreviewData {
   hashtag: string;
   enable_countdown?: boolean;
   photos?: InvitationPhotos;
+  videos?: InvitationVideos;
   music?: InvitationMusicConfig;
 }
 
@@ -112,6 +122,8 @@ export default function InvitationPreview({
   const [countdown, setCountdown] = useState<CountdownState | null>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const youtubeReadyRef = useRef(false);
+  const pendingYoutubePlayRef = useRef(false);
 
   const theme = getTemplateTheme(style);
   const fontFamily = getFontFamily(style.font_preset);
@@ -153,11 +165,21 @@ export default function InvitationPreview({
       ? data.event_type_other.trim() || 'Celebración especial'
       : data.event_type.replace('_', ' ');
 
+  const backgroundImageUrl = getSafeHttpUrl(style.background_image || '');
+  const backgroundImageValue = backgroundImageUrl
+    ? `linear-gradient(color-mix(in srgb, ${theme.surface} 82%, transparent), color-mix(in srgb, ${theme.surface} 82%, transparent)), url("${backgroundImageUrl}")`
+    : undefined;
   const coverUrl = data.photos?.cover || null;
   const galleryUrls = (data.photos?.gallery || []).slice(0, 6);
   const closingUrl = data.photos?.closing || null;
+  const coverVideoUrl = data.videos?.cover || null;
+  const galleryVideoUrls = (data.videos?.gallery || []).filter(Boolean);
+  const galleryItems = [
+    ...galleryUrls.map((url) => ({ type: 'image' as const, url })),
+    ...galleryVideoUrls.map((url) => ({ type: 'video' as const, url })),
+  ];
   const showGallery =
-    style.sections.gallery !== false && galleryUrls.length > 0;
+    style.sections.gallery !== false && galleryItems.length > 0;
   const hasLocation =
     Boolean(data.ceremony_name) ||
     Boolean(data.ceremony_address) ||
@@ -172,6 +194,9 @@ export default function InvitationPreview({
   const hasMusic =
     (music?.mode === 'library' && Boolean(music.trackUrl)) ||
     (music?.mode === 'youtube' && Boolean(ytId));
+  const youtubeEmbedUrl = ytId
+    ? `https://www.youtube.com/embed/${ytId}?enablejsapi=1&playsinline=1&controls=0&modestbranding=1&rel=0&loop=1&playlist=${ytId}`
+    : null;
   const musicTitle = music?.trackTitle?.trim() || DEFAULT_MUSIC_TITLE;
   const showCountdown =
     data.enable_countdown !== false && Boolean(data.event_date);
@@ -212,22 +237,26 @@ export default function InvitationPreview({
   useEffect(() => {
     setMusicPlaying(false);
     setMusicStarted(false);
+    youtubeReadyRef.current = false;
+    pendingYoutubePlayRef.current = false;
     audioRef.current?.pause();
-    iframeRef.current?.removeAttribute('src');
   }, [music?.mode, music?.trackUrl, music?.youtubeUrl]);
 
-  const toggleMusic = () => {
-    if (!hasMusic) return;
+  const sendYouTubeCommand = (func: 'playVideo' | 'pauseVideo') => {
+    const iframe = iframeRef.current;
+    if (!(iframe instanceof HTMLIFrameElement)) return;
+    iframe.contentWindow?.postMessage(
+      JSON.stringify({ event: 'command', func, args: [] }),
+      '*'
+    );
+  };
+
+  const startMusic = () => {
+    if (!hasMusic || musicPlaying) return;
 
     if (music?.mode === 'library') {
       const audio = audioRef.current;
       if (!audio) return;
-
-      if (musicPlaying) {
-        audio.pause();
-        setMusicPlaying(false);
-        return;
-      }
 
       audio
         .play()
@@ -235,29 +264,48 @@ export default function InvitationPreview({
           setMusicStarted(true);
           setMusicPlaying(true);
         })
-        .catch(() => {});
+        .catch(() => {
+          setMusicStarted(false);
+          setMusicPlaying(false);
+        });
       return;
     }
 
     const iframe = iframeRef.current;
-    if (!(iframe instanceof HTMLIFrameElement) || !ytId) return;
-
-    if (!musicStarted) {
-      iframe.src = `https://www.youtube.com/embed/${ytId}?autoplay=1&enablejsapi=1&playsinline=1&controls=0&modestbranding=1&rel=0&loop=1&playlist=${ytId}`;
-      setMusicStarted(true);
-      setMusicPlaying(true);
+    if (
+      !(iframe instanceof HTMLIFrameElement) ||
+      !ytId ||
+      !youtubeEmbedUrl
+    ) {
       return;
     }
 
-    iframe.contentWindow?.postMessage(
-      JSON.stringify({
-        event: 'command',
-        func: musicPlaying ? 'pauseVideo' : 'playVideo',
-        args: [],
-      }),
-      '*'
-    );
-    setMusicPlaying((prev) => !prev);
+    setMusicStarted(true);
+    setMusicPlaying(true);
+    if (youtubeReadyRef.current) {
+      sendYouTubeCommand('playVideo');
+      return;
+    }
+
+    pendingYoutubePlayRef.current = true;
+    iframe.src = `${youtubeEmbedUrl}&autoplay=1`;
+  };
+
+  const toggleMusic = () => {
+    if (!hasMusic) return;
+
+    if (musicPlaying) {
+      if (music?.mode === 'library') {
+        audioRef.current?.pause();
+      } else {
+        pendingYoutubePlayRef.current = false;
+        sendYouTubeCommand('pauseVideo');
+      }
+      setMusicPlaying(false);
+      return;
+    }
+
+    startMusic();
   };
 
   return (
@@ -298,84 +346,42 @@ export default function InvitationPreview({
         </p>
       )}
 
-      {style.welcome_screen?.enabled && (
-        <button
-          type="button"
-          onClick={() => setWelcomePreviewOpen(true)}
-          className="nb-wiz-btn nb-wiz-btn-secondary mb-2.5 flex w-full items-center justify-center gap-2 px-3 py-2 text-[11px]"
-        >
-          <span aria-hidden="true" className="text-sm">
-            ✉
-          </span>
-          Ver pantalla de bienvenida
-        </button>
-      )}
-
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-[1.4rem]">
-        <div
-          key={`${style.template_key}-${style.font_preset}-${style.animation}`}
-          data-template={style.template_key}
-        style={{
-          ...themeVars,
-          fontFamily,
-          backgroundColor: theme.surface,
-          backgroundImage: theme.pattern || undefined,
-          backgroundSize: theme.patternSize,
-          borderTopWidth: theme.key === 'colorido-divertido' ? 4 : 1,
-          borderTopColor:
-            theme.key === 'colorido-divertido' ? theme.accent : theme.line,
-        }}
-        className={`nb-invitation nb-preview ${layoutClass} ${animationClass} mx-auto max-w-md overflow-hidden border border-[color:var(--nb-line)] shadow-sm transition-all duration-300`}
+      <button
+        type="button"
+        onClick={() => setWelcomePreviewOpen(true)}
+        className="nb-wiz-btn nb-wiz-btn-secondary mb-2.5 flex w-full items-center justify-center gap-2 px-3 py-2 text-[11px]"
       >
-        {welcomePreviewOpen && style.welcome_screen?.enabled && (
-          <div
-            data-template={style.template_key}
-            className="nb-welcome nb-welcome--embedded"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Pantalla de bienvenida"
-          >
-            <div className="nb-welcome-card">
-              <span aria-hidden="true" className="nb-welcome-ornament">
-                {theme.ornament}
-              </span>
-              <p className="nb-welcome-kicker">
-                {eventLabel} · NB Invitaciones
-              </p>
-              <p className="nb-welcome-message">
-                {style.welcome_screen?.message || DEFAULT_WELCOME_MESSAGE}
-              </p>
-              <h4 className="nb-welcome-title">{displayTitle}</h4>
-              {data.parents_or_hosts && (
-                <p className="nb-welcome-hosts">{data.parents_or_hosts}</p>
-              )}
-              <div className="nb-welcome-guest">
-                <p className="nb-welcome-guest-label">Invitación para</p>
-                <p className="nb-welcome-guest-name">Familia Gómez</p>
-                <div className="nb-welcome-seats">
-                  <span className="nb-welcome-seats-badge">
-                    Válido para 4 personas
-                  </span>
-                  <p className="nb-welcome-seats-note">
-                    Invitado + 3 acompañantes
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setWelcomePreviewOpen(false)}
-                className="nb-welcome-open nb-button"
-              >
-                Abrir invitación
-              </button>
-              <p className="nb-welcome-foot">
-                {'Ejemplo con ?inv=Familia Gómez&pax=4'}
-              </p>
-            </div>
-          </div>
-        )}
+        <span aria-hidden="true" className="text-sm">
+          ✉
+        </span>
+        Ver pantalla de bienvenida
+      </button>
 
-        {hasMusic && (
+      <div className="relative min-h-0 flex-1 overflow-hidden rounded-[1.4rem]">
+        <div className="h-full overflow-y-auto overscroll-contain">
+          <div
+            key={`${style.template_key}-${style.font_preset}-${style.animation}`}
+            data-template={style.template_key}
+            style={{
+              ...themeVars,
+              fontFamily,
+              backgroundColor: theme.surface,
+              backgroundImage:
+                backgroundImageValue ?? (theme.pattern || undefined),
+              backgroundSize: backgroundImageValue
+                ? 'cover'
+                : theme.patternSize,
+              backgroundPosition: backgroundImageValue ? 'center' : undefined,
+              backgroundRepeat: backgroundImageValue ? 'no-repeat' : undefined,
+              borderTopWidth: theme.key === 'colorido-divertido' ? 4 : 1,
+              borderTopColor:
+                theme.key === 'colorido-divertido'
+                  ? theme.accent
+                  : theme.line,
+            }}
+            className={`nb-invitation nb-preview ${layoutClass} ${animationClass} mx-auto max-w-md overflow-hidden border border-[color:var(--nb-line)] shadow-sm transition-all duration-300`}
+          >
+            {hasMusic && (
           <div
             className={`nb-player ${musicPlaying ? 'is-playing' : ''}`}
             data-music-player
@@ -412,7 +418,7 @@ export default function InvitationPreview({
             ref={audioRef}
             src={music.trackUrl}
             loop
-            preload="none"
+            preload="auto"
             className="hidden"
           />
         )}
@@ -421,6 +427,14 @@ export default function InvitationPreview({
           <div className="nb-player-sr" aria-hidden="true">
             <iframe
               ref={iframeRef}
+              src={youtubeEmbedUrl ?? undefined}
+              onLoad={() => {
+                youtubeReadyRef.current = true;
+                if (pendingYoutubePlayRef.current) {
+                  pendingYoutubePlayRef.current = false;
+                  sendYouTubeCommand('playVideo');
+                }
+              }}
               title="Audio de la invitación"
               allow="autoplay; encrypted-media"
               tabIndex={-1}
@@ -430,7 +444,19 @@ export default function InvitationPreview({
 
         {isEditorial ? (
           <div className="nb-editorial-hero nb-editorial-hero--preview relative isolate overflow-hidden bg-stone-950 text-white">
-            {coverUrl ? (
+            {coverVideoUrl ? (
+              <video
+                src={coverVideoUrl}
+                poster={coverUrl || undefined}
+                autoPlay
+                muted
+                loop
+                playsInline
+                preload="metadata"
+                aria-hidden="true"
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+            ) : coverUrl ? (
               <img
                 src={coverUrl}
                 alt={`Portada de ${displayTitle}`}
@@ -518,19 +544,46 @@ export default function InvitationPreview({
                 </ol>
               </div>
             )}
-            {coverUrl && (
+            {(coverVideoUrl || coverUrl) && (
               <div className="nb-corporate-photo">
-                <img src={coverUrl} alt={`Imagen de ${displayTitle}`} />
+                {coverVideoUrl ? (
+                  <video
+                    src={coverVideoUrl}
+                    poster={coverUrl || undefined}
+                    autoPlay
+                    muted
+                    loop
+                    playsInline
+                    preload="metadata"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <img src={coverUrl || ''} alt={`Imagen de ${displayTitle}`} />
+                )}
               </div>
             )}
           </header>
-        ) : coverUrl ? (
+        ) : coverVideoUrl || coverUrl ? (
           <div className="nb-cover relative h-72 w-full overflow-hidden bg-stone-950">
-            <img
-              src={coverUrl}
-              alt={`Portada de ${displayTitle}`}
-              className="absolute inset-0 h-full w-full object-cover"
-            />
+            {coverVideoUrl ? (
+              <video
+                src={coverVideoUrl}
+                poster={coverUrl || undefined}
+                autoPlay
+                muted
+                loop
+                playsInline
+                preload="metadata"
+                aria-hidden="true"
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+            ) : (
+              <img
+                src={coverUrl || ''}
+                alt={`Portada de ${displayTitle}`}
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+            )}
             <div className="nb-cover-shade absolute inset-0" />
             <div className="nb-cover-content text-white">
               <div className="nb-cover-meta">
@@ -659,10 +712,10 @@ export default function InvitationPreview({
                 </div>
                 <div className="nb-date-cell">
                   <p className="nb-date-label">Lugar</p>
-                  <p className="nb-date-value truncate !text-sm !not-italic">
+                  <p className="nb-date-value !text-sm !not-italic">
                     {data.venue_name || 'A confirmar'}
                   </p>
-                  <p className="nb-date-note truncate">
+                  <p className="nb-date-note">
                     {data.venue_address || 'Consultá la ubicación'}
                   </p>
                 </div>
@@ -670,7 +723,7 @@ export default function InvitationPreview({
             ) : (
               <div className="nb-date-cell">
                 <p className="nb-date-label">Fecha</p>
-                <p className="nb-date-value truncate !text-sm !not-italic">
+                <p className="nb-date-value !text-sm !not-italic">
                   {formatEventDate(data.event_date)}
                 </p>
               </div>
@@ -824,9 +877,18 @@ export default function InvitationPreview({
               <span className="nb-section-rule" />
             </div>
             <div className="nb-gallery mt-4">
-              {galleryUrls.map((url, idx) => (
-                <div key={`${url}-${idx}`} className="nb-gallery-item">
-                  <img src={url} alt={`Galería ${idx + 1}`} />
+              {galleryItems.map((item, idx) => (
+                <div key={`${item.url}-${idx}`} className="nb-gallery-item">
+                  {item.type === 'video' ? (
+                    <video
+                      src={item.url}
+                      controls
+                      playsInline
+                      preload="metadata"
+                    />
+                  ) : (
+                    <img src={item.url} alt={`Galería ${idx + 1}`} />
+                  )}
                   <span className="nb-gallery-index">0{idx + 1}</span>
                 </div>
               ))}
@@ -897,7 +959,71 @@ export default function InvitationPreview({
             </div>
           </section>
         )}
+          </div>
         </div>
+
+        {welcomePreviewOpen && (
+          <div
+            data-template={style.template_key}
+            className="nb-welcome nb-welcome--embedded"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Pantalla de bienvenida"
+            style={
+              backgroundImageUrl
+                ? {
+                    fontFamily,
+                    backgroundColor: theme.surface,
+                    backgroundImage: `linear-gradient(color-mix(in srgb, ${theme.surface} 82%, transparent), color-mix(in srgb, ${theme.surface} 82%, transparent)), url("${backgroundImageUrl}")`,
+                    backgroundSize: 'cover',
+                    backgroundPosition: 'center',
+                    backgroundRepeat: 'no-repeat',
+                  }
+                : { fontFamily }
+            }
+          >
+            <div className="nb-welcome-card">
+              <span aria-hidden="true" className="nb-welcome-ornament">
+                {theme.ornament}
+              </span>
+              <p className="nb-welcome-kicker">
+                {eventLabel} · NB Invitaciones
+              </p>
+              <p className="nb-welcome-message">
+                {style.welcome_screen?.message || DEFAULT_WELCOME_MESSAGE}
+              </p>
+              <h4 className="nb-welcome-title">{displayTitle}</h4>
+              {data.parents_or_hosts && (
+                <p className="nb-welcome-hosts">{data.parents_or_hosts}</p>
+              )}
+              <div className="nb-welcome-guest">
+                <p className="nb-welcome-guest-label">Invitación para</p>
+                <p className="nb-welcome-guest-name">Familia Gómez</p>
+                <div className="nb-welcome-seats">
+                  <span className="nb-welcome-seats-badge">
+                    Válido para 4 personas
+                  </span>
+                  <p className="nb-welcome-seats-note">
+                    Invitado + 3 acompañantes
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setWelcomePreviewOpen(false);
+                  startMusic();
+                }}
+                className="nb-welcome-open nb-button"
+              >
+                Abrir invitación
+              </button>
+              <p className="nb-welcome-foot">
+                {'Ejemplo con ?inv=Familia Gómez&pax=4'}
+              </p>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
